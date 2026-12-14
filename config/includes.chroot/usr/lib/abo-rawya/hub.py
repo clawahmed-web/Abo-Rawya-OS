@@ -12,6 +12,7 @@ APPS = {
     "System Settings": ("systemsettings", ()),
     "Top Bubble": (sys.executable, (str(ROOT / "bubble.py"),)),
     "Abshdy Mascot": (sys.executable, (str(ROOT / "mascot.py"),)),
+    "Mascot Studio": (sys.executable, (str(ROOT / "mascot_studio.py"),)),
     "Mascot Playground": (sys.executable, (str(ROOT / "playground.py"),)),
     "Document Reader": (sys.executable, (str(ROOT / "reader_window.py"),)),
     "Reversible Trash": (sys.executable, (str(ROOT / "trash_window.py"),)),

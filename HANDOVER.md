@@ -3,7 +3,7 @@ Canonical repository: https://github.com/clawahmed-web/Abo-Rawya-OS
 Authoritative development branch: main. Always read its HEAD before changing files. A QA branch is a candidate, not an approved release.
 Read AGENTS.md (requirements), PROGRESS.md (patch history and blockers), docs/QA_POLICY.md (three review gates), and this handover.
 Owner wants 50 real, separately committed patches per batch. Current batch is 009–058; total plan is 800. Do not inflate counts.
-Last verified baseline when writing this handover: Patch 038, 3a8eb8919e0051e97fb0a294adedfe2df755e7c7. Its three jobs passed: https://github.com/clawahmed-web/Abo-Rawya-OS/actions/runs/49351165035. Patch 039 is the next candidate; inspect its actual branch, exact SHA, diff and CI before promoting.
+Last verified baseline when writing this handover: Patch 039, dd03ade5699f9d5502fa3247877c6e94b9325449. Its three jobs passed: https://github.com/clawahmed-web/Abo-Rawya-OS/actions/runs/49353977942. Patch 040 is the next candidate; inspect its actual branch, exact SHA, diff and CI before promoting.
 Full source link for any patch: https://github.com/clawahmed-web/Abo-Rawya-OS/tree/<verified SHA>
 Commit changes link: https://github.com/clawahmed-web/Abo-Rawya-OS/commit/<verified SHA>
 Always report exact immutable source link, CI evidence, and unresolved limitations. Never count a pending candidate.
@@ -14,7 +14,7 @@ Always report exact immutable source link, CI evidence, and unresolved limitatio
 4. Maintain PROGRESS.md, this handover when necessary, and actual test evidence. Keep full source in GitHub, not solely in a chat.
 5. Request full ISO builds at checkpoints and check the QEMU userspace, graphical and firmware evidence; verify actual screenshots and real hardware separately. Do not promise all Windows or Android apps work.
 ## Next feature order (subject to verified blockers)
-039: procedural rendering and 25-choice visual regression. Read docs/MASCOT_DESIGN.md.
-040 onward: visual selector, home/proximity interactions, advanced animation and developer tools; theme application/editor and runtime fixture verification. Address outstanding ISO readiness timeout before claiming integrated release.
+040: native mascot selector with preview and persistence. Read docs/MASCOT_DESIGN.md.
+041 onward: home/proximity interactions, advanced animation and developer tools; theme application/editor and runtime fixture verification. Address outstanding ISO readiness timeout before claiming integrated release.
 ## Current gaps
 Latest integrated ISO with all recent components, Wine and Java still requires validation. Earlier boot and Qt runner tests succeeded; no claim of verified current ISO, NVIDIA hardware compatibility, real KDE icon collisions, Abshdy AI backend, 100 complete templates or universal app compatibility. Do not install on the owner's disk without separate approval and backup.

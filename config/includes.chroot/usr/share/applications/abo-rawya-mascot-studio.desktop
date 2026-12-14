@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Abshdy Mascot Studio
+Name[ar]=استوديو ماسكوت الأبجدي
+Exec=/usr/bin/python3 /usr/lib/abo-rawya/mascot_studio.py
+Icon=abo-rawya
+Terminal=false
+Categories=Settings;

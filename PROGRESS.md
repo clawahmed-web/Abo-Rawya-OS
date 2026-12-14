@@ -35,4 +35,5 @@
 - 036: real UI captures and distinct mascot state evidence; three reviews passed at a64c2e0a9bcbfcc40980b1268ec388802aa4f285 (49346782537); artifact 16789087612 reviewed and promoted.
 - 037: theme schema and three seed presets; triple review passed at 7524c9bd94ba88e25448ed9a0b5a1cb767487a5b (49347319882), promoted.
 - 038: catalog, 25 persisted choices and shared intended behaviors; three reviews passed (49351165035); promoted to main.
-- 039 candidate: procedural gradient-rendered species/form artwork integrated with existing mascot reactions; all 25 renders must be distinct in Qt tests and screenshot catalog. Not final 3D assets. QA pending; ISO readiness timeout remains unresolved.
+- 039: all 25 procedural appearances rendered distinctly; three reviews passed (49353977942); promoted. Screenshot artifact 16791702328. Not final 3D artwork.
+- 040 candidate: Mascot Studio native selector and live preview with actual persistence, revert, workspace/menu launch and 25-choice Qt tests. Existing mascot must restart to apply. QA pending; integrated ISO readiness timeout remains unresolved.

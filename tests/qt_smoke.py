@@ -13,7 +13,9 @@ from PyQt6.QtCore import Qt
 from PyQt6.QtTest import QTest
 from bubble import Bubble
 from mascot import Mascot
-from mascot_catalog import selections
+from mascot_catalog import selections,MascotSelection
+from mascot_studio import MascotStudio
+from preferences import load,save
 from playground import Playground
 from reader_window import ReaderWindow
 from trash_window import TrashWindow
@@ -22,7 +24,7 @@ from runtime_window import RuntimeWindow
 app=QApplication([])
 class QtSmoke(unittest.TestCase):
     def test_widgets_construct_and_paint(self):
-        for kind in (Hub,Bubble,Mascot,Playground,ReaderWindow,TrashWindow,Settings,RuntimeWindow):
+        for kind in (Hub,Bubble,Mascot,Playground,ReaderWindow,TrashWindow,Settings,RuntimeWindow,MascotStudio):
             with self.subTest(widget=kind.__name__):
                 w=kind();w.show();app.processEvents()
                 pix=w.grab()
@@ -103,4 +105,24 @@ class QtSmoke(unittest.TestCase):
                 renders.add(bytes(bits))
             self.assertEqual(len(renders),25)
         finally:m.close()
+    def test_mascot_studio_selection_preview_and_persistence(self):
+        before=load()
+        studio=MascotStudio();studio.show();app.processEvents()
+        try:
+            for choice in selections():
+                studio.species.setCurrentIndex(studio.species.findData(choice.species))
+                studio.form.setCurrentIndex(studio.form.findData(choice.form))
+                self.assertEqual(studio.selected(),choice)
+                self.assertEqual(studio.preview.selection,choice)
+                self.assertFalse(studio.preview.grab().isNull())
+            QTest.mouseClick(studio.apply_button,Qt.MouseButton.LeftButton)
+            self.assertEqual(load()["mascot_species"],"cat")
+            self.assertEqual(load()["mascot_form"],"coding")
+            m=Mascot();m.timer.stop()
+            self.assertEqual(m.selection,MascotSelection("cat","coding"));m.close()
+            studio.form.setCurrentIndex(studio.form.findData("gaming"))
+            studio.revert()
+            self.assertEqual(studio.selected(),MascotSelection("cat","coding"))
+            self.assertEqual(load()["mascot_form"],"coding")
+        finally:studio.close();save(before)
 if __name__=="__main__":unittest.main()
