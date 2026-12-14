@@ -10,6 +10,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"config/includes.chroo
 from PyQt6.QtWidgets import QApplication
 from hub import Hub, APPS
 from developer_studio import DeveloperStudio
+from behavior_studio import BehaviorStudio
 from PyQt6.QtCore import Qt,QPoint,QRect
 from PyQt6.QtTest import QTest
 from bubble import Bubble
@@ -258,4 +259,13 @@ class QtSmoke(unittest.TestCase):
             w.table.selectRow(1);self.assertTrue(w.open_selected())
             self.assertEqual(calls,[("/bin/kate",[])])
         finally:w.close()
+    def test_behavior_studio_applies_to_new_mascot(self):
+        before=load();w=BehaviorStudio()
+        try:
+            w.delay.setValue(30);w.mode.setCurrentText("chase");w.animation.setChecked(False)
+            QTest.mouseClick(w.apply_button,Qt.MouseButton.LeftButton)
+            m=Mascot();m.timer.stop()
+            self.assertEqual(m.rest.threshold,30);self.assertEqual(m.behavior.play_mode,"chase")
+            self.assertFalse(m.behavior.idle_animation);m.close()
+        finally:w.close();save(before)
 if __name__=="__main__":unittest.main()

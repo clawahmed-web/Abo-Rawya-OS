@@ -12,6 +12,7 @@ from PyQt6.QtGui import QImage,QPainter,QColor,QFont
 from PyQt6.QtCore import Qt,QRect,QPoint
 from hub import Hub
 from developer_studio import DeveloperStudio
+from behavior_studio import BehaviorStudio
 from bubble import Bubble
 from mascot import Mascot
 from mascot_studio import MascotStudio
@@ -31,7 +32,7 @@ def capture(widget,name):
     assert image.save(str(out/(name+".png"))),name
     return image
 windows=[]
-for cls,name in [(Hub,"workspace"),(DeveloperStudio,"developer-studio"),(Bubble,"top-bubble"),(Playground,"collision-playground"),(Settings,"design-controls"),(RuntimeWindow,"runtime-inspector"),(MascotStudio,"mascot-studio")]:
+for cls,name in [(Hub,"workspace"),(DeveloperStudio,"developer-studio"),(BehaviorStudio,"behavior-studio"),(Bubble,"top-bubble"),(Playground,"collision-playground"),(Settings,"design-controls"),(RuntimeWindow,"runtime-inspector"),(MascotStudio,"mascot-studio")]:
     w=cls();windows.append(w);capture(w,name)
 m=Mascot();windows.append(m);m.timer.stop();m.state.paused=True
 m.setFixedSize(180,180)

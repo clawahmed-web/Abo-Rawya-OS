@@ -17,6 +17,7 @@ APPS = {
     "Document Reader": (sys.executable, (str(ROOT / "reader_window.py"),)),
     "Reversible Trash": (sys.executable, (str(ROOT / "trash_window.py"),)),
     "Developer Studio": (sys.executable, (str(ROOT / "developer_studio.py"),)),
+    "Behavior Studio": (sys.executable, (str(ROOT / "behavior_studio.py"),)),
     "Design Studio": (sys.executable, (str(ROOT / "settings.py"),)),
     "Universal Runtime": (sys.executable, (str(ROOT / "runtime_window.py"),)),
 }

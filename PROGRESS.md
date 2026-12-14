@@ -55,3 +55,5 @@
 
 - 052 candidate: native Developer Studio with installed-tool launch controls. Independent QA pending; no promotion before preceding candidate passes.
 - 053 candidate: validated user-programmable bounded companion behavior. Independent QA pending.
+
+- 054 candidate: Behavior Studio controls with saved rules and native mascot integration. Independent QA pending.
