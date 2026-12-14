@@ -489,7 +489,7 @@ class QtSmoke(unittest.TestCase):
                 with zipfile.ZipFile(p,"w") as z:z.writestr("AndroidManifest.xml",b"fixture")
                 with patch("runtime_window.android_status",return_value=AndroidSession(True,True,"running")):
                     w.show_report(str(p));self.assertTrue(w.apk_button.isEnabled())
-                with patch("runtime_window.install_plan",return_value=("/usr/bin/waydroid",("app","install",str(p)))),patch.object(QMessageBox,"question",return_value=QMessageBox.StandardButton.No):
+                with patch("runtime_window.install_plan",return_value=("/usr/bin/waydroid",("app","install",str(p)))),patch("runtime_window.verify_signature",return_value=__import__("apk_signature").Signature("verified","test fixture only")),patch.object(QMessageBox,"question",return_value=QMessageBox.StandardButton.No):
                     self.assertFalse(w.install_apk());self.assertIsNone(w.process)
                 with patch("runtime_window.android_status",return_value=AndroidSession(False,False,"missing")):
                     w.show_report(str(p));self.assertFalse(w.apk_button.isEnabled())
