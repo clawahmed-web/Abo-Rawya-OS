@@ -14,3 +14,4 @@
 - 016: reversible same-filesystem mascot trash with non-overwriting restore and regression tests; no permanent delete or cross-filesystem move.
 - 017: native drag-and-drop trash UI with explicit confirmation and persistent restore list. Mascot eating animation not yet implemented.
 - 018: mascot itself accepts local file drops and offers read/trash/cancel; each sensitive action still separately confirmed. Runtime pending.
+- 019: atomic user preference persistence, validated motion/size/theme options, corrupt-file fallback, behavioral tests. UI integration next.

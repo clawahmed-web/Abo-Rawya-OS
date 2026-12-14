@@ -1,0 +1,30 @@
+import json,os,tempfile
+from pathlib import Path
+DEFAULTS={"mascot_enabled":True,"reduced_motion":False,"mascot_size":96,"mascot_speed":1.0,"bubble_enabled":True,"theme":"aurora"}
+def config_path():
+    return Path(os.environ.get("XDG_CONFIG_HOME",Path.home()/".config"))/"abo-rawya"/"preferences.json"
+def validate(raw):
+    out=dict(DEFAULTS)
+    if not isinstance(raw,dict):return out
+    for key in ("mascot_enabled","reduced_motion","bubble_enabled"):
+        if type(raw.get(key)) is bool:out[key]=raw[key]
+    size=raw.get("mascot_size")
+    if type(size) is int and 48<=size<=180:out["mascot_size"]=size
+    speed=raw.get("mascot_speed")
+    if type(speed) in (float,int) and .2<=speed<=2.0:out["mascot_speed"]=float(speed)
+    theme=raw.get("theme")
+    if isinstance(theme,str) and 1<=len(theme)<=64 and all(c.isalnum() or c in "-_" for c in theme):out["theme"]=theme
+    return out
+def load(path=None):
+    path=Path(path or config_path())
+    try:return validate(json.loads(path.read_text(encoding="utf-8")))
+    except (OSError,ValueError):return dict(DEFAULTS)
+def save(values,path=None):
+    path=Path(path or config_path());path.parent.mkdir(parents=True,exist_ok=True,mode=0o700)
+    fd,tmp=tempfile.mkstemp(prefix=".prefs-",dir=path.parent)
+    try:
+        with os.fdopen(fd,"w",encoding="utf-8") as stream:json.dump(validate(values),stream,ensure_ascii=False,indent=2)
+        os.replace(tmp,path)
+    finally:
+        if os.path.exists(tmp):os.unlink(tmp)
+    return validate(values)
