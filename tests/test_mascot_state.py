@@ -19,6 +19,7 @@ class MascotTests(unittest.TestCase):
     def test_mood_validation(self):
         state=MascotState(); state.set_mood("reading")
         self.assertEqual(state.mood,"reading")
+        state.set_mood("eating");self.assertEqual(state.mood,"eating")
         with self.assertRaises(ValueError): state.set_mood("unknown")
     def test_invalid_geometry(self):
         with self.assertRaises(ValueError): MascotState().step(float("nan"),100,100,10)

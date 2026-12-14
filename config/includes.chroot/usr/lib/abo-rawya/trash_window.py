@@ -19,10 +19,13 @@ class TrashWindow(QWidget):
         path,_=QFileDialog.getOpenFileName(self,"Choose file")
         if path:self.feed(path)
     def feed(self,path):
-        if QMessageBox.question(self,"Move to reversible trash",f"Move this file to Abshdy's reversible trash?\n{path}")!=QMessageBox.StandardButton.Yes:return
+        if QMessageBox.question(self,"Move to reversible trash",f"Move this file to Abshdy's reversible trash?\n{path}")!=QMessageBox.StandardButton.Yes:return False
         try:
             self.trash.move(path); self.message.setText("Nom nom! File safely stored. Restore it below."); self.reload()
-        except (OSError,ValueError) as exc: QMessageBox.warning(self,"Not moved",str(exc))
+            return True
+        except (OSError,ValueError) as exc:
+            QMessageBox.warning(self,"Not moved",str(exc))
+            return False
     def restore(self):
         item=self.items.currentItem()
         if not item:return

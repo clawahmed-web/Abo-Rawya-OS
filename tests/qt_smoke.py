@@ -1,4 +1,6 @@
 import os,sys,tempfile,unittest
+from unittest.mock import patch
+from PyQt6.QtWidgets import QMessageBox
 from pathlib import Path
 os.environ["QT_QPA_PLATFORM"]="offscreen"
 scratch=tempfile.TemporaryDirectory()
@@ -60,4 +62,31 @@ class QtSmoke(unittest.TestCase):
                 self.assertEqual(marker.read_text(),"RAWYA_OK")
             finally:
                 w.close()
+    def test_mascot_real_file_feedback_and_reversible_trash(self):
+        with tempfile.TemporaryDirectory(dir=scratch.name) as directory:
+            path=Path(directory)/"sample.txt";path.write_text("hello Abshdy")
+            m=Mascot();m.state.paused=True
+            try:
+                with patch.object(QMessageBox,"question",return_value=QMessageBox.StandardButton.No):
+                    self.assertFalse(m.perform_file_action("trash",str(path)))
+                    self.assertTrue(path.exists())
+                    self.assertEqual(m.state.mood,"happy")
+                with patch.object(QMessageBox,"question",return_value=QMessageBox.StandardButton.Yes):
+                    self.assertTrue(m.perform_file_action("read",str(path)))
+                    self.assertEqual(m.state.mood,"reading")
+                    self.assertEqual(m.child_windows[-1].text.toPlainText(),"hello Abshdy")
+                    self.assertTrue(m.perform_file_action("trash",str(path)))
+                    self.assertEqual(m.state.mood,"eating")
+                    self.assertFalse(path.exists())
+                    window=m.child_windows[-1]
+                    token=next(token for token,original in window.trash.entries() if original==str(path))
+                    window.trash.restore(token)
+                    self.assertEqual(path.read_text(),"hello Abshdy")
+                self.assertTrue(m.state.paused)
+                self.assertFalse(m.grab().isNull())
+                m.feedback_until=1.0;m.tick()
+                self.assertEqual(m.state.mood,"happy")
+            finally:
+                for window in list(m.child_windows):window.close()
+                m.close();app.processEvents()
 if __name__=="__main__":unittest.main()

@@ -25,6 +25,6 @@ class MascotState:
             self.y=min(ymax,max(0,self.y)); self.vy=abs(self.vy) if self.y<=0 else -abs(self.vy)
         return self.x,self.y
     def set_mood(self, mood):
-        if mood not in ("happy","reading","sleeping","surprised","busy"):
+        if mood not in ("happy","reading","sleeping","surprised","busy","eating"):
             raise ValueError("Unknown mascot mood")
         self.mood=mood

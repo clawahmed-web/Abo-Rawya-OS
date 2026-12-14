@@ -1,4 +1,7 @@
 import sys
+import time
+import math
+from pathlib import Path
 from PyQt6.QtCore import Qt, QTimer, QRectF
 from PyQt6.QtGui import QColor, QPainter, QPen
 from PyQt6.QtWidgets import QApplication, QWidget, QMenu, QMessageBox
@@ -18,11 +21,19 @@ class Mascot(QWidget):
         self.timer=QTimer(self); self.timer.timeout.connect(self.tick); self.timer.start(50)
         self.setAcceptDrops(True)
         self.child_windows=[]
+        self.feedback_start=0.0
+        self.feedback_until=0.0
+        self.feedback_message=''
         self.setToolTip("Abshdy — right-click for controls")
     def tick(self):
         screen=QApplication.primaryScreen()
         if not screen: return
         g=screen.availableGeometry()
+        if self.feedback_until and time.monotonic()>=self.feedback_until:
+            self.feedback_until=0.0
+            self.state.set_mood('happy')
+            self.feedback_message=''
+            self.setToolTip('Abshdy — right-click for controls')
         x,y=self.state.step(.05,g.width(),g.height(),self.width())
         self.move(g.x()+round(x),g.y()+round(y)); self.update()
     def paintEvent(self,event):
@@ -35,14 +46,52 @@ class Mascot(QWidget):
         p.setBrush(QColor("#78eeec"))
         for x in (35,56): p.drawEllipse(QRectF(x,39,8,9))
         p.setPen(QPen(QColor("#78eeec"),3))
-        p.drawArc(QRectF(39,47,18,12),180*16,180*16)
+        if self.state.mood=="eating":
+            phase=0 if self.state.reduced_motion else (math.sin((time.monotonic()-self.feedback_start)*14)+1)/2
+            p.setBrush(QColor("#78eeec"));p.drawEllipse(QRectF(40,48,16,5+8*phase))
+            if self.feedback_until:
+                remaining=max(0,min(1,(self.feedback_until-time.monotonic())/1.8))
+                size=12 if self.state.reduced_motion else 22*remaining
+                p.setPen(Qt.PenStyle.NoPen);p.setBrush(QColor("#ffcf76"))
+                p.drawRoundedRect(QRectF(48-size/2,57,size,size),2,2)
+        elif self.state.mood=="reading":
+            p.drawArc(QRectF(39,47,18,12),180*16,180*16)
+            p.setPen(QPen(QColor("#4c679c"),1));p.setBrush(QColor("#fff5d2"))
+            p.drawRoundedRect(QRectF(29,64,38,18),3,3);p.drawLine(48,65,48,81)
+        else:
+            p.drawArc(QRectF(39,47,18,12),180*16,180*16)
         p.end()
+    def show_feedback(self,mood,message):
+        self.state.set_mood(mood)
+        self.feedback_start=time.monotonic()
+        self.feedback_until=self.feedback_start+1.8
+        self.feedback_message=message
+        self.setToolTip(message)
+        self.update()
+    def perform_file_action(self,action,path):
+        if action not in ("read","trash"):return False
+        previous=self.state.paused
+        self.state.paused=True
+        try:
+            window=ReaderWindow() if action=="read" else TrashWindow()
+            window.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
+            self.child_windows.append(window)
+            window.destroyed.connect(lambda _=None,w=window:self.child_windows.remove(w) if w in self.child_windows else None)
+            window.show()
+            result=window.open_path(path) if action=="read" else window.feed(path)
+            if result:
+                self.show_feedback("reading" if action=="read" else "eating",
+                    ("Read locally: " if action=="read" else "Moved to reversible trash: ")+Path(path).name)
+            return bool(result)
+        finally:
+            self.state.paused=previous
     def dragEnterEvent(self,event):
         urls=event.mimeData().urls()
         if len(urls)==1 and urls[0].isLocalFile(): event.acceptProposedAction()
     def dropEvent(self,event):
         urls=event.mimeData().urls()
         if len(urls)!=1 or not urls[0].isLocalFile():return
+        previous=self.state.paused
         self.state.paused=True
         dialog=QMessageBox(self)
         dialog.setWindowTitle("Abshdy — File action")
@@ -52,11 +101,11 @@ class Mascot(QWidget):
         dialog.addButton(QMessageBox.StandardButton.Cancel)
         dialog.exec()
         choice=dialog.clickedButton(); path=urls[0].toLocalFile()
-        if choice==read:
-            window=ReaderWindow(); self.child_windows.append(window); window.show(); window.open_path(path)
-        elif choice==trash:
-            window=TrashWindow(); self.child_windows.append(window); window.show(); window.feed(path)
-        self.state.paused=False
+        try:
+            if choice==read:self.perform_file_action("read",path)
+            elif choice==trash:self.perform_file_action("trash",path)
+        finally:
+            self.state.paused=previous
         event.acceptProposedAction()
     def contextMenuEvent(self,event):
         menu=QMenu(self)

@@ -30,4 +30,5 @@
 - 032: Java runtime package plus executable original Java fixture CI test via launch plan; ISO-level installation pending.
 - Evidence for 032: static/unit run 49340027489 passed; executable Java fixture 49340027560 passed. Native Qt smoke for 030 passed (49339984158). ISO integration of the latest batch remains pending.
 - 033: three independent QA jobs passed at 480cccd91a3c9b593a825dc788da8b1482ddc28b (run 49340933611); exact diff reviewed and promoted. Older patches remain subject to integrated verification.
-- 034 candidate: native hub connects existing Rawya applications through a grid, tests every button's actual signal routing, negative launch behavior and real detached fixture; cross-chat handover added. Candidate gates pending.
+- 034: native hub and handover; all three reviews passed at 408cab26aa05946f6595dccb76619f7670c0b41e (49342156007), promoted to main.
+- 035 candidate: actual reader/trash success signals, animated eating/reading feedback, cancellation guard, preserved prior pause state and real Qt fixture reading, moving and restoring a temporary file. Exact candidate QA pending.

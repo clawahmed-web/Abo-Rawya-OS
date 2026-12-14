@@ -11,9 +11,13 @@ class ReaderWindow(QWidget):
         path,_=QFileDialog.getOpenFileName(self,"Choose local document","","Text documents (*.txt *.md *.csv *.log *.json)")
         if path: self.open_path(path)
     def open_path(self,path):
-        if QMessageBox.question(self,"Read local document","Allow Abshdy to read this document locally?")!=QMessageBox.StandardButton.Yes: return
-        try: self.text.setPlainText(read_document(path))
-        except (ValueError,OSError) as exc: QMessageBox.warning(self,"Cannot read",str(exc))
+        if QMessageBox.question(self,"Read local document","Allow Abshdy to read this document locally?")!=QMessageBox.StandardButton.Yes: return False
+        try:
+            self.text.setPlainText(read_document(path))
+            return True
+        except (ValueError,OSError) as exc:
+            QMessageBox.warning(self,"Cannot read",str(exc))
+            return False
     def dragEnterEvent(self,event):
         if event.mimeData().hasUrls() and len(event.mimeData().urls())==1 and event.mimeData().urls()[0].isLocalFile(): event.acceptProposedAction()
     def dropEvent(self,event):
