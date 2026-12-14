@@ -29,3 +29,10 @@ def install_plan(path,finder=shutil.which,runner=subprocess.run):
     tool=finder("waydroid")
     if not tool:raise FileNotFoundError("Waydroid unavailable")
     return tool,("app","install",str(Path(path).absolute()))
+
+def desktop_plan(finder=shutil.which,runner=subprocess.run):
+    session=probe(finder,runner)
+    if not session.running:raise ValueError(session.detail)
+    tool=finder("waydroid")
+    if not tool:raise FileNotFoundError("Waydroid unavailable")
+    return tool,("show-full-ui",)

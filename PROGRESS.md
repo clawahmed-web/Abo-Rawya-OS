@@ -111,3 +111,5 @@
 - 077–080: all three gates passed, promoted through 080; final run 49406628141.
 
 - 081 candidate: APK signature verification through optional apksigner with explicit trust status. Independent QA pending.
+
+- 082 candidate: explicit Android desktop launch control for configured Waydroid sessions. Independent QA pending.

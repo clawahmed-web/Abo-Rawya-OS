@@ -6,7 +6,7 @@ from PyQt6.QtWidgets import QApplication,QWidget,QVBoxLayout,QLabel,QPushButton,
 from runtime_probe import inspect
 from deb_inspect import inspect_deb
 from apk_signature import verify as verify_signature
-from android_session import probe as android_status,install_plan
+from android_session import probe as android_status,install_plan,desktop_plan
 from android_review import review_apk,describe_apk,review_xapk,describe_xapk
 from pathlib import Path
 from subprocess import TimeoutExpired
@@ -19,6 +19,7 @@ class RuntimeWindow(QWidget):
         self.selected=None;self.process=None
         self.stop_button=QPushButton('Stop running application');self.stop_button.setEnabled(False);self.stop_button.clicked.connect(self.stop);layout.addWidget(self.stop_button)
         self.apk_button=QPushButton("Install APK in Waydroid");self.apk_button.setEnabled(False);self.apk_button.clicked.connect(self.install_apk);layout.addWidget(self.apk_button)
+        self.android_desktop=QPushButton("Open Android desktop");self.android_desktop.clicked.connect(self.open_android_desktop);layout.addWidget(self.android_desktop)
         self.run_button=QPushButton('Run selected file');self.run_button.setEnabled(False);self.run_button.clicked.connect(self.launch);layout.addWidget(self.run_button)
     def choose(self):
         path,_=QFileDialog.getOpenFileName(self,"Choose application")
@@ -52,6 +53,14 @@ class RuntimeWindow(QWidget):
                 try:review_apk(path);self.apk_button.setEnabled(self.process is None or self.process.state()==QProcess.ProcessState.NotRunning)
                 except (OSError,ValueError):pass
         self.details.setPlainText("\n".join(lines))
+    def open_android_desktop(self):
+        try:
+            executable,args=desktop_plan()
+            ok,_=QProcess.startDetached(executable,list(args))
+            if not ok:raise ValueError("Could not open Android desktop")
+            self.details.appendPlainText("Android desktop launch requested")
+            return True
+        except (ValueError,OSError) as exc:QMessageBox.warning(self,"Android unavailable",str(exc));return False
     def install_apk(self):
         if not self.selected or (self.process is not None and self.process.state()!=QProcess.ProcessState.NotRunning):return False
         try:

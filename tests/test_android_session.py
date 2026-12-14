@@ -29,3 +29,9 @@ class SessionTests(unittest.TestCase):
             with self.assertRaises(ValueError):install_plan(p,lambda _:None,runner)
             p.write_bytes(b"invalid")
             with self.assertRaises(ValueError):install_plan(p,finder,runner)
+    def test_android_desktop_plan(self):
+        from android_session import desktop_plan
+        finder=lambda _:"/usr/bin/waydroid"
+        runner=lambda *a,**k:subprocess.CompletedProcess(a,0,"Session: RUNNING\nContainer: RUNNING","")
+        self.assertEqual(desktop_plan(finder,runner),("/usr/bin/waydroid",("show-full-ui",)))
+        with self.assertRaises(ValueError):desktop_plan(lambda _:None,runner)
