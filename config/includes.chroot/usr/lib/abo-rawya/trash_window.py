@@ -1,0 +1,40 @@
+import sys
+from PyQt6.QtCore import Qt
+from PyQt6.QtWidgets import QApplication,QWidget,QVBoxLayout,QLabel,QPushButton,QFileDialog,QMessageBox,QListWidget,QListWidgetItem
+from trash import MascotTrash
+class TrashWindow(QWidget):
+    def __init__(self):
+        super().__init__(); self.setWindowTitle("Abshdy — Reversible Trash"); self.resize(540,370); self.setAcceptDrops(True)
+        self.trash=MascotTrash()
+        layout=QVBoxLayout(self); self.message=QLabel("Drop a file here to feed Abshdy. You can restore it later."); layout.addWidget(self.message)
+        self.items=QListWidget(); layout.addWidget(self.items)
+        choose=QPushButton("Choose a file to trash"); choose.clicked.connect(self.choose); layout.addWidget(choose)
+        restore=QPushButton("Restore selected file"); restore.clicked.connect(self.restore); layout.addWidget(restore)
+        self.reload()
+    def reload(self):
+        self.items.clear()
+        for token,path in self.trash.entries():
+            item=QListWidgetItem(path); item.setData(Qt.ItemDataRole.UserRole,token); self.items.addItem(item)
+    def choose(self):
+        path,_=QFileDialog.getOpenFileName(self,"Choose file")
+        if path:self.feed(path)
+    def feed(self,path):
+        if QMessageBox.question(self,"Move to reversible trash",f"Move this file to Abshdy's reversible trash?\n{path}")!=QMessageBox.StandardButton.Yes:return
+        try:
+            self.trash.move(path); self.message.setText("Nom nom! File safely stored. Restore it below."); self.reload()
+        except (OSError,ValueError) as exc: QMessageBox.warning(self,"Not moved",str(exc))
+    def restore(self):
+        item=self.items.currentItem()
+        if not item:return
+        try:
+            path=self.trash.restore(item.data(Qt.ItemDataRole.UserRole)); self.message.setText(f"Restored: {path.name}"); self.reload()
+        except (OSError,ValueError) as exc: QMessageBox.warning(self,"Not restored",str(exc))
+    def dragEnterEvent(self,event):
+        urls=event.mimeData().urls()
+        if len(urls)==1 and urls[0].isLocalFile():event.acceptProposedAction()
+    def dropEvent(self,event):
+        urls=event.mimeData().urls()
+        if len(urls)==1 and urls[0].isLocalFile():self.feed(urls[0].toLocalFile());event.acceptProposedAction()
+def main():
+    app=QApplication(sys.argv); window=TrashWindow(); window.show();return app.exec()
+if __name__=="__main__":sys.exit(main())

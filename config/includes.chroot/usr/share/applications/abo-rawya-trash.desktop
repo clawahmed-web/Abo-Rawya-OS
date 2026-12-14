@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Abshdy Reversible Trash
+Exec=/usr/bin/python3 /usr/lib/abo-rawya/trash_window.py
+Icon=abo-rawya
+Terminal=false
+Categories=Utility;
