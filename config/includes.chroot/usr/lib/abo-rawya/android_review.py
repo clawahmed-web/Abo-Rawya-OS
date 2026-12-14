@@ -64,3 +64,36 @@ def review_xapk(path):
     except zipfile.BadZipFile as exc:raise ValueError("Invalid XAPK archive") from exc
 def describe_xapk(review):
     return f"Bundle review: {len(review.apks)} APK(s), {len(review.obbs)} OBB(s), {review.bytes} bytes uncompressed. No extraction or installation."
+
+def export_single_apk(path,destination):
+    """Export only a standalone APK bundle; refuse split APKs and OBB dependencies."""
+    from pathlib import Path
+    import os,tempfile,shutil
+    source,_=inspect_file(path)
+    if source.suffix.lower()!=".xapk":raise ValueError("Choose an XAPK")
+    target=Path(destination).absolute()
+    if target.suffix.lower()!=".apk":raise ValueError("Destination must be an APK file")
+    if target.exists() or target.is_symlink():raise FileExistsError(str(target))
+    if not target.parent.is_dir():raise ValueError("Destination folder missing")
+    try:
+        with zipfile.ZipFile(source) as archive:
+            entries,_=archive_entries(archive)
+            apks=[e for e in entries if not e.is_dir() and e.filename.lower().endswith(".apk")]
+            obbs=[e for e in entries if not e.is_dir() and e.filename.lower().endswith(".obb")]
+            if len(apks)!=1 or obbs:raise ValueError("Split APKs and OBB bundles need a dedicated installer")
+            entry=apks[0]
+            if entry.file_size>2*1024**3:raise ValueError("APK exceeds export limit")
+            if shutil.disk_usage(target.parent).free<entry.file_size+16*1024**2:raise OSError("Insufficient free space")
+            with tempfile.TemporaryDirectory(prefix=".rawya-apk-",dir=target.parent) as d:
+                staging=Path(d)/"payload.apk"
+                with archive.open(entry) as src,staging.open("xb") as dst:
+                    total=0
+                    while chunk:=src.read(1024*1024):
+                        total+=len(chunk)
+                        if total>entry.file_size:raise ValueError("APK size mismatch")
+                        dst.write(chunk)
+                    if total!=entry.file_size:raise ValueError("APK size mismatch")
+                review_apk(staging)
+                os.link(staging,target)
+        return target
+    except zipfile.BadZipFile as exc:raise ValueError("Invalid XAPK archive") from exc
