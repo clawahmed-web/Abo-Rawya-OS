@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Rawya Top Bubble
+Exec=/usr/bin/python3 /usr/lib/abo-rawya/bubble.py
+OnlyShowIn=KDE;
+Terminal=false
