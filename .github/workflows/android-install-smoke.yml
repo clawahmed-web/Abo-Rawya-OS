@@ -1,0 +1,45 @@
+name: Android installation evidence
+on:
+  push:
+    branches: ['qa/patch-089*']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  android-fixture:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check runner and Waydroid availability
+        run: |
+          mkdir -p android-evidence
+          { uname -m; uname -r; command -v waydroid || echo 'Waydroid not installed on runner'; ls -l /dev/kvm /dev/dri /dev/binder* || true; df -h .; } > android-evidence/preflight.txt 2>&1
+          cat android-evidence/preflight.txt
+      - name: Build signed test APK
+        run: |
+          sdkmanager --install 'platforms;android-35' 'build-tools;35.0.0'
+          bash tests/build-android-fixture.sh android-evidence/rawya-fixture.apk | tee android-evidence/build.log
+      - name: Install and run on Android emulator, not Waydroid
+        run: |
+          set -euo pipefail
+          if [[ ! -e /dev/kvm ]]; then echo 'BLOCKED: KVM missing' | tee android-evidence/result.txt; exit 1; fi
+          sudo chmod 666 /dev/kvm
+          sdkmanager --install 'system-images;android-35;google_apis;x86_64' 'emulator' 'platform-tools'
+          echo no | avdmanager create avd --force --name rawya-fixture --package 'system-images;android-35;google_apis;x86_64'
+          emulator -avd rawya-fixture -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -accel on > android-evidence/emulator.log 2>&1 &
+          trap 'adb emu kill || true' EXIT
+          timeout 300 adb wait-for-device
+          ready=0
+          for i in $(seq 1 150); do
+            if [[ "$(adb shell getprop sys.boot_completed | tr -d '\r')" == 1 ]]; then ready=1; break; fi
+            sleep 2
+          done
+          test "$ready" = 1
+          bash tests/qa-android-install.sh android-evidence/rawya-fixture.apk emulator | tee android-evidence/result.txt
+          adb logcat -d -s RawyaFixture:I '*:S' > android-evidence/activity.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: android-install-evidence
+          path: android-evidence/

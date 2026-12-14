@@ -125,3 +125,5 @@
 
 - 088 candidate: explicit Android session start and confirmed stop controls. Independent QA pending.
 - 085–088 original candidates superseded: installing real apksigner exposes unsigned mock APK in old confirmation fixture; isolate mocked confirmation test from real negative cryptographic test. Retry without increasing patch count. Add CI timeout for regression.
+- 087–088 retry candidates passed all three gates and promoted; runs 49412377458 and 49412482007.
+- 089 candidate: owner game-compatibility acceptance matrix, self-authored signed APK builder, real Android emulator installation and activity check. Waydroid and all named commercial game tests remain unverified. Separate Android evidence workflow and triple QA pending.
