@@ -11,6 +11,7 @@ class RuntimeWindow(QWidget):
         choose=QPushButton("Choose application");choose.clicked.connect(self.choose);layout.addWidget(choose)
         self.details=QPlainTextEdit();self.details.setReadOnly(True);layout.addWidget(self.details)
         self.selected=None;self.process=None
+        self.stop_button=QPushButton('Stop running application');self.stop_button.setEnabled(False);self.stop_button.clicked.connect(self.stop);layout.addWidget(self.stop_button)
         self.run_button=QPushButton('Run selected file');self.run_button.setEnabled(False);self.run_button.clicked.connect(self.launch);layout.addWidget(self.run_button)
     def choose(self):
         path,_=QFileDialog.getOpenFileName(self,"Choose application")
@@ -38,10 +39,25 @@ class RuntimeWindow(QWidget):
             if p.executable=="wine":env.insert("WINEPREFIX",str(prefix_for(self.selected)))
             self.process.setProcessEnvironment(env)
             self.process.setProgram(p.executable);self.process.setArguments(list(p.args))
-            self.process.errorOccurred.connect(lambda _:self.details.appendPlainText("Launch error: "+self.process.errorString()))
-            self.process.finished.connect(lambda code,_:self.details.appendPlainText("Process exited: "+str(code)))
+            self.process.errorOccurred.connect(self.process_error)
+            self.process.finished.connect(self.process_finished)
+            self.process.stateChanged.connect(self.process_state_changed)
             self.process.start()
         except (ValueError,OSError) as exc:QMessageBox.warning(self,"Not launched",str(exc))
+    def process_state_changed(self,state):
+        active=state!=QProcess.ProcessState.NotRunning
+        self.stop_button.setEnabled(active)
+        self.run_button.setEnabled(False)
+        if not active and self.selected:
+            try:self.run_button.setEnabled(bool(shutil.which(plan(self.selected).executable)))
+            except (OSError,ValueError):pass
+    def process_error(self,_):
+        self.details.appendPlainText("Launch error: "+self.process.errorString())
+    def process_finished(self,code,_):
+        self.details.appendPlainText("Process exited: "+str(code))
+    def stop(self):
+        if self.process is None or self.process.state()==QProcess.ProcessState.NotRunning:return False
+        self.process.terminate();self.details.appendPlainText("Stop requested for launched process");return True
     def dragEnterEvent(self,event):
         urls=event.mimeData().urls()
         if len(urls)==1 and urls[0].isLocalFile():event.acceptProposedAction()

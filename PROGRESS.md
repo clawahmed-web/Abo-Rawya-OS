@@ -95,3 +95,5 @@
 - 069–072: all gates passed, promoted through 072, run 49398122439.
 
 - 073 candidate: validated runtime readiness and disabled invalid-file launch controls. Independent QA pending.
+
+- 074 candidate: runtime process lifecycle with explicit stop and reusable launch controls. Independent QA pending.

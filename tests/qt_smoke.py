@@ -446,4 +446,22 @@ class QtSmoke(unittest.TestCase):
                     w.show_report(str(p));self.assertTrue(w.run_button.isEnabled())
                 self.assertIsNone(w.process)
         finally:w.close()
+    def test_runtime_stop_real_child(self):
+        from PyQt6.QtCore import QProcess
+        w=RuntimeWindow()
+        try:
+            self.assertFalse(w.stop())
+            p=QProcess(w);w.process=p
+            p.stateChanged.connect(w.process_state_changed)
+            p.finished.connect(w.process_finished)
+            p.start(sys.executable,["-c","import time;time.sleep(30)"])
+            self.assertTrue(p.waitForStarted(5000))
+            self.assertTrue(w.stop_button.isEnabled())
+            self.assertTrue(w.stop())
+            self.assertTrue(p.waitForFinished(5000))
+            self.assertFalse(w.stop_button.isEnabled())
+            self.assertIn("Process exited",w.details.toPlainText())
+        finally:
+            if w.process and w.process.state()!=QProcess.ProcessState.NotRunning:w.process.kill();w.process.waitForFinished(5000)
+            w.close()
 if __name__=="__main__":unittest.main()
