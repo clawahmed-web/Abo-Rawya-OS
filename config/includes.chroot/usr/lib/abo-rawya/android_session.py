@@ -73,3 +73,13 @@ def app_launch_plan(package,finder=shutil.which,runner=subprocess.run):
     tool=finder("waydroid")
     if not tool:raise FileNotFoundError("Waydroid unavailable")
     return tool,("app","launch",package)
+
+def session_plan(action,finder=shutil.which,runner=subprocess.run):
+    if action not in ("start","stop"):raise ValueError("Unsupported session action")
+    state=probe(finder,runner)
+    if not state.installed:raise ValueError(state.detail)
+    if action=="start" and state.running:raise ValueError("Android session already running")
+    if action=="stop" and not state.running:raise ValueError("Running session not confirmed")
+    tool=finder("waydroid")
+    if not tool:raise FileNotFoundError("Waydroid unavailable")
+    return tool,("session",action)

@@ -49,3 +49,13 @@ class SessionTests(unittest.TestCase):
         runner=lambda *a,**k:subprocess.CompletedProcess(a,0,"Session: RUNNING\nContainer: RUNNING","")
         self.assertEqual(app_launch_plan("org.example.app",finder,runner),("/usr/bin/waydroid",("app","launch","org.example.app")))
         with self.assertRaises(ValueError):app_launch_plan("--bad",finder,runner)
+    def test_session_plan_guards(self):
+        from android_session import session_plan
+        finder=lambda _:"/usr/bin/waydroid"
+        running=lambda *a,**k:subprocess.CompletedProcess(a,0,"Session: RUNNING\nContainer: RUNNING","")
+        stopped=lambda *a,**k:subprocess.CompletedProcess(a,0,"Session: STOPPED\nContainer: STOPPED","")
+        self.assertEqual(session_plan("start",finder,stopped),("/usr/bin/waydroid",("session","start")))
+        self.assertEqual(session_plan("stop",finder,running),("/usr/bin/waydroid",("session","stop")))
+        with self.assertRaises(ValueError):session_plan("start",finder,running)
+        with self.assertRaises(ValueError):session_plan("stop",finder,stopped)
+        with self.assertRaises(ValueError):session_plan("reset",finder,running)
