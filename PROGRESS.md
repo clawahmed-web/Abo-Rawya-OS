@@ -83,3 +83,7 @@
 
 - 068 candidate: top bubble expandable real application shortcuts. Independent QA pending.
 - 065 verified, all three gates passed 49393639722. Original 066 failed due to missing closing parenthesis in theme editor; retry chain fixes syntax without counting a second patch. Original descendants superseded by retry chain.
+- 066–068 retry candidates passed all three gates, runs 49394075052, 49394091239, 49394110014, promoted.
+- ISO checkpoint 058 build 49388443499, QEMU 49391404458, KDE 49391404264 and firmware 49391404421 passed; later source is not in that ISO.
+
+- 069 candidate: live cross-process bubble theme synchronization. Independent QA pending.

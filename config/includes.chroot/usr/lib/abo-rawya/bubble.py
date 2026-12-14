@@ -41,10 +41,14 @@ class Bubble(QWidget):
         show=self.shortcuts.isHidden();self.shortcuts.setVisible(show);self.expand.setText("Less" if show else "More");self.adjustSize();self.place()
     def apply_theme(self):
         theme=all_themes().get(load()["theme"],AURORA)
+        if getattr(self,'active_theme',None)==theme:return theme
+        self.active_theme=theme
         self.body.setStyleSheet(f"#body{{background:{theme.surface};border:1px solid {theme.accent};border-radius:25px;}} QLabel{{color:{theme.text};padding:5px;}} QPushButton{{background:{theme.accent};color:{theme.text};border:0;border-radius:{theme.radius}px;padding:8px 15px;}} QPushButton:hover{{background:{theme.hover};}}")
         return theme
     def tick(self):
         self.clock.setText(QDateTime.currentDateTime().toString("ddd  HH:mm:ss"))
+        old=self.active_theme
+        if self.apply_theme()!=old:self.adjustSize();self.place()
     def place(self):
         screen=QApplication.primaryScreen()
         if screen:

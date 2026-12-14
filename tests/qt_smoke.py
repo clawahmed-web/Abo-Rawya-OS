@@ -401,4 +401,13 @@ class QtSmoke(unittest.TestCase):
             QTest.mouseClick(w.expand,Qt.MouseButton.LeftButton)
             self.assertTrue(w.shortcuts.isHidden())
         finally:w.close()
+    def test_bubble_follows_external_theme_change(self):
+        before=load();save(dict(before,theme="aurora"));w=Bubble()
+        try:
+            save(dict(before,theme="arcade"));w.tick()
+            self.assertEqual(w.active_theme.id,"arcade")
+            self.assertIn("#6142a0",w.body.styleSheet())
+            with patch.object(w.body,"setStyleSheet") as changed:
+                w.tick();changed.assert_not_called()
+        finally:w.close();save(before)
 if __name__=="__main__":unittest.main()
