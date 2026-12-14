@@ -9,3 +9,9 @@ class HubTests(unittest.TestCase):
         ast.parse((ROOT/"config/includes.chroot/usr/lib/abo-rawya/hub.py").read_text())
     def test_qt_dependency(self):
         self.assertIn("python3-pyqt6",(ROOT/"config/package-lists/rawya.list.chroot").read_text().splitlines())
+    def test_component_files_exist(self):
+        folder=ROOT/"config/includes.chroot/usr/lib/abo-rawya"
+        for name in ("bubble.py","mascot.py","playground.py","reader_window.py","trash_window.py","settings.py","runtime_window.py"):
+            with self.subTest(component=name):
+                self.assertTrue((folder/name).is_file())
+                ast.parse((folder/name).read_text())

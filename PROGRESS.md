@@ -29,4 +29,5 @@
 - 031: Wine and wine64 added to live build, documentation of missing 32-bit support and sandbox limits. Runtime installation and execution pending checkpoint build.
 - 032: Java runtime package plus executable original Java fixture CI test via launch plan; ISO-level installation pending.
 - Evidence for 032: static/unit run 49340027489 passed; executable Java fixture 49340027560 passed. Native Qt smoke for 030 passed (49339984158). ISO integration of the latest batch remains pending.
-- 033 candidate: three independent QA jobs, documented source review and fast-forward promotion policy. Not completed until exact SHA evidence passes. Older patches remain subject to integrated verification.
+- 033: three independent QA jobs passed at 480cccd91a3c9b593a825dc788da8b1482ddc28b (run 49340933611); exact diff reviewed and promoted. Older patches remain subject to integrated verification.
+- 034 candidate: native hub connects existing Rawya applications through a grid, tests every button's actual signal routing, negative launch behavior and real detached fixture; cross-chat handover added. Candidate gates pending.
