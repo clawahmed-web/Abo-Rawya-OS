@@ -1,6 +1,7 @@
 import sys
 from pathlib import Path
 from PyQt6.QtCore import Qt, QTimer, QDateTime, QProcess
+from preferences import load
 from PyQt6.QtWidgets import QApplication, QWidget, QHBoxLayout, QLabel, QPushButton
 
 class Bubble(QWidget):
@@ -32,6 +33,7 @@ class Bubble(QWidget):
 
 def main():
     app=QApplication(sys.argv)
+    if not load()['bubble_enabled']:return 0
     bubble=Bubble(); bubble.show(); bubble.place()
     return app.exec()
 if __name__=="__main__":

@@ -5,14 +5,16 @@ from PyQt6.QtWidgets import QApplication, QWidget, QMenu, QMessageBox
 from mascot_state import MascotState
 from reader_window import ReaderWindow
 from trash_window import TrashWindow
+from preferences import load, save
 
 class Mascot(QWidget):
     def __init__(self):
         super().__init__(None, Qt.WindowType.Tool | Qt.WindowType.FramelessWindowHint | Qt.WindowType.WindowStaysOnTopHint)
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
         self.setWindowTitle("Abshdy Mascot")
-        self.setFixedSize(96,96)
-        self.state=MascotState()
+        self.prefs=load()
+        self.setFixedSize(self.prefs['mascot_size'],self.prefs['mascot_size'])
+        self.state=MascotState(vx=90*self.prefs['mascot_speed'],vy=55*self.prefs['mascot_speed'],reduced_motion=self.prefs['reduced_motion'])
         self.timer=QTimer(self); self.timer.timeout.connect(self.tick); self.timer.start(50)
         self.setAcceptDrops(True)
         self.child_windows=[]
@@ -25,6 +27,7 @@ class Mascot(QWidget):
         self.move(g.x()+round(x),g.y()+round(y)); self.update()
     def paintEvent(self,event):
         p=QPainter(self); p.setRenderHint(QPainter.RenderHint.Antialiasing)
+        p.scale(self.width()/96,self.height()/96)
         p.setPen(Qt.PenStyle.NoPen); p.setBrush(QColor("#8c78ed"))
         p.drawEllipse(QRectF(9,11,78,75))
         p.setBrush(QColor("#f0f4ff")); p.drawRoundedRect(QRectF(15,19,66,60),21,21)
@@ -62,9 +65,13 @@ class Mascot(QWidget):
         close=menu.addAction("Hide mascot")
         selected=menu.exec(event.globalPos())
         if selected==pause: self.state.paused=not self.state.paused
-        elif selected==reduced: self.state.reduced_motion=reduced.isChecked()
+        elif selected==reduced:
+            self.state.reduced_motion=reduced.isChecked()
+            prefs=load();prefs['reduced_motion']=self.state.reduced_motion;save(prefs)
         elif selected==close: self.close()
 def main():
-    app=QApplication(sys.argv); mascot=Mascot(); mascot.show(); return app.exec()
+    app=QApplication(sys.argv)
+    if not load()['mascot_enabled']:return 0
+    mascot=Mascot(); mascot.show(); return app.exec()
 if __name__=="__main__":
     sys.exit(main())
