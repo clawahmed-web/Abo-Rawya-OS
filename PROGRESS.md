@@ -23,3 +23,4 @@
 - 025: checkpoint-triggered ISO builds preserve independent patch test workflows and avoid cancellation of dozens of queued full builds; checkpoint 025 requested. Per-patch unit checks still run.
 - 026: detects installed runtime command availability without executing a selected file. VM availability means virsh executable only, not a licensed guest.
 - 027: native drag/drop runtime inspector presents compatibility routes and availability, no silent execution; Qt smoke suite extended.
+- 028: launch plan validates basic executable signatures for EXE/MSI/JAR/AppImage and builds argument arrays; not a security scanner or proof of compatibility.
