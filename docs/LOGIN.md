@@ -1,0 +1,2 @@
+# Login theme
+A native SDDM Qt6 greeter theme delegates authentication to SDDM/PAM; it does not store credentials. Live auto-login is preserved. The normal login screen must be tested with a non-live account. If the custom theme fails, from a trusted local console remove /etc/sddm.conf.d/60-abo-rawya-theme.conf and restart the display manager (ends graphical sessions).

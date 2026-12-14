@@ -1,0 +1,8 @@
+[SddmGreeterTheme]
+Name=Abo Rawya Aurora
+Description=Colorful Abo Rawya login
+Type=sddm-theme
+Version=0.1
+MainScript=Main.qml
+Theme-Id=abo-rawya
+QtVersion=6
