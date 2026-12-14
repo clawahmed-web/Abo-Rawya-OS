@@ -119,3 +119,5 @@
 - 081–084: all three gates passed; promoted through 084, run 49409646094.
 
 - 085 candidate: bundle APK verifier and test real apksigner rejection. Independent QA pending.
+
+- 086 candidate: bounded XAPK single-APK export without overwrite or implicit installation. Independent QA pending.

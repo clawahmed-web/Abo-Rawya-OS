@@ -31,3 +31,21 @@ class AndroidReviewTests(unittest.TestCase):
             self.assertEqual(list(Path(d).iterdir()),[p])
             with zipfile.ZipFile(p,"w") as z:z.writestr("data.obb",b"x")
             with self.assertRaises(ValueError):review_xapk(p)
+    def test_single_export_and_refusals(self):
+        from android_review import export_single_apk
+        from io import BytesIO
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d);p=root/"bundle.xapk";target=root/"output.apk"
+            payload=BytesIO()
+            with zipfile.ZipFile(payload,"w") as z:z.writestr("AndroidManifest.xml",b"fixture")
+            with zipfile.ZipFile(p,"w") as z:z.writestr("nested/base.apk",payload.getvalue())
+            self.assertEqual(export_single_apk(p,target),target)
+            self.assertEqual(target.read_bytes(),payload.getvalue())
+            with self.assertRaises(FileExistsError):export_single_apk(p,target)
+            target.unlink()
+            with zipfile.ZipFile(p,"a") as z:z.writestr("data.obb",b"fixture")
+            with self.assertRaises(ValueError):export_single_apk(p,target)
+            self.assertFalse(target.exists())
+            with zipfile.ZipFile(p,"w") as z:z.writestr("base.apk",b"invalid")
+            with self.assertRaises(ValueError):export_single_apk(p,target)
+            self.assertFalse(target.exists())
