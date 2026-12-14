@@ -1,0 +1,17 @@
+[Unit]
+Description=Abo Rawya opt-in KDE readiness diagnostic
+After=systemd-logind.service display-manager.service
+ConditionKernelCommandLine=rawya.gui_probe=1
+
+[Service]
+Type=simple
+ExecStart=/usr/local/libexec/rawya-gui-probe
+StandardOutput=journal+console
+StandardError=journal+console
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+
+[Install]
+WantedBy=graphical.target

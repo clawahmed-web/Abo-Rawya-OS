@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+set -euo pipefail
+# Opt-in diagnostic only: no user data is read or transmitted.
+probe_session() {
+  local sid uid kind active
+  while read -r sid _; do
+    [[ -n "$sid" ]] || continue
+    kind="$(loginctl show-session "$sid" -p Type --value 2>/dev/null)" || continue
+    active="$(loginctl show-session "$sid" -p Active --value 2>/dev/null)" || continue
+    uid="$(loginctl show-session "$sid" -p User --value 2>/dev/null)" || continue
+    [[ "$kind" == x11 || "$kind" == wayland ]] || continue
+    [[ "$active" == yes && "$uid" =~ ^[0-9]+$ && "$uid" != 0 ]] || continue
+    if pgrep -u "$uid" -x plasmashell >/dev/null; then
+      printf 'RAWYA_GUI_READY session=%s type=%s\n' "$sid" "$kind"
+      return 0
+    fi
+  done < <(loginctl list-sessions --no-legend --no-pager)
+  return 1
+}
+if [[ "${1:-}" == --once ]]; then probe_session; exit $?; fi
+for ((i=0;i<120;i++)); do
+  if probe_session; then exit 0; fi
+  sleep 5
+done
+echo 'RAWYA_GUI_TIMEOUT' >&2
+exit 1

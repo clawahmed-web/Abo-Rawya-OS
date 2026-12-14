@@ -1,6 +1,7 @@
 # Progress
-- Patch 001: Debian live-build scaffold; static validation passed in CI.
-- Patch 002: ISO build workflow and checksum publication; run 49324705849 still building when checked.
-- Patch 003: QEMU direct-kernel live userspace smoke workflow; execution pending ISO.
-- Patch 004: independent BIOS/UEFI firmware boot capture workflow; verifies ISO checksum, boots without direct kernel injection, captures QMP screenshots at multiple intervals; three unit tests added. Evidence capture is not a verified bootloader or desktop pass. CI pending ISO.
-- Next: review build and QEMU evidence; graphical readiness and desktop tests, branding. Fix actual failures before release.
+- Patch 001: Debian scaffold; static validation passed in CI.
+- Patch 002: first live ISO build succeeded, run 49324705849, artifact 16776410307 (~2.83 GB ZIP). Boot readiness unverified.
+- Patch 003: QEMU live userspace workflow run 49327580395 in progress at last check.
+- Patch 004: BIOS/UEFI evidence workflow run 49327580682 in progress at last check.
+- Patch 005: opt-in KDE graphical session probe, four mock cases and independent QEMU desktop readiness gate added. Rebuild and real tests pending. No GUI interaction or rendering pass claimed.
+- Next: inspect actual CI results; fix failures before claiming ready; implement identity and boot branding.
