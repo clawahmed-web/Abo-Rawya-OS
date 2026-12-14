@@ -59,8 +59,12 @@ with patch.object(QMessageBox,"question",return_value=QMessageBox.StandardButton
     eating=capture(m,"mascot-eating")
     w=m.child_windows[-1];capture(w,"trash-real-file")
     token=next(token for token,path in w.trash.entries() if path==str(fixture))
-    w.trash.restore(token)
+    for i in range(w.items.count()):
+        if w.items.item(i).data(Qt.ItemDataRole.UserRole)==token:w.items.setCurrentRow(i);break
+    assert w.restore()
     assert fixture.exists()
+    assert m.state.mood=="restoring"
+    capture(m,"mascot-restore")
 assert idle.toImage()!=reading.toImage()
 assert reading.toImage()!=eating.toImage()
 sheet=QImage(780,300,QImage.Format.Format_ARGB32);sheet.fill(QColor("#18213b"))

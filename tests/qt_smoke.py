@@ -229,4 +229,23 @@ class QtSmoke(unittest.TestCase):
             self.assertFalse(m.rest.sleeping)
             self.assertEqual(m.state.mood,"eating")
         finally:m.close()
+    def test_restore_button_animates_only_after_success(self):
+        with tempfile.TemporaryDirectory(dir=scratch.name) as d:
+            path=Path(d)/"restore-me.txt";path.write_text("restore")
+            m=Mascot();m.timer.stop()
+            try:
+                with patch.object(QMessageBox,"question",return_value=QMessageBox.StandardButton.Yes):
+                    self.assertTrue(m.perform_file_action("trash",str(path)))
+                w=m.child_windows[-1]
+                self.assertFalse(w.restore())
+                self.assertEqual(m.state.mood,"eating")
+                for i in range(w.items.count()):
+                    if w.items.item(i).text()==str(path):w.items.setCurrentRow(i);break
+                self.assertTrue(w.restore())
+                self.assertEqual(path.read_text(),"restore")
+                self.assertEqual(m.state.mood,"restoring")
+                self.assertFalse(m.grab().isNull())
+            finally:
+                for w in list(m.child_windows):w.close()
+                m.close()
 if __name__=="__main__":unittest.main()

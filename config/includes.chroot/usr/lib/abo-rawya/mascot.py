@@ -135,6 +135,12 @@ class Mascot(QWidget):
                 if self.feedback_message.startswith("Moved to reversible trash"):
                     p.setPen(QPen(QColor("#805634"),1))
                     p.drawLine(int(pose.food_x-s/4),int(pose.food_y),int(pose.food_x+s/4),int(pose.food_y))
+        elif self.state.mood=="restoring":
+            q=1 if self.state.reduced_motion else max(0,min(1,(time.monotonic()-self.feedback_start)/1.8))
+            p.setPen(Qt.PenStyle.NoPen);p.setBrush(QColor(mouth));p.drawEllipse(QRectF(38,48,20,17))
+            s=18*min(1,q*2);x=48+24*q;y=56+20*q
+            p.setBrush(QColor("#fff0b7"));p.drawRoundedRect(QRectF(x-s/2,y-s/2,s,s),2,2)
+            p.setPen(QColor("#83e4ba"));p.drawText(QRectF(4,3,88,18),Qt.AlignmentFlag.AlignCenter,"Restored")
         elif self.state.mood=="sleeping":
             p.drawArc(QRectF(42,54,12,7),180*16,180*16)
             p.setPen(QColor("#c9e8ff"));p.drawText(QRectF(73,5,22,26),Qt.AlignmentFlag.AlignCenter,"Zz")
@@ -162,6 +168,8 @@ class Mascot(QWidget):
         self.feedback_message=message
         self.setToolTip(message)
         self.update()
+    def on_restored(self,path):
+        self.show_feedback("restoring","Restored: "+Path(path).name)
     def feed_virtual(self):
         if self.feedback_until or not self.nutrition.feed():return False
         self.show_feedback("eating","Yum! A virtual snack")
@@ -172,6 +180,7 @@ class Mascot(QWidget):
         self.state.paused=True
         try:
             window=ReaderWindow() if action=="read" else TrashWindow()
+            if action=="trash":window.restored.connect(self.on_restored)
             window.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
             self.child_windows.append(window)
             window.destroyed.connect(lambda _=None,w=window:self.child_windows.remove(w) if w in self.child_windows else None)

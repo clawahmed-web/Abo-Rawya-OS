@@ -1,8 +1,9 @@
 import sys
-from PyQt6.QtCore import Qt
+from PyQt6.QtCore import Qt,pyqtSignal
 from PyQt6.QtWidgets import QApplication,QWidget,QVBoxLayout,QLabel,QPushButton,QFileDialog,QMessageBox,QListWidget,QListWidgetItem
 from trash import MascotTrash
 class TrashWindow(QWidget):
+    restored=pyqtSignal(str)
     def __init__(self):
         super().__init__(); self.setWindowTitle("Abshdy — Reversible Trash"); self.resize(540,370); self.setAcceptDrops(True)
         self.trash=MascotTrash()
@@ -28,10 +29,10 @@ class TrashWindow(QWidget):
             return False
     def restore(self):
         item=self.items.currentItem()
-        if not item:return
+        if not item:return False
         try:
-            path=self.trash.restore(item.data(Qt.ItemDataRole.UserRole)); self.message.setText(f"Restored: {path.name}"); self.reload()
-        except (OSError,ValueError) as exc: QMessageBox.warning(self,"Not restored",str(exc))
+            path=self.trash.restore(item.data(Qt.ItemDataRole.UserRole)); self.message.setText(f"Restored: {path.name}"); self.reload();self.restored.emit(str(path));return True
+        except (OSError,ValueError) as exc: QMessageBox.warning(self,"Not restored",str(exc));return False
     def dragEnterEvent(self,event):
         urls=event.mimeData().urls()
         if len(urls)==1 and urls[0].isLocalFile():event.acceptProposedAction()

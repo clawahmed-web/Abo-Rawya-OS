@@ -45,4 +45,5 @@
 - 045: repaired serial boot detection; all three gates passed (49363791604), promoted. Integrated checkpoint requested.
 - 046: feeding choreography; all three gates passed (49367442876), promoted.
 - ISO checkpoint 045: build 49367193368, userspace 49370411142, KDE 49370411069 and BIOS/UEFI 49370411093 all passed using the same build artifact 16800105060. Does not certify later patches or physical hardware.
-- 047 candidate: cursor-idle sleep timer, manual nap/wake, closed-eye render, movement suspension preserving user pause, file/snack wake, opt-out, tests. No keyboard monitoring; QA pending.
+- 047: sleep/wake; all three gates passed (49386150741), promoted.
+- 048 candidate: successful real restore emits signal and triggers file-return animation; no animation on missing selection or failed restore. Qt fixture and screenshot. QA pending.
