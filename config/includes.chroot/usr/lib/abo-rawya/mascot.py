@@ -1,8 +1,10 @@
 import sys
 from PyQt6.QtCore import Qt, QTimer, QRectF
 from PyQt6.QtGui import QColor, QPainter, QPen
-from PyQt6.QtWidgets import QApplication, QWidget, QMenu
+from PyQt6.QtWidgets import QApplication, QWidget, QMenu, QMessageBox
 from mascot_state import MascotState
+from reader_window import ReaderWindow
+from trash_window import TrashWindow
 
 class Mascot(QWidget):
     def __init__(self):
@@ -12,6 +14,8 @@ class Mascot(QWidget):
         self.setFixedSize(96,96)
         self.state=MascotState()
         self.timer=QTimer(self); self.timer.timeout.connect(self.tick); self.timer.start(50)
+        self.setAcceptDrops(True)
+        self.child_windows=[]
         self.setToolTip("Abshdy — right-click for controls")
     def tick(self):
         screen=QApplication.primaryScreen()
@@ -30,6 +34,27 @@ class Mascot(QWidget):
         p.setPen(QPen(QColor("#78eeec"),3))
         p.drawArc(QRectF(39,47,18,12),180*16,180*16)
         p.end()
+    def dragEnterEvent(self,event):
+        urls=event.mimeData().urls()
+        if len(urls)==1 and urls[0].isLocalFile(): event.acceptProposedAction()
+    def dropEvent(self,event):
+        urls=event.mimeData().urls()
+        if len(urls)!=1 or not urls[0].isLocalFile():return
+        self.state.paused=True
+        dialog=QMessageBox(self)
+        dialog.setWindowTitle("Abshdy — File action")
+        dialog.setText("What should Abshdy do with this file?")
+        read=dialog.addButton("Read locally",QMessageBox.ButtonRole.ActionRole)
+        trash=dialog.addButton("Move to reversible trash",QMessageBox.ButtonRole.ActionRole)
+        dialog.addButton(QMessageBox.StandardButton.Cancel)
+        dialog.exec()
+        choice=dialog.clickedButton(); path=urls[0].toLocalFile()
+        if choice==read:
+            window=ReaderWindow(); self.child_windows.append(window); window.show(); window.open_path(path)
+        elif choice==trash:
+            window=TrashWindow(); self.child_windows.append(window); window.show(); window.feed(path)
+        self.state.paused=False
+        event.acceptProposedAction()
     def contextMenuEvent(self,event):
         menu=QMenu(self)
         pause=menu.addAction("Resume movement" if self.state.paused else "Pause movement")

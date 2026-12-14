@@ -27,4 +27,5 @@ jobs:
       - run: python3 -m unittest discover -s tests -p test_reader.py
       - run: python3 -m unittest discover -s tests -p test_trash.py
       - run: python3 -m unittest discover -s tests -p test_trash_ui.py
+      - run: python3 -m unittest discover -s tests -p test_mascot_drop.py
       - run: bash scripts/check-build.sh

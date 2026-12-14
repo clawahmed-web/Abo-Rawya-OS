@@ -13,3 +13,4 @@
 - 015: real drag-and-drop local reader with explicit consent, text preview, Arabic UTF-8 and size/type guards. No AI summarization or Abshdy backend connection claimed.
 - 016: reversible same-filesystem mascot trash with non-overwriting restore and regression tests; no permanent delete or cross-filesystem move.
 - 017: native drag-and-drop trash UI with explicit confirmation and persistent restore list. Mascot eating animation not yet implemented.
+- 018: mascot itself accepts local file drops and offers read/trash/cancel; each sensitive action still separately confirmed. Runtime pending.
