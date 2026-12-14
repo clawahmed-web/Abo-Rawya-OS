@@ -268,4 +268,16 @@ class QtSmoke(unittest.TestCase):
             self.assertEqual(m.rest.threshold,30);self.assertEqual(m.behavior.play_mode,"chase")
             self.assertFalse(m.behavior.idle_animation);m.close()
         finally:w.close();save(before)
+    def test_theme_switch_changes_actual_layout(self):
+        before=load();w=Hub()
+        try:
+            for name,cols in (("paper",1),("arcade",4),("aurora",3)):
+                w.theme_choice.setCurrentIndex(w.theme_choice.findData(name))
+                self.assertEqual(w.theme.id,name)
+                self.assertEqual(load()["theme"],name)
+                for i,b in enumerate(w.buttons.values()):
+                    pos=w.grid.getItemPosition(w.grid.indexOf(b))
+                    self.assertEqual(pos[:2],(i//cols,i%cols))
+                self.assertIn(w.theme.accent,w.styleSheet())
+        finally:w.close();save(before)
 if __name__=="__main__":unittest.main()

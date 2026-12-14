@@ -1,9 +1,11 @@
 """Native desktop hub; KDE remains the session compositor."""
 import sys
 from pathlib import Path
-from PyQt6.QtWidgets import QApplication, QWidget, QVBoxLayout, QGridLayout, QLabel, QPushButton
+from PyQt6.QtWidgets import QApplication, QWidget, QVBoxLayout, QGridLayout, QLabel, QPushButton, QComboBox
 from PyQt6.QtCore import QProcess
 from PyQt6.QtGui import QIcon
+from themes import PRESETS,AURORA
+from preferences import load,save
 
 ROOT = Path(__file__).resolve().parent
 APPS = {
@@ -28,13 +30,16 @@ class Hub(QWidget):
         self.launcher = launcher or QProcess.startDetached
         self.setWindowTitle("Abo Rawya — Workspace")
         self.resize(760, 510)
-        self.setStyleSheet("QWidget {background:#19233f;color:#eff4ff;font-size:15px;} QPushButton {background:#5147ab;border-radius:14px;padding:18px;} QPushButton:hover {background:#6976d7;}")
+        self.theme=AURORA
         layout = QVBoxLayout(self)
         title = QLabel("Abo Rawya OS")
         title.setStyleSheet("font-size:32px;font-weight:bold;")
         layout.addWidget(title)
         layout.addWidget(QLabel("Your personal workspace"))
-        grid = QGridLayout()
+        self.theme_choice=QComboBox()
+        for theme in PRESETS.values():self.theme_choice.addItem(theme.name,theme.id)
+        layout.addWidget(self.theme_choice)
+        grid = self.grid = QGridLayout()
         self.buttons = {}
         for index, (label, (program, arguments)) in enumerate(APPS.items()):
             button = QPushButton(label)
@@ -47,6 +52,20 @@ class Hub(QWidget):
         self.status.setWordWrap(True)
         layout.addWidget(self.status)
         layout.addStretch()
+        self.theme_choice.setCurrentIndex(max(0,self.theme_choice.findData(load()["theme"])))
+        self.apply_theme(PRESETS[self.theme_choice.currentData()])
+        self.theme_choice.currentIndexChanged.connect(self.select_theme)
+
+    def select_theme(self,*_):
+        theme=PRESETS[self.theme_choice.currentData()]
+        self.apply_theme(theme);prefs=load();prefs["theme"]=theme.id;save(prefs)
+    def apply_theme(self,theme):
+        self.theme=theme;self.setStyleSheet(theme.stylesheet())
+        cols={"grid":3,"list":1,"compact":4}[theme.layout]
+        for index,button in enumerate(self.buttons.values()):
+            self.grid.removeWidget(button);self.grid.addWidget(button,index//cols,index%cols)
+        self.grid.setSpacing(5 if theme.layout=="compact" else 10)
+        self.adjustSize()
 
     def launch(self, label, program, arguments=()):
         try:

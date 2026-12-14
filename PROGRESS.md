@@ -57,3 +57,4 @@
 - 053 candidate: validated user-programmable bounded companion behavior. Independent QA pending.
 
 - 054 candidate: Behavior Studio controls with saved rules and native mascot integration. Independent QA pending.
+- 055 candidate: apply three actual workspace layouts and palettes with persistent selection. Independent QA pending.
