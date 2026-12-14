@@ -9,6 +9,7 @@ os.environ["XDG_DATA_HOME"]=scratch.name
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"config/includes.chroot/usr/lib/abo-rawya"))
 from PyQt6.QtWidgets import QApplication
 from hub import Hub, APPS
+from developer_studio import DeveloperStudio
 from PyQt6.QtCore import Qt,QPoint,QRect
 from PyQt6.QtTest import QTest
 from bubble import Bubble
@@ -248,4 +249,13 @@ class QtSmoke(unittest.TestCase):
             finally:
                 for w in list(m.child_windows):w.close()
                 m.close()
+    def test_developer_studio_launch_and_missing(self):
+        calls=[]
+        w=DeveloperStudio(finder=lambda n:"/bin/"+n if n=="kate" else None,launcher=lambda e,a:(calls.append((e,a)) or True,1))
+        try:
+            self.assertFalse(w.open_selected())
+            w.table.selectRow(0);self.assertFalse(w.open_selected())
+            w.table.selectRow(1);self.assertTrue(w.open_selected())
+            self.assertEqual(calls,[("/bin/kate",[])])
+        finally:w.close()
 if __name__=="__main__":unittest.main()
