@@ -89,3 +89,4 @@
 - 069 candidate: live cross-process bubble theme synchronization. Independent QA pending.
 
 - 070 candidate: real Linux memory and uptime status in expanded bubble. Independent QA pending.
+- 071 candidate: battery percentage and charging state from Linux power supply. Independent QA pending.

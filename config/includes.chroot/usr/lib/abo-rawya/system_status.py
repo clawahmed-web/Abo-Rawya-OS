@@ -6,6 +6,8 @@ from math import isfinite
 class Status:
     memory_percent:int|None
     uptime_seconds:int|None
+    battery_percent:int|None=None
+    charging:bool|None=None
 
 def memory_percent(text):
     values={}
@@ -24,12 +26,30 @@ def uptime_seconds(text):
         n=float(text.split()[0])
         return int(n) if isfinite(n) and n>=0 else None
     except (ValueError,IndexError,OverflowError):return None
-def read_status(proc=Path("/proc")):
+def battery_status(power=Path("/sys/class/power_supply")):
+    entries=[]
+    for path in sorted(Path(power).glob("*")):
+        try:
+            if (path/"type").read_text().strip()!="Battery":continue
+            if (path/"present").exists() and (path/"present").read_text().strip()!="1":continue
+            value=int((path/"capacity").read_text().strip())
+            if not 0<=value<=100:continue
+            state=(path/"status").read_text().strip()
+            entries.append((value,state))
+        except (OSError,ValueError):continue
+    if not entries:return None,None
+    states={s for _,s in entries}
+    charging=True if "Charging" in states else False if states<={"Discharging","Full","Not charging"} else None
+    return round(sum(v for v,_ in entries)/len(entries)),charging
+
+def read_status(proc=Path("/proc"),power=Path("/sys/class/power_supply")):
     def read(name):
         try:return (Path(proc)/name).read_text(encoding="ascii")
         except (OSError,UnicodeError):return ""
-    return Status(memory_percent(read("meminfo")),uptime_seconds(read("uptime")))
+    return Status(memory_percent(read("meminfo")),uptime_seconds(read("uptime")),*battery_status(power))
 def label(status):
     mem="RAM unavailable" if status.memory_percent is None else f"RAM {status.memory_percent}%"
     up="Uptime unavailable" if status.uptime_seconds is None else f"Up {status.uptime_seconds//3600}h {(status.uptime_seconds//60)%60}m"
-    return mem+" · "+up
+    parts=[mem,up]
+    if status.battery_percent is not None:parts.append(f"Battery {status.battery_percent}%"+(" charging" if status.charging else ""))
+    return " · ".join(parts)
