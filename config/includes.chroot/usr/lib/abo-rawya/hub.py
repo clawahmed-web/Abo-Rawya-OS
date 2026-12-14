@@ -7,6 +7,7 @@ from PyQt6.QtGui import QIcon
 from themes import PRESETS,AURORA
 from theme_store import all_themes,read_theme,install_theme,write_theme
 from preferences import load,save
+from favorites import validate_favorites
 
 ROOT = Path(__file__).resolve().parent
 APPS = {
@@ -60,7 +61,7 @@ class Hub(QWidget):
         self.dock_area.addLayout(self.dock_left);self.dock_area.addLayout(grid,1);self.dock_area.addLayout(self.dock_right)
         self.dock_bottom=QHBoxLayout();layout.addLayout(self.dock_bottom)
         self.dock_buttons={}
-        for label in ('Files','Browser','System Settings'):
+        for label in validate_favorites(load()['favorites'],APPS):
             program,args=APPS[label];b=QPushButton(label);b.clicked.connect(lambda _=False,n=label,e=program,a=args:self.launch(n,e,a));self.dock_buttons[label]=b
         self.status = QLabel("Ready")
         self.status.setWordWrap(True)

@@ -70,3 +70,4 @@
 - 061 candidate: workspace dock positions reflected in real launcher layout. Independent QA pending.
 
 - 062 candidate: instant workspace app filtering without changing stored layout. Independent QA pending.
+- 063 candidate: configurable workspace favorites stored and validated. Independent QA pending.

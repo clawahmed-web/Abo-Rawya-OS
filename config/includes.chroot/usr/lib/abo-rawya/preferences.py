@@ -1,8 +1,9 @@
 import json,os,tempfile
 from pathlib import Path
 from behavior_rules import Behavior
+from favorites import validate_favorites,DEFAULT_FAVORITES
 from mascot_catalog import SPECIES, FORMS, DEFAULT_SPECIES, DEFAULT_FORM
-DEFAULTS={"mascot_enabled":True,"reduced_motion":False,"mascot_size":96,"mascot_speed":1.0,"bubble_enabled":True,"theme":"aurora","mascot_species":DEFAULT_SPECIES,"mascot_form":DEFAULT_FORM,"home_width":50,"cursor_reactions":True,"auto_sleep":True,"behavior":Behavior().as_dict()}
+DEFAULTS={"mascot_enabled":True,"reduced_motion":False,"mascot_size":96,"mascot_speed":1.0,"bubble_enabled":True,"theme":"aurora","mascot_species":DEFAULT_SPECIES,"mascot_form":DEFAULT_FORM,"home_width":50,"cursor_reactions":True,"auto_sleep":True,"behavior":Behavior().as_dict(),"favorites":list(DEFAULT_FAVORITES)}
 def config_path():
     return Path(os.environ.get("XDG_CONFIG_HOME",Path.home()/".config"))/"abo-rawya"/"preferences.json"
 def validate(raw):
@@ -24,6 +25,7 @@ def validate(raw):
     if type(width) is int and width in (30,40,50,60,75):out["home_width"]=width
     try:out["behavior"]=Behavior.from_dict(raw.get("behavior")).as_dict()
     except ValueError:pass
+    out['favorites']=validate_favorites(raw.get('favorites'))
     return out
 def load(path=None):
     path=Path(path or config_path())

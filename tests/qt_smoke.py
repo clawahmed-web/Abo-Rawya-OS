@@ -344,4 +344,9 @@ class QtSmoke(unittest.TestCase):
             w.search.clear()
             self.assertTrue(all(not b.isHidden() for b in w.buttons.values()))
         finally:w.close()
+    def test_custom_dock_favorites(self):
+        before=load();save(dict(before,favorites=["Developer Studio","Files","missing"]))
+        try:
+            w=Hub();self.assertEqual(list(w.dock_buttons),["Developer Studio","Files"]);w.close()
+        finally:save(before)
 if __name__=="__main__":unittest.main()
