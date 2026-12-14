@@ -116,3 +116,6 @@
 - 083 candidate: Android app list retrieval with bounded and validated package identifiers. Independent QA pending.
 
 - 084 candidate: Android application manager with selected-app launch and refresh. Independent QA pending.
+- 081–084: all three gates passed; promoted through 084, run 49409646094.
+
+- 085 candidate: bundle APK verifier and test real apksigner rejection. Independent QA pending.
