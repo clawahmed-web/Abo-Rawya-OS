@@ -1,7 +1,7 @@
 """Native desktop hub; KDE remains the session compositor."""
 import sys
 from pathlib import Path
-from PyQt6.QtWidgets import QApplication, QWidget, QVBoxLayout, QGridLayout, QLabel, QPushButton, QComboBox, QFileDialog, QMessageBox
+from PyQt6.QtWidgets import QApplication, QWidget, QVBoxLayout, QHBoxLayout, QGridLayout, QLabel, QPushButton, QComboBox, QFileDialog, QMessageBox
 from PyQt6.QtCore import QProcess
 from PyQt6.QtGui import QIcon
 from themes import PRESETS,AURORA
@@ -54,7 +54,13 @@ class Hub(QWidget):
             button.clicked.connect(lambda _checked=False, name=label, exe=program, args=arguments: self.launch(name, exe, args))
             self.buttons[label] = button
             grid.addWidget(button, index // 3, index % 3)
-        layout.addLayout(grid)
+        self.dock_area=QHBoxLayout();layout.addLayout(self.dock_area)
+        self.dock_left=QVBoxLayout();self.dock_right=QVBoxLayout()
+        self.dock_area.addLayout(self.dock_left);self.dock_area.addLayout(grid,1);self.dock_area.addLayout(self.dock_right)
+        self.dock_bottom=QHBoxLayout();layout.addLayout(self.dock_bottom)
+        self.dock_buttons={}
+        for label in ('Files','Browser','System Settings'):
+            program,args=APPS[label];b=QPushButton(label);b.clicked.connect(lambda _=False,n=label,e=program,a=args:self.launch(n,e,a));self.dock_buttons[label]=b
         self.status = QLabel("Ready")
         self.status.setWordWrap(True)
         layout.addWidget(self.status)
@@ -100,6 +106,10 @@ class Hub(QWidget):
         for index,button in enumerate(self.buttons.values()):
             self.grid.removeWidget(button);self.grid.addWidget(button,index//cols,index%cols)
         self.grid.setSpacing(5 if theme.layout=="compact" else 10)
+        docks={"left":self.dock_left,"right":self.dock_right,"bottom":self.dock_bottom}
+        for b in self.dock_buttons.values():
+            for d in docks.values():d.removeWidget(b)
+            docks[theme.dock].addWidget(b)
         self.adjustSize()
 
     def launch(self, label, program, arguments=()):

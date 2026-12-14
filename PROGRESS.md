@@ -67,3 +67,4 @@
 - 059 candidate: protect custom themes against silent overwrite and retain exact rollback snapshots. Three gates pending.
 
 - 060 candidate: native live theme editor with validated color, layout and corner controls. Three gates pending.
+- 061 candidate: workspace dock positions reflected in real launcher layout. Independent QA pending.

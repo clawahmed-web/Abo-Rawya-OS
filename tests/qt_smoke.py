@@ -322,4 +322,14 @@ class QtSmoke(unittest.TestCase):
             self.assertEqual(saved[0].radius,7)
             self.assertIn("#123456",w.styleSheet())
         finally:w.close()
+    def test_workspace_dock_positions_and_launch(self):
+        before=load();calls=[];w=Hub(launcher=lambda e,a:(calls.append((e,a)) or True,1))
+        try:
+            for name,layout in (("paper",w.dock_left),("arcade",w.dock_right),("aurora",w.dock_bottom)):
+                w.theme_choice.setCurrentIndex(w.theme_choice.findData(name))
+                self.assertEqual(layout.count(),3)
+                self.assertGreaterEqual(layout.indexOf(w.dock_buttons["Files"]),0)
+                QTest.mouseClick(w.dock_buttons["Files"],Qt.MouseButton.LeftButton)
+            self.assertEqual(calls,[("dolphin",[])]*3)
+        finally:w.close();save(before)
 if __name__=="__main__":unittest.main()
