@@ -19,6 +19,7 @@ from feeding_animation import sample, DURATION
 from rest import Rest
 from idle_pose import idle_pose
 from depth_pose import depth_pose
+from behavior_rules import Behavior
 
 class Mascot(QWidget):
     def __init__(self):
@@ -36,7 +37,8 @@ class Mascot(QWidget):
         self.proximity=Proximity()
         self.play=CursorPlay()
         self.nutrition=Nutrition()
-        self.rest=Rest()
+        self.behavior=Behavior.from_dict(self.prefs['behavior'])
+        self.rest=Rest(threshold=self.behavior.idle_seconds)
         self.auto_sleep=self.prefs['auto_sleep']
         self.manual_sleep=False
         self.cursor_reactions=self.prefs['cursor_reactions']
@@ -81,12 +83,13 @@ class Mascot(QWidget):
         if self.rest.sleeping:
             self.play.reset();return self.play.mode
         near=self.observe_cursor(pos)
-        enabled=(self.cursor_reactions and not self.state.paused and not self.state.reduced_motion
+        enabled=(self.behavior.play_mode!="off" and self.cursor_reactions and not self.state.paused and not self.state.reduced_motion
                  and not self.feedback_until and self.state.mood in ("happy","surprised"))
         home=None
         if self.home is not None and self.home.isVisible() and not self.home.collapsed:
             home=(self.home.x()+(self.home.width()-self.width())/2-g.x(),
                   self.home.y()+self.home.height()-self.height()-g.y())
+        if self.play.mode=="idle" and self.behavior.play_mode in ("flee","chase"):self.play.next_mode=self.behavior.play_mode
         x,y,active=self.play.step(dt,self.state.x,self.state.y,pos.x()-g.x(),pos.y()-g.y(),
                                   g.width(),g.height(),self.width(),near,enabled,home)
         if active:self.state.x,self.state.y=x,y
@@ -112,7 +115,7 @@ class Mascot(QWidget):
             p.translate(48,48);p.scale(.88,1.10);p.translate(-48,-48)
         elif mode=="grab":
             p.translate(48,48);p.scale(1.10,.90);p.translate(-48,-48)
-        breathing,blink=idle_pose(time.monotonic(),self.state.reduced_motion,self.rest.sleeping)
+        breathing,blink=idle_pose(time.monotonic(),self.state.reduced_motion or not self.behavior.idle_animation,self.rest.sleeping)
         if mode=="idle" and self.state.mood in ("happy","sleeping"):
             p.translate(48,83);p.scale(1,breathing);p.translate(-48,-83)
         if mode=="idle" and self.state.mood=="surprised":

@@ -1,7 +1,8 @@
 import json,os,tempfile
 from pathlib import Path
+from behavior_rules import Behavior
 from mascot_catalog import SPECIES, FORMS, DEFAULT_SPECIES, DEFAULT_FORM
-DEFAULTS={"mascot_enabled":True,"reduced_motion":False,"mascot_size":96,"mascot_speed":1.0,"bubble_enabled":True,"theme":"aurora","mascot_species":DEFAULT_SPECIES,"mascot_form":DEFAULT_FORM,"home_width":50,"cursor_reactions":True,"auto_sleep":True}
+DEFAULTS={"mascot_enabled":True,"reduced_motion":False,"mascot_size":96,"mascot_speed":1.0,"bubble_enabled":True,"theme":"aurora","mascot_species":DEFAULT_SPECIES,"mascot_form":DEFAULT_FORM,"home_width":50,"cursor_reactions":True,"auto_sleep":True,"behavior":Behavior().as_dict()}
 def config_path():
     return Path(os.environ.get("XDG_CONFIG_HOME",Path.home()/".config"))/"abo-rawya"/"preferences.json"
 def validate(raw):
@@ -21,6 +22,8 @@ def validate(raw):
     if isinstance(form,str) and form in FORMS:out["mascot_form"]=form
     width=raw.get("home_width")
     if type(width) is int and width in (30,40,50,60,75):out["home_width"]=width
+    try:out["behavior"]=Behavior.from_dict(raw.get("behavior")).as_dict()
+    except ValueError:pass
     return out
 def load(path=None):
     path=Path(path or config_path())
