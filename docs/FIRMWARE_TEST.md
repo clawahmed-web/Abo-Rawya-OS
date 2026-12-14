@@ -1,0 +1,2 @@
+# Firmware evidence
+The BIOS and UEFI matrix boots the exact checksum-verified ISO from virtual optical media. UEFI uses OVMF with temporary writable variables; no host disks or networking are attached. Four screenshots per firmware are captured at 15, 60, 150 and 240 seconds. Download the evidence artifact and inspect the PPM captures to confirm boot menu and actual system startup. A green capture job alone is not a successful boot claim. Manual workflow dispatch accepts the original successful build run ID. Secure Boot is not yet tested.

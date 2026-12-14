@@ -1,0 +1,44 @@
+name: BIOS and UEFI boot evidence
+on:
+  workflow_run:
+    workflows: ["Build and inspect live ISO"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      build_run_id:
+        description: Successful ISO build run ID
+        required: true
+        type: string
+permissions:
+  contents: read
+  actions: read
+jobs:
+  firmware:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        firmware: [bios, uefi]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: abo-rawya-live-iso
+          path: artifacts
+          run-id: ${{ inputs.build_run_id || github.event.workflow_run.id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Install emulator and firmware
+        run: sudo apt-get update && sudo apt-get install -y qemu-system-x86 ovmf
+      - name: Unit tests
+        run: python3 -m unittest discover -s tests -p test_firmware.py
+      - name: Capture actual ISO firmware boot
+        run: python3 tests/firmware_boot.py artifacts ${{ matrix.firmware }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: firmware-evidence-${{ matrix.firmware }}
+          path: firmware-evidence/
+          if-no-files-found: warn
