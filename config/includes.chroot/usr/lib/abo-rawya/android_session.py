@@ -36,3 +36,33 @@ def desktop_plan(finder=shutil.which,runner=subprocess.run):
     tool=finder("waydroid")
     if not tool:raise FileNotFoundError("Waydroid unavailable")
     return tool,("show-full-ui",)
+
+import re
+PACKAGE=re.compile(r"[A-Za-z][A-Za-z0-9_]*(?:\.[A-Za-z][A-Za-z0-9_]*)+\Z")
+@dataclass(frozen=True)
+class AndroidApp:
+    name:str
+    package:str
+
+def parse_apps(text):
+    apps={}
+    name=""
+    for line in text[:131072].splitlines():
+        key,sep,value=line.partition(":")
+        if not sep:continue
+        value=value.strip()
+        if key.strip().lower()=="name":name=value[:160]
+        elif key.strip().lower()=="package":
+            if PACKAGE.fullmatch(value):
+                apps[value]=AndroidApp(name or value,value)
+            name=""
+            if len(apps)>=500:break
+    return tuple(sorted(apps.values(),key=lambda a:(a.name.casefold(),a.package)))
+
+def list_apps(finder=shutil.which,runner=subprocess.run):
+    if not probe(finder,runner).running:raise ValueError("Android session not running")
+    tool=finder("waydroid")
+    if not tool:raise FileNotFoundError("Waydroid unavailable")
+    result=runner([tool,"app","list"],capture_output=True,text=True,timeout=10,check=False)
+    if result.returncode:raise ValueError("Unable to list Android applications")
+    return parse_apps(result.stdout)

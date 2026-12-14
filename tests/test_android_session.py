@@ -35,3 +35,11 @@ class SessionTests(unittest.TestCase):
         runner=lambda *a,**k:subprocess.CompletedProcess(a,0,"Session: RUNNING\nContainer: RUNNING","")
         self.assertEqual(desktop_plan(finder,runner),("/usr/bin/waydroid",("show-full-ui",)))
         with self.assertRaises(ValueError):desktop_plan(lambda _:None,runner)
+    def test_android_list_filters_invalid_and_duplicate_packages(self):
+        from android_session import list_apps,AndroidApp
+        finder=lambda _:"/usr/bin/waydroid"
+        def runner(args,**kwargs):
+            content="Session: RUNNING\nContainer: RUNNING" if args[-1]=="status" else "Name: Calendar\nPackage: org.example.calendar\nName: Invalid\nPackage: --bad\nName: Calendar\nPackage: org.example.calendar\n"
+            return subprocess.CompletedProcess(args,0,content,"")
+        self.assertEqual(list_apps(finder,runner),(AndroidApp("Calendar","org.example.calendar"),))
+        with self.assertRaises(ValueError):list_apps(lambda _:None,runner)

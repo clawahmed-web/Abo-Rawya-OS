@@ -113,3 +113,4 @@
 - 081 candidate: APK signature verification through optional apksigner with explicit trust status. Independent QA pending.
 
 - 082 candidate: explicit Android desktop launch control for configured Waydroid sessions. Independent QA pending.
+- 083 candidate: Android app list retrieval with bounded and validated package identifiers. Independent QA pending.
