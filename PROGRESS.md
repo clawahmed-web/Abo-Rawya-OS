@@ -65,3 +65,5 @@
 
 - 058 candidate: reversible workspace theme switch and integrated ISO checkpoint. Independent QA pending.
 - 059 candidate: protect custom themes against silent overwrite and retain exact rollback snapshots. Three gates pending.
+
+- 060 candidate: native live theme editor with validated color, layout and corner controls. Three gates pending.

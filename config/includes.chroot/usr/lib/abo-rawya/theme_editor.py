@@ -1,0 +1,36 @@
+import sys
+from dataclasses import replace
+from PyQt6.QtWidgets import QWidget,QVBoxLayout,QFormLayout,QLineEdit,QComboBox,QSpinBox,QCheckBox,QPushButton,QLabel,QApplication
+from themes import AURORA,Theme,LAYOUTS,DOCKS
+from theme_store import install_theme
+class ThemeEditor(QWidget):
+    def __init__(self,base=AURORA,installer=install_theme):
+        super().__init__();self.base=base;self.installer=installer;self.resize(520,600);self.setWindowTitle("Rawya — Theme Editor")
+        layout=QVBoxLayout(self);form=QFormLayout();layout.addLayout(form)
+        self.fields={}
+        for key in ("id","name","background","surface","accent","text","hover"):
+            w=QLineEdit(str(getattr(base,key)));self.fields[key]=w;form.addRow(key.title(),w);w.textChanged.connect(self.preview)
+        self.fields["id"].setText("my-theme")
+        self.layout_choice=QComboBox();self.layout_choice.addItems(LAYOUTS);self.layout_choice.setCurrentText(base.layout);form.addRow("Layout",self.layout_choice)
+        self.dock=QComboBox();self.dock.addItems(DOCKS);self.dock.setCurrentText(base.dock);form.addRow("Dock preference",self.dock)
+        self.radius=QSpinBox();self.radius.setRange(0,30);self.radius.setValue(base.radius);form.addRow("Radius",self.radius)
+        self.motion=QCheckBox();self.motion.setChecked(base.motion);form.addRow("Motion preference",self.motion)
+        self.example=QPushButton("Preview application tile");layout.addWidget(self.example)
+        self.status=QLabel();self.status.setWordWrap(True);layout.addWidget(self.status)
+        self.save_button=QPushButton("Save new theme");layout.addWidget(self.save_button);self.save_button.clicked.connect(self.save_theme)
+        for w in self.fields.values():w.textChanged.disconnect(self.preview);w.textChanged.connect(self.preview)
+        self.layout_choice.currentIndexChanged.connect(self.preview);self.dock.currentIndexChanged.connect(self.preview);self.radius.valueChanged.connect(self.preview);self.motion.toggled.connect(self.preview)
+        self.preview()
+    def current(self):
+        return Theme(**{k:w.text() for k,w in self.fields.items()},layout=self.layout_choice.currentText(),dock=self.dock.currentText(),radius=self.radius.value(),motion=self.motion.isChecked())
+    def preview(self,*_):
+        if not hasattr(self,"save_button"):return
+        try:t=self.current()
+        except ValueError as e:self.status.setText(str(e));self.save_button.setEnabled(False);return
+        self.setStyleSheet(t.stylesheet());self.save_button.setEnabled(True);self.status.setText("Valid theme")
+    def save_theme(self):
+        try:self.installer(self.current());self.status.setText("Saved. Reopen Workspace to select.");return True
+        except (OSError,ValueError) as e:self.status.setText(str(e));return False
+def main():
+    app=QApplication(sys.argv);w=ThemeEditor();w.show();return app.exec()
+if __name__=="__main__":sys.exit(main())

@@ -21,6 +21,7 @@ APPS = {
     "Reversible Trash": (sys.executable, (str(ROOT / "trash_window.py"),)),
     "Developer Studio": (sys.executable, (str(ROOT / "developer_studio.py"),)),
     "Behavior Studio": (sys.executable, (str(ROOT / "behavior_studio.py"),)),
+    "Theme Editor": (sys.executable, (str(ROOT / "theme_editor.py"),)),
     "Design Studio": (sys.executable, (str(ROOT / "settings.py"),)),
     "Universal Runtime": (sys.executable, (str(ROOT / "runtime_window.py"),)),
 }

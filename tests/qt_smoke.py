@@ -9,6 +9,7 @@ os.environ["XDG_DATA_HOME"]=scratch.name
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"config/includes.chroot/usr/lib/abo-rawya"))
 from PyQt6.QtWidgets import QApplication
 from hub import Hub, APPS
+from theme_editor import ThemeEditor
 from developer_studio import DeveloperStudio
 from behavior_studio import BehaviorStudio
 from PyQt6.QtCore import Qt,QPoint,QRect
@@ -308,4 +309,17 @@ class QtSmoke(unittest.TestCase):
             self.assertFalse(w.undo_button.isEnabled())
             self.assertEqual(w.grid.getItemPosition(w.grid.indexOf(list(w.buttons.values())[1]))[:2],(0,1))
         finally:w.close();save(before)
+    def test_theme_editor_validates_and_saves(self):
+        saved=[];w=ThemeEditor(installer=saved.append)
+        try:
+            w.fields["accent"].setText("invalid")
+            self.assertFalse(w.save_button.isEnabled())
+            self.assertFalse(w.save_theme());self.assertFalse(saved)
+            w.fields["accent"].setText("#123456")
+            w.radius.setValue(7)
+            self.assertTrue(w.save_theme())
+            self.assertEqual(saved[0].accent,"#123456")
+            self.assertEqual(saved[0].radius,7)
+            self.assertIn("#123456",w.styleSheet())
+        finally:w.close()
 if __name__=="__main__":unittest.main()
