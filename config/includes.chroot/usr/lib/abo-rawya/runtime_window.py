@@ -4,6 +4,9 @@ from launch_plan import plan
 from wine_prefix import prefix_for
 from PyQt6.QtWidgets import QApplication,QWidget,QVBoxLayout,QLabel,QPushButton,QFileDialog,QPlainTextEdit,QMessageBox
 from runtime_probe import inspect
+from deb_inspect import inspect_deb
+from pathlib import Path
+from subprocess import TimeoutExpired
 class RuntimeWindow(QWidget):
     def __init__(self):
         super().__init__();self.setWindowTitle("Rawya Universal Runtime");self.resize(550,350);self.setAcceptDrops(True)
@@ -27,6 +30,9 @@ class RuntimeWindow(QWidget):
         except (OSError,ValueError) as exc:
             available=False;lines.append("Not runnable: "+str(exc))
         self.run_button.setEnabled(available and (self.process is None or self.process.state()==QProcess.ProcessState.NotRunning))
+        if Path(path).suffix.lower()==".deb":
+            try:lines.extend(["","Package metadata (review only)",inspect_deb(path)])
+            except (OSError,ValueError,TimeoutExpired) as exc:lines.append("Metadata unavailable: "+str(exc))
         self.details.setPlainText("\n".join(lines))
     def launch(self):
         if not self.selected or (self.process is not None and self.process.state()!=QProcess.ProcessState.NotRunning):return

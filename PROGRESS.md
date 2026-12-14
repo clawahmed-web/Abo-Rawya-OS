@@ -98,3 +98,5 @@
 
 - 074 candidate: runtime process lifecycle with explicit stop and reusable launch controls. Independent QA pending.
 - 075 candidate: bounded live application output and error console. Independent QA pending.
+
+- 076 candidate: read-only Debian package metadata inspection without installation. Independent QA pending.
