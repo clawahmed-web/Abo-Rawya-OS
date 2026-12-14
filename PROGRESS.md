@@ -39,4 +39,5 @@
 - 040: Mascot Studio selector; three reviews passed (49358770783), promoted. Restart mascot to apply saved appearance.
 - 041: native adjustable home and recall; three reviews passed (49359560098), promoted. Food and sleep still decorative.
 - 042: cursor proximity and gaze; three reviews passed (49360411474), promoted.
-- 043 candidate: time-bounded flee/hide/chase/pretend-grab state machine, screen bounds, home target, visual reactions and actual Qt movement tests; no real pointer capture. QA pending. Wayland and ISO timeout unresolved.
+- 043: bounded cursor play; three reviews passed (49361804410), promoted.
+- 044 candidate: virtual hunger, fullness, refillable food bowl and snack actions, busy guard, unit and Qt interaction tests. Session-only nutrition; no file deletion or purchase. QA pending. Integrated ISO timeout unresolved.

@@ -42,7 +42,9 @@ m.proximity.reset();m.state.set_mood("happy")
 for mode in ("flee","hidden","grab"):
     m.play.mode=mode;capture(m,"mascot-play-"+mode)
 m.play.reset()
-m.open_home();capture(m.home,"mascot-home");m.home.close()
+m.open_home();capture(m.home,"mascot-home")
+assert m.feed_virtual();m.home.refresh_food();capture(m.home,"mascot-food-basket")
+m.feedback_until=0;m.state.set_mood("happy");m.home.close()
 fixture=Path(scratch.name)/"sample.txt"
 fixture.write_text("Abo Rawya OS\nLocal document fixture\nAbshdy reads this only with permission.",encoding="utf-8")
 with patch.object(QMessageBox,"question",return_value=QMessageBox.StandardButton.Yes):

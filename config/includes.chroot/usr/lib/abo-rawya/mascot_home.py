@@ -2,7 +2,7 @@
 import sys
 from PyQt6.QtCore import Qt,QRectF
 from PyQt6.QtGui import QPainter,QColor,QLinearGradient,QPen
-from PyQt6.QtWidgets import QApplication,QWidget,QHBoxLayout,QVBoxLayout,QLabel,QPushButton,QComboBox
+from PyQt6.QtWidgets import QApplication,QWidget,QHBoxLayout,QVBoxLayout,QLabel,QPushButton,QComboBox,QProgressBar
 from mascot_catalog import MascotSelection
 from mascot_art import draw_body
 from home_layout import home_rect
@@ -10,7 +10,7 @@ from preferences import load,save
 
 class Room(QWidget):
     def __init__(self,selection):
-        super().__init__();self.selection=selection;self.setMinimumHeight(110)
+        super().__init__();self.selection=selection;self.food_count=4;self.setMinimumHeight(90)
     def paintEvent(self,event):
         p=QPainter(self);p.setRenderHint(QPainter.RenderHint.Antialiasing)
         p.scale(self.width()/600,self.height()/120)
@@ -23,11 +23,11 @@ class Room(QWidget):
         # Window and stars.
         p.setBrush(QColor("#142543"));p.drawRoundedRect(QRectF(212,10,174,78),22,22)
         p.setPen(QColor("#f2dca3"));p.drawText(QRectF(212,10,174,60),Qt.AlignmentFlag.AlignCenter,"✦    ☾    ✦")
-        # Food bowl is decorative until the feeding patch.
+        # Virtual food bowl reflects the remaining basket.
         p.setPen(Qt.PenStyle.NoPen);p.setBrush(QColor("#e8aa68"));p.drawRoundedRect(QRectF(451,69,100,24),10,10)
         p.setBrush(QColor("#8e5739"));p.drawEllipse(QRectF(451,63,100,17))
         p.setBrush(QColor("#ffd58b"))
-        for x in (467,486,505,525):p.drawEllipse(QRectF(x,66,11,8))
+        for x in (467,486,505,525)[:self.food_count]:p.drawEllipse(QRectF(x,66,11,8))
         p.end()
 
 class MascotHome(QWidget):
@@ -46,6 +46,12 @@ class MascotHome(QWidget):
         self.recall_button=QPushButton("Come home");self.recall_button.clicked.connect(self.recall);bar.addWidget(self.recall_button)
         self.fold_button=QPushButton("Collapse");self.fold_button.clicked.connect(self.toggle);bar.addWidget(self.fold_button)
         self.room=Room(MascotSelection(self.prefs["mascot_species"],self.prefs["mascot_form"]));layout.addWidget(self.room)
+        self.food_controls=QWidget();food=QHBoxLayout(self.food_controls);food.setContentsMargins(0,0,0,0)
+        self.hunger=QProgressBar();self.hunger.setRange(0,100);self.hunger.setFormat("Fullness %p%");food.addWidget(self.hunger)
+        self.feed_button=QPushButton("Feed snack");self.feed_button.clicked.connect(self.feed);food.addWidget(self.feed_button)
+        self.refill_button=QPushButton("Refill bowl");self.refill_button.clicked.connect(self.refill);food.addWidget(self.refill_button)
+        layout.addWidget(self.food_controls)
+        self.refresh_food()
         self.recall_button.setEnabled(mascot is not None)
         self.place()
     def place(self):
@@ -54,10 +60,24 @@ class MascotHome(QWidget):
         g=screen.availableGeometry()
         x,y,w,h=home_rect(g.x(),g.y(),g.width(),g.height(),self.width_choice.currentData()/100,self.collapsed)
         self.setFixedSize(w,h);self.move(x,y)
+    def refresh_food(self):
+        if self.mascot is None:
+            self.feed_button.setEnabled(False);self.refill_button.setEnabled(False);return
+        n=self.mascot.nutrition
+        self.hunger.setValue(round(n.fullness))
+        self.hunger.setToolTip(n.label)
+        self.feed_button.setEnabled(n.basket>0 and n.fullness<95 and not self.mascot.feedback_until)
+        self.refill_button.setEnabled(n.basket<4)
+        if self.room.food_count!=n.basket:
+            self.room.food_count=n.basket;self.room.update()
+    def feed(self):
+        if self.mascot is not None:self.mascot.feed_virtual();self.refresh_food()
+    def refill(self):
+        if self.mascot is not None:self.mascot.nutrition.refill();self.refresh_food()
     def change_width(self,*_):
         prefs=load();prefs["home_width"]=self.width_choice.currentData();save(prefs);self.place()
     def toggle(self):
-        self.collapsed=not self.collapsed;self.room.setVisible(not self.collapsed)
+        self.collapsed=not self.collapsed;self.room.setVisible(not self.collapsed);self.food_controls.setVisible(not self.collapsed)
         self.fold_button.setText("Expand" if self.collapsed else "Collapse");self.place()
     def recall(self):
         if self.mascot is None:return

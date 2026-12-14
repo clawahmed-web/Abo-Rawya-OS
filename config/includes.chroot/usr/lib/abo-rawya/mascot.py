@@ -14,6 +14,7 @@ from mascot_art import draw_body
 from mascot_home import MascotHome
 from proximity import Proximity
 from cursor_play import CursorPlay
+from nutrition import Nutrition
 
 class Mascot(QWidget):
     def __init__(self):
@@ -30,6 +31,7 @@ class Mascot(QWidget):
         self.home=None
         self.proximity=Proximity()
         self.play=CursorPlay()
+        self.nutrition=Nutrition()
         self.cursor_reactions=self.prefs['cursor_reactions']
         self.feedback_start=0.0
         self.feedback_until=0.0
@@ -44,6 +46,8 @@ class Mascot(QWidget):
             self.state.set_mood('happy')
             self.feedback_message=''
             self.setToolTip('Abshdy — right-click for controls')
+        self.nutrition.advance(.05)
+        if self.home is not None:self.home.refresh_food()
         self.advance_play(g,QCursor.pos(),.05)
         self.update()
     def advance_play(self,g,pos,dt):
@@ -112,6 +116,10 @@ class Mascot(QWidget):
         self.feedback_message=message
         self.setToolTip(message)
         self.update()
+    def feed_virtual(self):
+        if self.feedback_until or not self.nutrition.feed():return False
+        self.show_feedback("eating","Yum! A virtual snack")
+        return True
     def perform_file_action(self,action,path):
         if action not in ("read","trash"):return False
         previous=self.state.paused
