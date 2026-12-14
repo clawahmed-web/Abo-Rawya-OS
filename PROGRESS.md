@@ -37,4 +37,5 @@
 - 038: catalog, 25 persisted choices and shared intended behaviors; three reviews passed (49351165035); promoted to main.
 - 039: all 25 procedural appearances rendered distinctly; three reviews passed (49353977942); promoted. Screenshot artifact 16791702328. Not final 3D artwork.
 - 040: Mascot Studio selector; three reviews passed (49358770783), promoted. Restart mascot to apply saved appearance.
-- 041 candidate: native top-centred adjustable companion home, collapsible room, recall/pause and persisted width, geometry and Qt tests. Decorative food bowl/bed; feeding and autonomous sleep not implemented yet. QA pending; ISO timeout unresolved.
+- 041: native adjustable home and recall; three reviews passed (49359560098), promoted. Food and sleep still decorative.
+- 042 candidate: read-only cursor proximity with hysteresis, gaze and surprised expression, opt-out and reduced-motion guard; real Qt rendering and pointer noninterference tests. Wayland global cursor availability and ISO integration not verified. QA pending.

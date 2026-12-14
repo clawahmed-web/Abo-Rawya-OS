@@ -9,7 +9,7 @@ os.environ["XDG_DATA_HOME"]=scratch.name
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"config/includes.chroot/usr/lib/abo-rawya"))
 from PyQt6.QtWidgets import QApplication
 from hub import Hub, APPS
-from PyQt6.QtCore import Qt
+from PyQt6.QtCore import Qt,QPoint
 from PyQt6.QtTest import QTest
 from bubble import Bubble
 from mascot import Mascot
@@ -88,7 +88,7 @@ class QtSmoke(unittest.TestCase):
                     self.assertEqual(path.read_text(),"hello Abshdy")
                 self.assertTrue(m.state.paused)
                 self.assertFalse(m.grab().isNull())
-                m.feedback_until=1.0;m.tick()
+                m.cursor_reactions=False;m.feedback_until=1.0;m.tick()
                 self.assertEqual(m.state.mood,"happy")
             finally:
                 for window in list(m.child_windows):window.close()
@@ -144,4 +144,24 @@ class QtSmoke(unittest.TestCase):
             self.assertFalse(h.grab().isNull())
             h.close();self.assertIsNone(m.home)
         finally:m.close();save(before);app.processEvents()
+    def test_cursor_reaction_does_not_move_pointer_or_override_file_action(self):
+        from PyQt6.QtGui import QCursor
+        m=Mascot();m.timer.stop();m.show();app.processEvents()
+        try:
+            m.cursor_reactions=True;m.state.reduced_motion=False
+            center=m.mapToGlobal(m.rect().center())
+            before=QCursor.pos();normal=m.grab().toImage()
+            self.assertTrue(m.observe_cursor(center+QPoint(10,0)))
+            self.assertEqual(m.state.mood,"surprised")
+            self.assertNotEqual(normal,m.grab().toImage())
+            self.assertEqual(QCursor.pos(),before)
+            self.assertFalse(m.observe_cursor(center+QPoint(1000,1000)))
+            self.assertEqual(m.state.mood,"happy")
+            m.show_feedback("reading","Test")
+            self.assertFalse(m.observe_cursor(center))
+            self.assertEqual(m.state.mood,"reading")
+            m.feedback_until=0;m.state.set_mood("happy");m.state.reduced_motion=True
+            self.assertFalse(m.observe_cursor(center))
+            self.assertEqual(m.state.mood,"happy")
+        finally:m.close()
 if __name__=="__main__":unittest.main()

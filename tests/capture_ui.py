@@ -9,7 +9,7 @@ os.environ["XDG_DATA_HOME"]=scratch.name
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"config/includes.chroot/usr/lib/abo-rawya"))
 from PyQt6.QtWidgets import QApplication,QMessageBox
 from PyQt6.QtGui import QImage,QPainter,QColor,QFont
-from PyQt6.QtCore import Qt,QRect
+from PyQt6.QtCore import Qt,QRect,QPoint
 from hub import Hub
 from bubble import Bubble
 from mascot import Mascot
@@ -35,6 +35,10 @@ for cls,name in [(Hub,"workspace"),(Bubble,"top-bubble"),(Playground,"collision-
 m=Mascot();windows.append(m);m.timer.stop();m.state.paused=True
 m.setFixedSize(180,180)
 idle=capture(m,"mascot-idle")
+m.cursor_reactions=True;m.state.reduced_motion=False
+assert m.observe_cursor(m.mapToGlobal(m.rect().center())+QPoint(20,0))
+capture(m,"mascot-cursor-reaction")
+m.proximity.reset();m.state.set_mood("happy")
 m.open_home();capture(m.home,"mascot-home");m.home.close()
 fixture=Path(scratch.name)/"sample.txt"
 fixture.write_text("Abo Rawya OS\nLocal document fixture\nAbshdy reads this only with permission.",encoding="utf-8")

@@ -3,7 +3,7 @@ import time
 import math
 from pathlib import Path
 from PyQt6.QtCore import Qt, QTimer, QRectF
-from PyQt6.QtGui import QColor, QPainter, QPen
+from PyQt6.QtGui import QColor, QPainter, QPen, QCursor
 from PyQt6.QtWidgets import QApplication, QWidget, QMenu, QMessageBox
 from mascot_state import MascotState
 from reader_window import ReaderWindow
@@ -12,6 +12,7 @@ from preferences import load, save
 from mascot_catalog import MascotSelection
 from mascot_art import draw_body
 from mascot_home import MascotHome
+from proximity import Proximity
 
 class Mascot(QWidget):
     def __init__(self):
@@ -26,6 +27,8 @@ class Mascot(QWidget):
         self.setAcceptDrops(True)
         self.child_windows=[]
         self.home=None
+        self.proximity=Proximity()
+        self.cursor_reactions=self.prefs['cursor_reactions']
         self.feedback_start=0.0
         self.feedback_until=0.0
         self.feedback_message=''
@@ -40,11 +43,21 @@ class Mascot(QWidget):
             self.feedback_message=''
             self.setToolTip('Abshdy — right-click for controls')
         x,y=self.state.step(.05,g.width(),g.height(),self.width())
-        self.move(g.x()+round(x),g.y()+round(y)); self.update()
+        self.move(g.x()+round(x),g.y()+round(y))
+        self.observe_cursor(QCursor.pos());self.update()
+    def observe_cursor(self,pos):
+        # Coordinates are read locally; never move or capture the real cursor.
+        center=self.mapToGlobal(self.rect().center())
+        enabled=self.cursor_reactions and not self.state.reduced_motion and not self.feedback_until
+        near=self.proximity.update(center.x(),center.y(),pos.x(),pos.y(),self.width(),enabled)
+        if self.state.mood in ("happy","surprised"):
+            self.state.set_mood("surprised" if near else "happy")
+        self.update()
+        return near
     def paintEvent(self,event):
         p=QPainter(self); p.setRenderHint(QPainter.RenderHint.Antialiasing)
         p.scale(self.width()/96,self.height()/96)
-        mouth=draw_body(p,self.selection)
+        mouth=draw_body(p,self.selection,look=(self.proximity.dx,self.proximity.dy))
         p.setPen(QPen(QColor(mouth),2))
         if self.state.mood=="eating":
             phase=0 if self.state.reduced_motion else (math.sin((time.monotonic()-self.feedback_start)*14)+1)/2
@@ -58,6 +71,9 @@ class Mascot(QWidget):
             p.drawArc(QRectF(39,47,18,12),180*16,180*16)
             p.setPen(QPen(QColor("#4c679c"),1));p.setBrush(QColor("#fff5d2"))
             p.drawRoundedRect(QRectF(29,64,38,18),3,3);p.drawLine(48,65,48,81)
+        elif self.state.mood=="surprised":
+            p.setBrush(QColor(mouth));p.drawEllipse(QRectF(43,51,10,10))
+            p.setPen(QPen(QColor("#ffcf76"),2));p.drawLine(83,12,83,20);p.drawPoint(83,24)
         else:
             p.drawArc(QRectF(39,47,18,12),180*16,180*16)
         p.end()
@@ -117,6 +133,7 @@ class Mascot(QWidget):
         menu=QMenu(self)
         pause=menu.addAction("Resume movement" if self.state.paused else "Pause movement")
         reduced=menu.addAction("Reduced motion"); reduced.setCheckable(True); reduced.setChecked(self.state.reduced_motion)
+        react=menu.addAction("React to cursor");react.setCheckable(True);react.setChecked(self.cursor_reactions)
         home=menu.addAction("Open mascot home")
         close=menu.addAction("Hide mascot")
         selected=menu.exec(event.globalPos())
@@ -124,6 +141,10 @@ class Mascot(QWidget):
         elif selected==reduced:
             self.state.reduced_motion=reduced.isChecked()
             prefs=load();prefs['reduced_motion']=self.state.reduced_motion;save(prefs)
+        elif selected==react:
+            self.cursor_reactions=react.isChecked()
+            prefs=load();prefs["cursor_reactions"]=self.cursor_reactions;save(prefs)
+            if not self.cursor_reactions:self.proximity.reset()
         elif selected==home:self.open_home()
         elif selected==close: self.close()
 def main():
