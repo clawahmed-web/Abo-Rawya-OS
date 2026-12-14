@@ -26,3 +26,4 @@
 - 028: launch plan validates basic executable signatures for EXE/MSI/JAR/AppImage and builds argument arrays; not a security scanner or proof of compatibility.
 - 029: creates deterministic separate Wine prefixes for selected paths; prefix isolation is configuration separation, not a security sandbox.
 - 030: runtime window explicitly launches validated supported files via QProcess argument array after consent, detects missing commands, and uses separate Wine prefixes. No compatibility guarantee.
+- 031: Wine and wine64 added to live build, documentation of missing 32-bit support and sandbox limits. Runtime installation and execution pending checkpoint build.

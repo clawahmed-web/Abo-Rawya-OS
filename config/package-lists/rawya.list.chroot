@@ -8,3 +8,5 @@ plymouth-themes
 librsvg2-bin
 fonts-dejavu-core
 python3-pyqt6
+wine
+wine64

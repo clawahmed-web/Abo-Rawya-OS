@@ -1,0 +1,2 @@
+# Windows runtime
+The live package list now requests Debian Wine and wine64. Rawya Universal Runtime uses Wine when detected and after explicit user confirmation. Initial target is 64-bit Windows applications; 32-bit dependencies and multiarch are not yet enabled or tested. Wine prefixes do not sandbox access to user files. No Windows installation or proprietary DLLs are redistributed. Actual compatibility requires a built image and fixture execution.
