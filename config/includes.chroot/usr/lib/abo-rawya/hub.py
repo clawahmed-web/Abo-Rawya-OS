@@ -1,8 +1,8 @@
 """Native desktop hub; KDE remains the session compositor."""
 import sys
 from pathlib import Path
-from PyQt6.QtWidgets import QApplication, QWidget, QVBoxLayout, QHBoxLayout, QGridLayout, QLabel, QPushButton, QComboBox, QLineEdit, QFileDialog, QMessageBox
-from PyQt6.QtCore import QProcess
+from PyQt6.QtWidgets import QApplication, QWidget, QVBoxLayout, QHBoxLayout, QGridLayout, QLabel, QPushButton, QComboBox, QLineEdit, QDialog, QListWidget, QListWidgetItem, QDialogButtonBox, QFileDialog, QMessageBox
+from PyQt6.QtCore import QProcess,Qt
 from PyQt6.QtGui import QIcon
 from themes import PRESETS,AURORA
 from theme_store import all_themes,read_theme,install_theme,write_theme
@@ -61,8 +61,8 @@ class Hub(QWidget):
         self.dock_area.addLayout(self.dock_left);self.dock_area.addLayout(grid,1);self.dock_area.addLayout(self.dock_right)
         self.dock_bottom=QHBoxLayout();layout.addLayout(self.dock_bottom)
         self.dock_buttons={}
-        for label in validate_favorites(load()['favorites'],APPS):
-            program,args=APPS[label];b=QPushButton(label);b.clicked.connect(lambda _=False,n=label,e=program,a=args:self.launch(n,e,a));self.dock_buttons[label]=b
+        self.set_favorites(load()["favorites"],persist=False)
+        edit=QPushButton("Edit dock favorites");edit.clicked.connect(self.edit_favorites);layout.addWidget(edit)
         self.status = QLabel("Ready")
         self.status.setWordWrap(True)
         layout.addWidget(self.status)
@@ -72,6 +72,27 @@ class Hub(QWidget):
         self.theme_choice.currentIndexChanged.connect(self.select_theme)
         self.search.textChanged.connect(self.filter_apps)
 
+    def set_favorites(self,names,persist=True):
+        selected=validate_favorites(names,APPS)
+        for b in self.dock_buttons.values():
+            for d in (self.dock_left,self.dock_right,self.dock_bottom):d.removeWidget(b)
+            b.hide();b.deleteLater()
+        self.dock_buttons={}
+        target={"left":self.dock_left,"right":self.dock_right,"bottom":self.dock_bottom}[self.theme.dock]
+        for label in selected:
+            program,args=APPS[label];b=QPushButton(label);b.clicked.connect(lambda _=False,n=label,e=program,a=args:self.launch(n,e,a))
+            self.dock_buttons[label]=b;target.addWidget(b)
+        if persist:
+            p=load();p["favorites"]=selected;save(p)
+    def edit_favorites(self):
+        dialog=QDialog(self);dialog.setWindowTitle("Choose up to six favorites")
+        layout=QVBoxLayout(dialog);items=QListWidget();layout.addWidget(items)
+        for name in APPS:
+            item=QListWidgetItem(name);item.setFlags(item.flags()|Qt.ItemFlag.ItemIsUserCheckable)
+            item.setCheckState(Qt.CheckState.Checked if name in self.dock_buttons else Qt.CheckState.Unchecked);items.addItem(item)
+        buttons=QDialogButtonBox(QDialogButtonBox.StandardButton.Ok|QDialogButtonBox.StandardButton.Cancel);layout.addWidget(buttons)
+        buttons.accepted.connect(dialog.accept);buttons.rejected.connect(dialog.reject)
+        if dialog.exec()==QDialog.DialogCode.Accepted:self.set_favorites([items.item(i).text() for i in range(items.count()) if items.item(i).checkState()==Qt.CheckState.Checked])
     def filter_apps(self,text):
         query=text.strip().casefold()
         for name,button in self.buttons.items():button.setVisible(query in name.casefold())

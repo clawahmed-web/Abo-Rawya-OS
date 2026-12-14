@@ -349,4 +349,12 @@ class QtSmoke(unittest.TestCase):
         try:
             w=Hub();self.assertEqual(list(w.dock_buttons),["Developer Studio","Files"]);w.close()
         finally:save(before)
+    def test_favorites_apply_replaces_buttons(self):
+        before=load();w=Hub()
+        try:
+            w.set_favorites(["Developer Studio","Files"])
+            self.assertEqual(list(w.dock_buttons),["Developer Studio","Files"])
+            self.assertEqual(load()["favorites"],["Developer Studio","Files"])
+            w.set_favorites([]);self.assertFalse(w.dock_buttons)
+        finally:w.close();save(before)
 if __name__=="__main__":unittest.main()

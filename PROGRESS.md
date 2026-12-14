@@ -71,3 +71,5 @@
 
 - 062 candidate: instant workspace app filtering without changing stored layout. Independent QA pending.
 - 063 candidate: configurable workspace favorites stored and validated. Independent QA pending.
+
+- 064 candidate: interactive dock favorites editor with apply and persistence. Independent QA pending.
