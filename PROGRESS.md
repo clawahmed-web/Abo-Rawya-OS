@@ -58,3 +58,5 @@
 
 - 054 candidate: Behavior Studio controls with saved rules and native mascot integration. Independent QA pending.
 - 055 candidate: apply three actual workspace layouts and palettes with persistent selection. Independent QA pending.
+
+- 056 candidate: strict local custom theme storage with bounded JSON import and export. Independent QA pending.
