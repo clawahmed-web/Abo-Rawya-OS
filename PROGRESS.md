@@ -20,3 +20,4 @@
 - 022: independent offscreen runtime test constructs and renders seven native Qt windows with isolated preferences/trash directories; actual CI result pending.
 - 023: actual routing classifier for nine executable/package extensions with conservative fallback and tests. No runtime is installed or launched yet.
 - 024: fixed the reproduced stale MascotState() source assertion; AST now requires a single constructor with velocity and motion configuration. Rerun pending.
+- 025: checkpoint-triggered ISO builds preserve independent patch test workflows and avoid cancellation of dozens of queued full builds; checkpoint 025 requested. Per-patch unit checks still run.
