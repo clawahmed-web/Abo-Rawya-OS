@@ -1,0 +1,23 @@
+name: Java application fixture
+on:
+  push:
+    branches: [main]
+    paths: ['tests/java/**','.github/workflows/java-fixture.yml','config/includes.chroot/usr/lib/abo-rawya/launch_plan.py']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  java:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          javac -d /tmp tests/java/HelloRawya.java
+          jar --create --file /tmp/rawya.jar --main-class HelloRawya -C /tmp HelloRawya.class
+          PYTHONPATH=config/includes.chroot/usr/lib/abo-rawya python3 - <<'PY'
+          from launch_plan import plan
+          import subprocess
+          p=plan('/tmp/rawya.jar')
+          result=subprocess.check_output([p.executable,*p.args],text=True)
+          assert result.strip()=='RAWYA_JAVA_READY',result
+          PY

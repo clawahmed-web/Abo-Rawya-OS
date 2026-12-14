@@ -1,0 +1,1 @@
+public class HelloRawya { public static void main(String[] args) { System.out.println("RAWYA_JAVA_READY"); } }

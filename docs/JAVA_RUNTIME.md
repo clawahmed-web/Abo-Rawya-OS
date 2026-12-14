@@ -1,0 +1,2 @@
+# Java runtime
+Debian default-jre is requested in the live image. CI compiles an original Java fixture, packages it as an executable JAR and runs it through the same launch-plan argument interface. This runner test is independent of ISO installation. User-supplied Java programs are not sandboxed.
