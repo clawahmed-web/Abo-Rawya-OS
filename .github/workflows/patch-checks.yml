@@ -25,4 +25,5 @@ jobs:
       - run: python3 -m unittest discover -s tests -p test_mascot_overlay.py
       - run: python3 -m unittest discover -s tests -p test_collision.py
       - run: python3 -m unittest discover -s tests -p test_reader.py
+      - run: python3 -m unittest discover -s tests -p test_trash.py
       - run: bash scripts/check-build.sh
