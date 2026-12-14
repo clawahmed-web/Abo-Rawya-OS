@@ -421,4 +421,14 @@ class QtSmoke(unittest.TestCase):
             self.assertEqual(w.system_label.text(),"RAM 75% · Up 1h 1m")
             w.toggle_shortcuts();self.assertTrue(w.system_label.isHidden())
         finally:w.close()
+    def test_bubble_opacity_persistence(self):
+        before=load();w=Bubble()
+        try:
+            self.assertEqual(w.opacity.minimum(),35)
+            w.opacity.setValue(75)
+            self.assertEqual(load()["bubble_opacity"],75)
+            other=Bubble()
+            try:self.assertEqual(other.opacity.value(),75)
+            finally:other.close()
+        finally:w.close();save(before)
 if __name__=="__main__":unittest.main()

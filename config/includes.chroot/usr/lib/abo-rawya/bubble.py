@@ -1,11 +1,11 @@
 import sys
 from pathlib import Path
 from PyQt6.QtCore import Qt, QTimer, QDateTime, QProcess
-from preferences import load
+from preferences import load,save
 from theme_store import all_themes
 from themes import AURORA
 from system_status import read_status,label
-from PyQt6.QtWidgets import QApplication, QWidget, QHBoxLayout, QVBoxLayout, QLabel, QPushButton
+from PyQt6.QtWidgets import QApplication, QWidget, QHBoxLayout, QVBoxLayout, QLabel, QPushButton,QSlider
 
 class Bubble(QWidget):
     def __init__(self,launcher=None,status_provider=read_status):
@@ -33,6 +33,9 @@ class Bubble(QWidget):
         for title,module in (("Mascot Studio","mascot_studio.py"),("Runtime","runtime_window.py"),("Design","settings.py")):
             b=QPushButton(title);b.clicked.connect(lambda _=False,m=module:self.open_component(m));extra.addWidget(b);self.shortcut_buttons[title]=b
         self.system_label=QLabel();panel.addWidget(self.system_label);self.system_label.hide()
+        self.opacity_controls=QWidget();controls=QHBoxLayout(self.opacity_controls);panel.addWidget(self.opacity_controls)
+        controls.addWidget(QLabel('Opacity'));self.opacity=QSlider(Qt.Orientation.Horizontal);self.opacity.setRange(35,100);self.opacity.setValue(load()['bubble_opacity']);controls.addWidget(self.opacity)
+        self.setWindowOpacity(self.opacity.value()/100);self.opacity.valueChanged.connect(self.set_opacity);self.opacity_controls.hide()
         self.shortcuts.hide()
         self.timer=QTimer(self); self.timer.timeout.connect(self.tick); self.timer.start(1000); self.tick()
         self.adjustSize()
@@ -40,8 +43,10 @@ class Bubble(QWidget):
         if module not in ("hub.py","mascot_studio.py","runtime_window.py","settings.py"):return False
         try:ok,_=self.launcher("/usr/bin/python3",[str(Path(__file__).with_name(module))]);return bool(ok)
         except (OSError,RuntimeError):return False
+    def set_opacity(self,value):
+        self.setWindowOpacity(value/100);p=load();p['bubble_opacity']=value;save(p)
     def toggle_shortcuts(self):
-        show=self.shortcuts.isHidden();self.shortcuts.setVisible(show);self.system_label.setVisible(show);self.refresh_status();self.expand.setText("Less" if show else "More");self.adjustSize();self.place()
+        show=self.shortcuts.isHidden();self.shortcuts.setVisible(show);self.system_label.setVisible(show);self.opacity_controls.setVisible(show);self.refresh_status();self.expand.setText("Less" if show else "More");self.adjustSize();self.place()
     def apply_theme(self):
         theme=all_themes().get(load()["theme"],AURORA)
         if getattr(self,'active_theme',None)==theme:return theme
