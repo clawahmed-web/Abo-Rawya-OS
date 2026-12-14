@@ -105,3 +105,4 @@
 - 077 candidate: read-only APK structure inspection with bounded archive metadata. Independent QA pending.
 
 - 078 candidate: XAPK content review without extraction or automatic installation. Independent QA pending.
+- 079 candidate: Waydroid readiness probe distinguishes installed tool from running session. Independent QA pending.
