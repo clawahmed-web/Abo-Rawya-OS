@@ -17,3 +17,4 @@
 - 019: atomic user preference persistence, validated motion/size/theme options, corrupt-file fallback, behavioral tests. UI integration next.
 - 020: mascot size, speed, enabled flag, reduced-motion persistence and bubble enabled flag now used at startup; existing processes must be restarted to apply size/speed.
 - 021: native customization control panel with actual persisted controls, reset and explicit application behavior. This is not yet the full Design Studio.
+- 022: independent offscreen runtime test constructs and renders seven native Qt windows with isolated preferences/trash directories; actual CI result pending.
