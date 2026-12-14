@@ -1,0 +1,9 @@
+#!/bin/sh
+set -eu
+theme=/usr/share/plymouth/themes/rawya
+rsvg-convert -w 128 -h 128 /usr/share/pixmaps/abo-rawya.svg -o "$theme/logo.png"
+rsvg-convert "$theme/wordmark.svg" -o "$theme/wordmark.png"
+rsvg-convert "$theme/dot.svg" -o "$theme/dot.png"
+for image in logo wordmark dot; do test -s "$theme/$image.png"; done
+plymouth-set-default-theme rawya
+update-initramfs -u -k all

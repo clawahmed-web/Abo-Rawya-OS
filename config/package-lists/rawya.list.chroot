@@ -3,3 +3,7 @@ live-boot
 live-config
 network-manager
 firefox-esr
+plymouth
+plymouth-themes
+librsvg2-bin
+fonts-dejavu-core

@@ -1,0 +1,26 @@
+Window.SetBackgroundTopColor(0.07, 0.09, 0.18);
+Window.SetBackgroundBottomColor(0.18, 0.12, 0.32);
+logo_image = Image("logo.png");
+wordmark_image = Image("wordmark.png");
+dot_image = Image("dot.png");
+logo = Sprite(logo_image);
+wordmark = Sprite(wordmark_image);
+dot_a = Sprite(dot_image);
+dot_b = Sprite(dot_image);
+dot_c = Sprite(dot_image);
+global.phase = 0;
+
+fun refresh_callback() {
+    w = Window.GetWidth();
+    h = Window.GetHeight();
+    logo.SetPosition(w / 2 - logo_image.GetWidth() / 2, h / 2 - 158, 1);
+    wordmark.SetPosition(w / 2 - wordmark_image.GetWidth() / 2, h / 2 + 5, 1);
+    dot_a.SetPosition(w / 2 - 34, h / 2 + 82, 2);
+    dot_b.SetPosition(w / 2 - 9, h / 2 + 82, 2);
+    dot_c.SetPosition(w / 2 + 16, h / 2 + 82, 2);
+    global.phase = global.phase + 0.10;
+    dot_a.SetOpacity(0.35 + 0.65 * (Math.Sin(global.phase) + 1) / 2);
+    dot_b.SetOpacity(0.35 + 0.65 * (Math.Sin(global.phase - 1.5) + 1) / 2);
+    dot_c.SetOpacity(0.35 + 0.65 * (Math.Sin(global.phase - 3.0) + 1) / 2);
+}
+Plymouth.SetRefreshFunction(refresh_callback);

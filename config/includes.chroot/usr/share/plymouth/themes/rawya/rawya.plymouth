@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=Abo Rawya Aurora
+Description=Animated Abo Rawya startup identity
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/rawya
+ScriptFile=/usr/share/plymouth/themes/rawya/rawya.script

@@ -1,9 +1,6 @@
 # Progress
-- 001: Debian scaffold, static CI passed.
-- 002: ISO build succeeded, run 49324705849, artifact 16776410307.
-- 003: QEMU userspace readiness marker observed; job failed on read-only cleanup, not on readiness.
-- 004: BIOS/UEFI screenshot capture run 49327580682 succeeded; visual review pending.
-- 005: opt-in graphical session probe; build 49328821589 in progress at last check.
-- 006: cleanup regression and independent tests passed (49329264599); full rerun still needed.
-- 007: initial OS identity, vector logo, KDE wallpaper package, live-build branding hook and three unit tests. New CI and rebuilt ISO pending. Build concurrency no longer cancels a running build.
-- Next: inspect CI and graphical readiness; custom boot splash, then login and interactive desktop.
+- 001–006: live Debian scaffold, cloud ISO build, QEMU userspace and firmware capture, KDE readiness and cleanup regression.
+- Verified: ISO build 49328821589 and QEMU userspace 49331865365, KDE readiness 49331865563, BIOS/UEFI capture 49331865459 all succeeded. Capture success is not manual screenshot verification.
+- 007: OS identity and Aurora wallpaper; static checks 49331889175 and branded ISO build 49331889147 succeeded. Subsequent runtime checks pending at last inspection.
+- 008: Plymouth script theme with pulsing dots, original logo, generated raster assets, default live boot splash and initramfs integration. Three static tests added. Actual image build and visual rendering pending.
+- Next: verify build and firmware screenshots; custom login screen (009), interactive desktop (010).
