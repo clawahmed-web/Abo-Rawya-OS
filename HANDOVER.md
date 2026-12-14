@@ -3,7 +3,7 @@ Canonical repository: https://github.com/clawahmed-web/Abo-Rawya-OS
 Authoritative development branch: main. Always read its HEAD before changing files. A QA branch is a candidate, not an approved release.
 Read AGENTS.md (requirements), PROGRESS.md (patch history and blockers), docs/QA_POLICY.md (three review gates), and this handover.
 Owner wants 50 real, separately committed patches per batch. Current batch is 009–058; total plan is 800. Do not inflate counts.
-Last verified baseline when writing this handover: Patch 043, aac7bac0b2ade008f5777e4cdc7c087e98cfd63e. Its three jobs passed: https://github.com/clawahmed-web/Abo-Rawya-OS/actions/runs/49361804410. Patch 044 is the next candidate; inspect its actual branch, exact SHA, diff and CI before promoting.
+Last verified baseline when writing this handover: Patch 044, b11fa2be53b16c8609c275197f0ba871a0f541d7. Its three jobs passed: https://github.com/clawahmed-web/Abo-Rawya-OS/actions/runs/49363208560. Patch 045 is the next candidate; inspect its actual branch, exact SHA, diff and CI before promoting.
 Full source link for any patch: https://github.com/clawahmed-web/Abo-Rawya-OS/tree/<verified SHA>
 Commit changes link: https://github.com/clawahmed-web/Abo-Rawya-OS/commit/<verified SHA>
 Always report exact immutable source link, CI evidence, and unresolved limitations. Never count a pending candidate.

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 mode="${2:-userspace}"
-case "$mode" in userspace) marker='Reached target.*(Multi-User System|Graphical Interface)|Debian GNU/Linux.*ttyS0'; extra='';; desktop) marker='RAWYA_GUI_READY session='; extra='rawya.gui_probe=1';; *) echo 'Invalid test mode' >&2; exit 2;; esac
+case "$mode" in userspace) extra='';; desktop) extra='rawya.gui_probe=1';; *) echo 'Invalid test mode' >&2; exit 2;; esac
 artifact_dir="$(realpath "${1:-artifacts}")"
 mkdir -p boot-evidence
 evidence="$(realpath boot-evidence)"
@@ -11,6 +11,7 @@ isos=("$artifact_dir"/*.iso)
 [[ ${#isos[@]} -eq 1 ]] || { echo "Expected one ISO" >&2; exit 1; }
 iso="${isos[0]}"
 source "$(dirname "${BASH_SOURCE[0]}")/lib/cleanup.sh"
+source "$(dirname "${BASH_SOURCE[0]}")/lib/boot-marker.sh"
 tmp="$(mktemp -d)"
 pid=""
 cleanup() {
@@ -31,7 +32,7 @@ qemu-system-x86_64 -accel "$accel" -m 4096 -smp 2 -display none -monitor none \
   >"$evidence/qemu.log" 2>&1 &
 pid=$!
 for ((i=0;i<180;i++)); do
-  if [[ -f "$evidence/serial.log" ]] && grep -Eq "$marker" "$evidence/serial.log"; then
+  if rawya_boot_ready "$mode" "$evidence/serial.log"; then
     echo 'PASS: readiness marker observed' | tee "$evidence/result.txt"
     exit 0
   fi

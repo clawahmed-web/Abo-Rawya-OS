@@ -1,1 +1,1 @@
-Patch 025 checkpoint
+Patch 045 integrated checkpoint: rebuild approved source; run userspace, KDE and BIOS/UEFI evidence workflows.

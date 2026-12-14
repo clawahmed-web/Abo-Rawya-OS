@@ -41,3 +41,5 @@
 - 042: cursor proximity and gaze; three reviews passed (49360411474), promoted.
 - 043: bounded cursor play; three reviews passed (49361804410), promoted.
 - 044 candidate: virtual hunger, fullness, refillable food bowl and snack actions, busy guard, unit and Qt interaction tests. Session-only nutrition; no file deletion or purchase. QA pending. Integrated ISO timeout unresolved.
+- 044: feeding basket and hunger state; triple review passed (49363208560), promoted.
+- 045 candidate: repaired reproduced false-negative serial boot marker using actual log from 49346241010; KDE 49346241006 already passed. Added positive/negative marker regression tests and requested new integrated ISO checkpoint upon promotion. QA pending.
