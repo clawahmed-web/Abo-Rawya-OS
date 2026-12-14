@@ -50,3 +50,5 @@
 - 049 candidate: periodic breathing and blink with reduced motion. Independent QA pending; no promotion before preceding candidate passes.
 
 - 050 candidate: bounded pointer-proximity depth lift and shadow. Independent QA pending; no promotion before preceding candidate passes.
+
+- 051 candidate: developer tool inventory and fixed-command availability detection. Independent QA pending; no promotion before preceding candidate passes.
