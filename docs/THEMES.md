@@ -1,0 +1,2 @@
+# Theme architecture
+Patch 037 introduces a strict serializable schema with RGB colors, layout, dock, rounded corners and motion configuration. Three seed presets are included for development, not counted as complete desktop templates. The stylesheet generator accepts only validated fields. Subsequent patches must connect the schema to actual widget layouts, persistent selection, preview, custom editing, import/export and rollback. A preset is not counted toward the 100 complete templates until it controls real interface behavior and passes visual and interaction tests.
