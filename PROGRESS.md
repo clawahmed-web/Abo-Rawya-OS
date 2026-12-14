@@ -79,4 +79,5 @@
 - 065 candidate: scrollable workspace for long app layouts on smaller screens. Independent QA pending.
 
 - 066 candidate: visual color picker for editable theme palette. Independent QA pending.
+- 067 candidate: top bubble uses selected palette with safe theme fallback. Independent QA pending.
 - 065 verified, all three gates passed 49393639722. Original 066 failed due to missing closing parenthesis in theme editor; retry chain fixes syntax without counting a second patch. Original descendants superseded by retry chain.
