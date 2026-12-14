@@ -80,3 +80,5 @@
 
 - 066 candidate: visual color picker for editable theme palette. Independent QA pending.
 - 067 candidate: top bubble uses selected palette with safe theme fallback. Independent QA pending.
+
+- 068 candidate: top bubble expandable real application shortcuts. Independent QA pending.

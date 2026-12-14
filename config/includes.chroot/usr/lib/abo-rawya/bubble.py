@@ -4,27 +4,41 @@ from PyQt6.QtCore import Qt, QTimer, QDateTime, QProcess
 from preferences import load
 from theme_store import all_themes
 from themes import AURORA
-from PyQt6.QtWidgets import QApplication, QWidget, QHBoxLayout, QLabel, QPushButton
+from PyQt6.QtWidgets import QApplication, QWidget, QHBoxLayout, QVBoxLayout, QLabel, QPushButton
 
 class Bubble(QWidget):
-    def __init__(self):
+    def __init__(self,launcher=None):
         super().__init__(None, Qt.WindowType.Tool | Qt.WindowType.FramelessWindowHint | Qt.WindowType.WindowStaysOnTopHint)
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
         self.setWindowTitle("Rawya Top Bubble")
+        self.launcher=launcher or QProcess.startDetached
         body=self.body=QWidget(self)
         body.setObjectName("body")
         self.apply_theme()
         outer=QHBoxLayout(self); outer.setContentsMargins(0,0,0,0); outer.addWidget(body)
-        row=QHBoxLayout(body); row.setContentsMargins(12,5,12,5)
+        panel=QVBoxLayout(body);panel.setContentsMargins(12,5,12,5)
+        row=QHBoxLayout();panel.addLayout(row)
         row.addWidget(QLabel("Abo Rawya"))
         self.clock=QLabel()
         row.addWidget(self.clock)
         open_hub=QPushButton("Workspace")
-        open_hub.clicked.connect(lambda: QProcess.startDetached("/usr/bin/python3",[str(Path(__file__).with_name("hub.py"))]))
+        open_hub.clicked.connect(lambda:self.open_component("hub.py"))
         row.addWidget(open_hub)
+        self.expand=QPushButton("More");self.expand.clicked.connect(self.toggle_shortcuts);row.addWidget(self.expand)
         hide=QPushButton("×"); hide.setAccessibleName("Close top bubble"); hide.clicked.connect(self.close); row.addWidget(hide)
+        self.shortcuts=QWidget();extra=QHBoxLayout(self.shortcuts);panel.addWidget(self.shortcuts)
+        self.shortcut_buttons={}
+        for title,module in (("Mascot Studio","mascot_studio.py"),("Runtime","runtime_window.py"),("Design","settings.py")):
+            b=QPushButton(title);b.clicked.connect(lambda _=False,m=module:self.open_component(m));extra.addWidget(b);self.shortcut_buttons[title]=b
+        self.shortcuts.hide()
         self.timer=QTimer(self); self.timer.timeout.connect(self.tick); self.timer.start(1000); self.tick()
         self.adjustSize()
+    def open_component(self,module):
+        if module not in ("hub.py","mascot_studio.py","runtime_window.py","settings.py"):return False
+        try:ok,_=self.launcher("/usr/bin/python3",[str(Path(__file__).with_name(module))]);return bool(ok)
+        except (OSError,RuntimeError):return False
+    def toggle_shortcuts(self):
+        show=self.shortcuts.isHidden();self.shortcuts.setVisible(show);self.expand.setText("Less" if show else "More");self.adjustSize();self.place()
     def apply_theme(self):
         theme=all_themes().get(load()["theme"],AURORA)
         self.body.setStyleSheet(f"#body{{background:{theme.surface};border:1px solid {theme.accent};border-radius:25px;}} QLabel{{color:{theme.text};padding:5px;}} QPushButton{{background:{theme.accent};color:{theme.text};border:0;border-radius:{theme.radius}px;padding:8px 15px;}} QPushButton:hover{{background:{theme.hover};}}")

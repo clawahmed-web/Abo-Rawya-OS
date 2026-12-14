@@ -389,4 +389,16 @@ class QtSmoke(unittest.TestCase):
             save(dict(before,theme="missing"));self.assertEqual(w.apply_theme().id,"aurora")
             self.assertIn("#20294c",w.body.styleSheet());w.close()
         finally:save(before)
+    def test_bubble_expand_and_launch(self):
+        calls=[];w=Bubble(launcher=lambda e,a:(calls.append((e,a)) or True,1))
+        try:
+            w.show();app.processEvents();self.assertTrue(w.shortcuts.isHidden())
+            QTest.mouseClick(w.expand,Qt.MouseButton.LeftButton)
+            self.assertFalse(w.shortcuts.isHidden())
+            QTest.mouseClick(w.shortcut_buttons["Runtime"],Qt.MouseButton.LeftButton)
+            self.assertTrue(calls[0][1][0].endswith("runtime_window.py"))
+            self.assertFalse(w.open_component("unknown.py"));self.assertEqual(len(calls),1)
+            QTest.mouseClick(w.expand,Qt.MouseButton.LeftButton)
+            self.assertTrue(w.shortcuts.isHidden())
+        finally:w.close()
 if __name__=="__main__":unittest.main()
