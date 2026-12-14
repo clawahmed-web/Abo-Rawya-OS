@@ -48,3 +48,5 @@
 - 047: sleep/wake; all three gates passed (49386150741), promoted.
 - 048 candidate: successful real restore emits signal and triggers file-return animation; no animation on missing selection or failed restore. Qt fixture and screenshot. QA pending.
 - 049 candidate: periodic breathing and blink with reduced motion. Independent QA pending; no promotion before preceding candidate passes.
+
+- 050 candidate: bounded pointer-proximity depth lift and shadow. Independent QA pending; no promotion before preceding candidate passes.

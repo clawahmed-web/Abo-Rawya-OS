@@ -18,6 +18,7 @@ from nutrition import Nutrition
 from feeding_animation import sample, DURATION
 from rest import Rest
 from idle_pose import idle_pose
+from depth_pose import depth_pose
 
 class Mascot(QWidget):
     def __init__(self):
@@ -114,6 +115,9 @@ class Mascot(QWidget):
         breathing,blink=idle_pose(time.monotonic(),self.state.reduced_motion,self.rest.sleeping)
         if mode=="idle" and self.state.mood in ("happy","sleeping"):
             p.translate(48,83);p.scale(1,breathing);p.translate(-48,-83)
+        if mode=="idle" and self.state.mood=="surprised":
+            scale,dx,dy=depth_pose(self.proximity.dx,self.proximity.dy,self.proximity.near,self.state.reduced_motion)
+            p.translate(48+dx,48+dy);p.scale(scale,scale);p.translate(-48,-48)
         pose=None
         if self.state.mood=="eating":
             pose=sample(time.monotonic()-self.feedback_start,self.state.reduced_motion)
