@@ -13,6 +13,7 @@ from PyQt6.QtCore import Qt,QRect
 from hub import Hub
 from bubble import Bubble
 from mascot import Mascot
+from mascot_catalog import selections,SPECIES,FORMS
 from playground import Playground
 from reader_window import ReaderWindow
 from trash_window import TrashWindow
@@ -57,6 +58,24 @@ for i,(label,pix) in enumerate([("Idle",idle),("Reading",reading),("Eating / rev
     p.drawText(QRect(x,220,260,60),Qt.AlignmentFlag.AlignCenter,label)
 p.end()
 assert sheet.save(str(out/"mascot-states.png"))
+catalog=QImage(1100,900,QImage.Format.Format_ARGB32);catalog.fill(QColor("#18213b"))
+p=QPainter(catalog);p.setPen(QColor("#eff4ff"));p.setFont(QFont("Sans Serif",12))
+for col,form in enumerate(FORMS.values()):
+    p.drawText(QRect(100+col*200,0,200,40),Qt.AlignmentFlag.AlignCenter,form.name)
+for row,species in enumerate(SPECIES.values()):
+    p.drawText(QRect(0,40+row*170,100,170),Qt.AlignmentFlag.AlignCenter,species.name)
+m.state.set_mood("happy");m.feedback_until=0;m.setFixedSize(150,150)
+fingerprints=set()
+for i,selection in enumerate(selections()):
+    m.selection=selection;m.update();app.processEvents()
+    pix=m.grab();assert not pix.isNull()
+    img=pix.toImage().convertToFormat(QImage.Format.Format_ARGB32)
+    bits=img.bits();bits.setsize(img.sizeInBytes());fingerprints.add(bytes(bits))
+    row,col=divmod(i,5)
+    p.drawPixmap(QRect(125+col*200,48+row*170,150,150),pix)
+p.end()
+assert len(fingerprints)==25,"Every species/form must render differently"
+assert catalog.save(str(out/"mascot-catalog.png"))
 for w in list(m.child_windows):w.close()
 for w in windows:w.close()
 app.processEvents()

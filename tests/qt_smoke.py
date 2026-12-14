@@ -13,6 +13,7 @@ from PyQt6.QtCore import Qt
 from PyQt6.QtTest import QTest
 from bubble import Bubble
 from mascot import Mascot
+from mascot_catalog import selections
 from playground import Playground
 from reader_window import ReaderWindow
 from trash_window import TrashWindow
@@ -89,4 +90,17 @@ class QtSmoke(unittest.TestCase):
             finally:
                 for window in list(m.child_windows):window.close()
                 m.close();app.processEvents()
+    def test_all_catalog_appearances_render_distinctly(self):
+        from PyQt6.QtGui import QImage
+        m=Mascot();m.timer.stop();m.setFixedSize(150,150);m.show()
+        try:
+            renders=set()
+            for choice in selections():
+                m.selection=choice;m.update();app.processEvents()
+                image=m.grab().toImage().convertToFormat(QImage.Format.Format_ARGB32)
+                self.assertFalse(image.isNull())
+                bits=image.bits();bits.setsize(image.sizeInBytes())
+                renders.add(bytes(bits))
+            self.assertEqual(len(renders),25)
+        finally:m.close()
 if __name__=="__main__":unittest.main()

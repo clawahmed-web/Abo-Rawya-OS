@@ -9,6 +9,8 @@ from mascot_state import MascotState
 from reader_window import ReaderWindow
 from trash_window import TrashWindow
 from preferences import load, save
+from mascot_catalog import MascotSelection
+from mascot_art import draw_body
 
 class Mascot(QWidget):
     def __init__(self):
@@ -16,6 +18,7 @@ class Mascot(QWidget):
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
         self.setWindowTitle("Abshdy Mascot")
         self.prefs=load()
+        self.selection=MascotSelection(self.prefs['mascot_species'],self.prefs['mascot_form'])
         self.setFixedSize(self.prefs['mascot_size'],self.prefs['mascot_size'])
         self.state=MascotState(vx=90*self.prefs['mascot_speed'],vy=55*self.prefs['mascot_speed'],reduced_motion=self.prefs['reduced_motion'])
         self.timer=QTimer(self); self.timer.timeout.connect(self.tick); self.timer.start(50)
@@ -39,16 +42,11 @@ class Mascot(QWidget):
     def paintEvent(self,event):
         p=QPainter(self); p.setRenderHint(QPainter.RenderHint.Antialiasing)
         p.scale(self.width()/96,self.height()/96)
-        p.setPen(Qt.PenStyle.NoPen); p.setBrush(QColor("#8c78ed"))
-        p.drawEllipse(QRectF(9,11,78,75))
-        p.setBrush(QColor("#f0f4ff")); p.drawRoundedRect(QRectF(15,19,66,60),21,21)
-        p.setBrush(QColor("#202748")); p.drawRoundedRect(QRectF(23,28,50,38),14,14)
-        p.setBrush(QColor("#78eeec"))
-        for x in (35,56): p.drawEllipse(QRectF(x,39,8,9))
-        p.setPen(QPen(QColor("#78eeec"),3))
+        mouth=draw_body(p,self.selection)
+        p.setPen(QPen(QColor(mouth),2))
         if self.state.mood=="eating":
             phase=0 if self.state.reduced_motion else (math.sin((time.monotonic()-self.feedback_start)*14)+1)/2
-            p.setBrush(QColor("#78eeec"));p.drawEllipse(QRectF(40,48,16,5+8*phase))
+            p.setBrush(QColor(mouth));p.drawEllipse(QRectF(40,49,16,5+8*phase))
             if self.feedback_until:
                 remaining=max(0,min(1,(self.feedback_until-time.monotonic())/1.8))
                 size=12 if self.state.reduced_motion else 22*remaining
