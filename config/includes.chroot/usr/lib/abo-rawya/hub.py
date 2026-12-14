@@ -64,16 +64,16 @@ class Hub(QWidget):
 
     def select_theme(self,*_):
         theme=self.themes[self.theme_choice.currentData()]
-        if theme.id!=self.theme.id:self.previous_theme=self.theme.id
+        if theme.id!=self.theme.id:self.previous_theme=self.theme
         self.apply_theme(theme);prefs=load();prefs["theme"]=theme.id;save(prefs)
         self.undo_button.setEnabled(self.previous_theme is not None)
     def undo_theme(self):
         if self.previous_theme is None:return False
         target=self.previous_theme;self.previous_theme=None
         self.theme_choice.blockSignals(True)
-        try:self.theme_choice.setCurrentIndex(self.theme_choice.findData(target))
+        try:self.theme_choice.setCurrentIndex(self.theme_choice.findData(target.id))
         finally:self.theme_choice.blockSignals(False)
-        self.apply_theme(self.themes[target]);p=load();p["theme"]=target;save(p)
+        self.apply_theme(target);p=load();p["theme"]=target.id;save(p)
         self.undo_button.setEnabled(False);return True
     def import_theme(self,path):
         theme=read_theme(path);install_theme(theme)

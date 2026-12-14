@@ -18,9 +18,10 @@ def write_theme(path,theme):
         if os.path.exists(tmp):os.unlink(tmp)
 def theme_dir():
     return config_path().parent/"themes"
-def install_theme(theme,directory=None):
+def install_theme(theme,directory=None,replace=False):
     if theme.id in PRESETS:raise ValueError("Cannot replace built-in theme")
     path=Path(directory or theme_dir())/(theme.id+".json")
+    if path.exists() and not replace:raise FileExistsError('Theme ID already exists')
     write_theme(path,theme);return path
 def all_themes(directory=None):
     result=dict(PRESETS)
