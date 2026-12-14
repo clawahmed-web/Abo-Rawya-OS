@@ -36,4 +36,5 @@ jobs:
       - run: python3 -m unittest discover -s tests -p test_runtime_probe.py
       - run: python3 -m unittest discover -s tests -p test_runtime_ui.py
       - run: python3 -m unittest discover -s tests -p test_launch_plan.py
+      - run: python3 -m unittest discover -s tests -p test_wine_prefix.py
       - run: bash scripts/check-build.sh

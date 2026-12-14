@@ -24,3 +24,4 @@
 - 026: detects installed runtime command availability without executing a selected file. VM availability means virsh executable only, not a licensed guest.
 - 027: native drag/drop runtime inspector presents compatibility routes and availability, no silent execution; Qt smoke suite extended.
 - 028: launch plan validates basic executable signatures for EXE/MSI/JAR/AppImage and builds argument arrays; not a security scanner or proof of compatibility.
+- 029: creates deterministic separate Wine prefixes for selected paths; prefix isolation is configuration separation, not a security sandbox.
