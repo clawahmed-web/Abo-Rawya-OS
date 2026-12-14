@@ -1,6 +1,7 @@
 import sys
 from dataclasses import replace
-from PyQt6.QtWidgets import QWidget,QVBoxLayout,QFormLayout,QLineEdit,QComboBox,QSpinBox,QCheckBox,QPushButton,QLabel,QApplication
+from PyQt6.QtWidgets import QWidget,QVBoxLayout,QFormLayout,QLineEdit,QComboBox,QSpinBox,QCheckBox,QPushButton,QLabel,QApplication,QColorDialog,QHBoxLayout
+from PyQt6.QtGui import QColor
 from themes import AURORA,Theme,LAYOUTS,DOCKS
 from theme_store import install_theme
 class ThemeEditor(QWidget):
@@ -9,7 +10,11 @@ class ThemeEditor(QWidget):
         layout=QVBoxLayout(self);form=QFormLayout();layout.addLayout(form)
         self.fields={}
         for key in ("id","name","background","surface","accent","text","hover"):
-            w=QLineEdit(str(getattr(base,key)));self.fields[key]=w;form.addRow(key.title(),w);w.textChanged.connect(self.preview)
+            w=QLineEdit(str(getattr(base,key)));self.fields[key]=w
+            if key in ("id","name"):form.addRow(key.title(),w)
+            else:
+                row=QHBoxLayout();row.addWidget(w);pick=QPushButton("Pick");pick.clicked.connect(lambda _=False,k=key:self.pick_color(k));row.addWidget(pick);form.addRow(key.title(),row)
+            w.textChanged.connect(self.preview)
         self.fields["id"].setText("my-theme")
         self.layout_choice=QComboBox();self.layout_choice.addItems(LAYOUTS);self.layout_choice.setCurrentText(base.layout);form.addRow("Layout",self.layout_choice)
         self.dock=QComboBox();self.dock.addItems(DOCKS);self.dock.setCurrentText(base.dock);form.addRow("Dock preference",self.dock)
@@ -21,6 +26,11 @@ class ThemeEditor(QWidget):
         for w in self.fields.values():w.textChanged.disconnect(self.preview);w.textChanged.connect(self.preview)
         self.layout_choice.currentIndexChanged.connect(self.preview);self.dock.currentIndexChanged.connect(self.preview);self.radius.valueChanged.connect(self.preview);self.motion.toggled.connect(self.preview)
         self.preview()
+    def pick_color(self,key):
+        if key not in ('background','surface','accent','text','hover'):return False
+        color=QColorDialog.getColor(QColor(self.fields[key].text()),self)
+        if not color.isValid():return False
+        self.fields[key].setText(color.name());return True
     def current(self):
         return Theme(**{k:w.text() for k,w in self.fields.items()},layout=self.layout_choice.currentText(),dock=self.dock.currentText(),radius=self.radius.value(),motion=self.motion.isChecked())
     def preview(self,*_):

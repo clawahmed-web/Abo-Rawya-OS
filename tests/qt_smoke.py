@@ -367,4 +367,17 @@ class QtSmoke(unittest.TestCase):
             w.scroll.verticalScrollBar().setValue(w.scroll.verticalScrollBar().maximum())
             self.assertGreater(w.scroll.verticalScrollBar().value(),0)
         finally:w.close();save(before)
+    def test_theme_color_picker_accept_and_cancel(self):
+        from PyQt6.QtGui import QColor
+        from theme_editor import QColorDialog
+        w=ThemeEditor()
+        try:
+            with patch.object(QColorDialog,"getColor",return_value=QColor("#abcdef")):
+                self.assertTrue(w.pick_color("accent"))
+            self.assertEqual(w.current().accent,"#abcdef")
+            with patch.object(QColorDialog,"getColor",return_value=QColor()):
+                self.assertFalse(w.pick_color("accent"))
+            self.assertEqual(w.current().accent,"#abcdef")
+            self.assertFalse(w.pick_color("id"))
+        finally:w.close()
 if __name__=="__main__":unittest.main()
