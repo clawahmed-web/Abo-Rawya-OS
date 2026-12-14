@@ -22,3 +22,4 @@
 - 024: fixed the reproduced stale MascotState() source assertion; AST now requires a single constructor with velocity and motion configuration. Rerun pending.
 - 025: checkpoint-triggered ISO builds preserve independent patch test workflows and avoid cancellation of dozens of queued full builds; checkpoint 025 requested. Per-patch unit checks still run.
 - 026: detects installed runtime command availability without executing a selected file. VM availability means virsh executable only, not a licensed guest.
+- 027: native drag/drop runtime inspector presents compatibility routes and availability, no silent execution; Qt smoke suite extended.

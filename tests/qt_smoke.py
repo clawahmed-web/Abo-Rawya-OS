@@ -13,10 +13,11 @@ from playground import Playground
 from reader_window import ReaderWindow
 from trash_window import TrashWindow
 from settings import Settings
+from runtime_window import RuntimeWindow
 app=QApplication([])
 class QtSmoke(unittest.TestCase):
     def test_widgets_construct_and_paint(self):
-        for kind in (Hub,Bubble,Mascot,Playground,ReaderWindow,TrashWindow,Settings):
+        for kind in (Hub,Bubble,Mascot,Playground,ReaderWindow,TrashWindow,Settings,RuntimeWindow):
             with self.subTest(widget=kind.__name__):
                 w=kind();w.show();app.processEvents()
                 pix=w.grab()

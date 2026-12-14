@@ -34,4 +34,5 @@ jobs:
       - run: python3 -m unittest discover -s tests -p test_runtime.py
       - run: python3 -m unittest discover -s tests -p test_build_policy.py
       - run: python3 -m unittest discover -s tests -p test_runtime_probe.py
+      - run: python3 -m unittest discover -s tests -p test_runtime_ui.py
       - run: bash scripts/check-build.sh
