@@ -431,4 +431,19 @@ class QtSmoke(unittest.TestCase):
             try:self.assertEqual(other.opacity.value(),75)
             finally:other.close()
         finally:w.close();save(before)
+    def test_runtime_readiness_rejects_invalid_and_missing(self):
+        import zipfile
+        w=RuntimeWindow()
+        try:
+            with tempfile.TemporaryDirectory() as d:
+                p=Path(d)/"sample.jar"
+                p.write_text("invalid")
+                w.show_report(str(p));self.assertFalse(w.run_button.isEnabled())
+                with zipfile.ZipFile(p,"w") as z:z.writestr("META-INF/MANIFEST.MF","Manifest-Version: 1.0")
+                with patch("runtime_window.shutil.which",return_value=None):
+                    w.show_report(str(p));self.assertFalse(w.run_button.isEnabled())
+                with patch("runtime_window.shutil.which",return_value="/usr/bin/java"):
+                    w.show_report(str(p));self.assertTrue(w.run_button.isEnabled())
+                self.assertIsNone(w.process)
+        finally:w.close()
 if __name__=="__main__":unittest.main()

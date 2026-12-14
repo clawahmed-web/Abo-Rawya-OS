@@ -92,3 +92,6 @@
 - 071 candidate: battery percentage and charging state from Linux power supply. Independent QA pending.
 
 - 072 candidate: persistent configurable bubble opacity. Independent QA pending.
+- 069–072: all gates passed, promoted through 072, run 49398122439.
+
+- 073 candidate: validated runtime readiness and disabled invalid-file launch controls. Independent QA pending.

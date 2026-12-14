@@ -17,9 +17,15 @@ class RuntimeWindow(QWidget):
         if path:self.show_report(path)
     def show_report(self,path):
         self.selected=path
-        self.run_button.setEnabled(True)
         report=inspect(path); lines=[report["kind"],report["note"],""]
         lines.extend(item["id"]+": "+("tool detected" if item["available"] else "not available") for item in report["candidates"])
+        try:
+            p=plan(path)
+            available=bool(shutil.which(p.executable))
+            lines.append("Ready for confirmation" if available else "Runtime missing: "+p.executable)
+        except (OSError,ValueError) as exc:
+            available=False;lines.append("Not runnable: "+str(exc))
+        self.run_button.setEnabled(available and (self.process is None or self.process.state()==QProcess.ProcessState.NotRunning))
         self.details.setPlainText("\n".join(lines))
     def launch(self):
         if not self.selected or (self.process is not None and self.process.state()!=QProcess.ProcessState.NotRunning):return
