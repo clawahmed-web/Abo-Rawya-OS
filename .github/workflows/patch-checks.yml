@@ -19,4 +19,5 @@ jobs:
       - run: python3 -m unittest discover -s tests -p test_splash.py
       - run: sh -n config/hooks/live/0910-rawya-splash.hook.chroot
       - run: python3 -m unittest discover -s tests -p test_login_theme.py
+      - run: python3 -m unittest discover -s tests -p test_hub.py
       - run: bash scripts/check-build.sh

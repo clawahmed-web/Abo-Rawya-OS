@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Abo Rawya Workspace
+Name[ar]=مساحة أبو راوية
+Exec=/usr/bin/python3 /usr/lib/abo-rawya/hub.py
+Icon=abo-rawya
+Terminal=false
+Categories=Utility;

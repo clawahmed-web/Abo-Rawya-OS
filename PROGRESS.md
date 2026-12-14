@@ -5,3 +5,4 @@
 - 008: Plymouth script theme with pulsing dots, original logo, generated raster assets, default live boot splash and initramfs integration. Three static tests added. Actual image build and visual rendering pending.
 - Next: verify build and firmware screenshots; custom login screen (009), interactive desktop (010).
 - 009: native SDDM Qt6 login theme, session selection and failed-login feedback. Static tests added; actual greeter render and authentication not yet verified.
+- 010: native PyQt6 workspace with real Files, Browser and Settings launchers and application menu entry. Source checks added; runtime pending.
