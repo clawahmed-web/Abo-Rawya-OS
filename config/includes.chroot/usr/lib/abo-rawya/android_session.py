@@ -66,3 +66,10 @@ def list_apps(finder=shutil.which,runner=subprocess.run):
     result=runner([tool,"app","list"],capture_output=True,text=True,timeout=10,check=False)
     if result.returncode:raise ValueError("Unable to list Android applications")
     return parse_apps(result.stdout)
+
+def app_launch_plan(package,finder=shutil.which,runner=subprocess.run):
+    if not isinstance(package,str) or not PACKAGE.fullmatch(package):raise ValueError("Invalid Android package identifier")
+    if not probe(finder,runner).running:raise ValueError("Android session not running")
+    tool=finder("waydroid")
+    if not tool:raise FileNotFoundError("Waydroid unavailable")
+    return tool,("app","launch",package)

@@ -43,3 +43,9 @@ class SessionTests(unittest.TestCase):
             return subprocess.CompletedProcess(args,0,content,"")
         self.assertEqual(list_apps(finder,runner),(AndroidApp("Calendar","org.example.calendar"),))
         with self.assertRaises(ValueError):list_apps(lambda _:None,runner)
+    def test_app_launch_plan(self):
+        from android_session import app_launch_plan
+        finder=lambda _:"/usr/bin/waydroid"
+        runner=lambda *a,**k:subprocess.CompletedProcess(a,0,"Session: RUNNING\nContainer: RUNNING","")
+        self.assertEqual(app_launch_plan("org.example.app",finder,runner),("/usr/bin/waydroid",("app","launch","org.example.app")))
+        with self.assertRaises(ValueError):app_launch_plan("--bad",finder,runner)

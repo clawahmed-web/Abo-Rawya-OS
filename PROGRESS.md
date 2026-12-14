@@ -114,3 +114,5 @@
 
 - 082 candidate: explicit Android desktop launch control for configured Waydroid sessions. Independent QA pending.
 - 083 candidate: Android app list retrieval with bounded and validated package identifiers. Independent QA pending.
+
+- 084 candidate: Android application manager with selected-app launch and refresh. Independent QA pending.

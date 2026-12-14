@@ -24,6 +24,7 @@ APPS = {
     "Behavior Studio": (sys.executable, (str(ROOT / "behavior_studio.py"),)),
     "Theme Editor": (sys.executable, (str(ROOT / "theme_editor.py"),)),
     "Design Studio": (sys.executable, (str(ROOT / "settings.py"),)),
+    "Android Manager": (sys.executable, (str(ROOT / "android_manager.py"),)),
     "Universal Runtime": (sys.executable, (str(ROOT / "runtime_window.py"),)),
 }
 

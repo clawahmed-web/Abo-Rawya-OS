@@ -494,4 +494,14 @@ class QtSmoke(unittest.TestCase):
                 with patch("runtime_window.android_status",return_value=AndroidSession(False,False,"missing")):
                     w.show_report(str(p));self.assertFalse(w.apk_button.isEnabled())
         finally:w.close()
+    def test_android_manager_refresh_and_launch(self):
+        from android_manager import AndroidManager
+        from android_session import AndroidApp
+        calls=[]
+        w=AndroidManager(provider=lambda:[AndroidApp("Calendar","org.example.calendar")],planner=lambda package:("waydroid",("app","launch",package)),launcher=lambda e,a:(calls.append((e,a)) or True,1))
+        try:
+            self.assertFalse(w.launch());self.assertTrue(w.refresh())
+            w.apps.setCurrentRow(0);self.assertTrue(w.launch())
+            self.assertEqual(calls,[("waydroid",["app","launch","org.example.calendar"])])
+        finally:w.close()
 if __name__=="__main__":unittest.main()
