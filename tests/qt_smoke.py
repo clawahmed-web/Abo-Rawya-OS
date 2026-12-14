@@ -526,4 +526,16 @@ class QtSmoke(unittest.TestCase):
                     self.assertIn("no installation performed",w.details.toPlainText())
                     self.assertIsNone(w.process)
         finally:w.close()
+    def test_android_session_controls(self):
+        from android_manager import AndroidManager
+        calls=[]
+        w=AndroidManager(session_planner=lambda a:("waydroid",("session",a)),launcher=lambda e,a:(calls.append((e,a)) or True,1))
+        try:
+            self.assertTrue(w.session_action("start"))
+            with patch.object(QMessageBox,"question",return_value=QMessageBox.StandardButton.No):
+                self.assertFalse(w.session_action("stop"))
+            with patch.object(QMessageBox,"question",return_value=QMessageBox.StandardButton.Yes):
+                self.assertTrue(w.session_action("stop"))
+            self.assertEqual(calls,[("waydroid",["session","start"]),("waydroid",["session","stop"])])
+        finally:w.close()
 if __name__=="__main__":unittest.main()
