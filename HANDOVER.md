@@ -18,4 +18,4 @@ Always report exact immutable source link, CI evidence, and unresolved limitatio
 ## Current gaps
 Checkpoint 045 ISO build, userspace, KDE and BIOS/UEFI tests passed; later patches and individual application compatibility still require validation. Earlier boot and Qt runner tests succeeded; no claim of verified current ISO, NVIDIA hardware compatibility, real KDE icon collisions, Abshdy AI backend, 100 complete templates or universal app compatibility. Do not install on the owner's disk without separate approval and backup.
 
-Batch candidate chain 065–066. Verify each exact SHA and three independent jobs, promote sequentially only after predecessor approval.
+Batch candidate chain 065–067. Verify each exact SHA and three independent jobs, promote sequentially only after predecessor approval.

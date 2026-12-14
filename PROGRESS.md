@@ -79,3 +79,4 @@
 - 065 candidate: scrollable workspace for long app layouts on smaller screens. Independent QA pending.
 
 - 066 candidate: visual color picker for editable theme palette. Independent QA pending.
+- 067 candidate: top bubble uses selected palette with safe theme fallback. Independent QA pending.

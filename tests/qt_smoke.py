@@ -380,4 +380,13 @@ class QtSmoke(unittest.TestCase):
             self.assertEqual(w.current().accent,"#abcdef")
             self.assertFalse(w.pick_color("id"))
         finally:w.close()
+    def test_bubble_theme_palette_and_fallback(self):
+        before=load()
+        try:
+            save(dict(before,theme="paper"));w=Bubble()
+            self.assertIn("#ffffff",w.body.styleSheet())
+            self.assertEqual(w.apply_theme().id,"paper")
+            save(dict(before,theme="missing"));self.assertEqual(w.apply_theme().id,"aurora")
+            self.assertIn("#20294c",w.body.styleSheet());w.close()
+        finally:save(before)
 if __name__=="__main__":unittest.main()
