@@ -10,3 +10,4 @@
 - 012: testable mascot physics model with screen boundaries, capped timestep, pause/reduced-motion and mood validation. Five behavioral tests added.
 - 013: painted native mascot overlay with real timer-driven movement, pause, reduced-motion and launcher. KDE Wayland may restrict arbitrary window placement; runtime not verified.
 - 014: working Qt collision playground tilts virtual icons on contact without modifying files, plus entry/re-entry tests. Actual KDE desktop icon integration remains outstanding.
+- 015: real drag-and-drop local reader with explicit consent, text preview, Arabic UTF-8 and size/type guards. No AI summarization or Abshdy backend connection claimed.

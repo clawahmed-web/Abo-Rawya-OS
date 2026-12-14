@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Abshdy Local Reader
+Exec=/usr/bin/python3 /usr/lib/abo-rawya/reader_window.py
+Icon=abo-rawya
+Terminal=false
+Categories=Utility;
