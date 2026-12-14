@@ -1,0 +1,31 @@
+name: Triple review candidate
+on:
+  push:
+    branches: ['qa/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source:
+    name: Review 1 - source and syntax
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - run: python3 tests/qa_source.py
+  functional:
+    name: Review 2 - functional and negative tests
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash tests/qa-functional.sh
+  regression:
+    name: Review 3 - fresh regression and runtime fixtures
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash tests/qa-functional.sh
+      - run: sudo apt-get update && sudo apt-get install -y python3-pyqt6
+      - run: QT_QPA_PLATFORM=offscreen /usr/bin/python3 tests/qt_smoke.py
+      - run: bash tests/qa-java.sh

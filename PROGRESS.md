@@ -28,3 +28,5 @@
 - 030: runtime window explicitly launches validated supported files via QProcess argument array after consent, detects missing commands, and uses separate Wine prefixes. No compatibility guarantee.
 - 031: Wine and wine64 added to live build, documentation of missing 32-bit support and sandbox limits. Runtime installation and execution pending checkpoint build.
 - 032: Java runtime package plus executable original Java fixture CI test via launch plan; ISO-level installation pending.
+- Evidence for 032: static/unit run 49340027489 passed; executable Java fixture 49340027560 passed. Native Qt smoke for 030 passed (49339984158). ISO integration of the latest batch remains pending.
+- 033 candidate: three independent QA jobs, documented source review and fast-forward promotion policy. Not completed until exact SHA evidence passes. Older patches remain subject to integrated verification.

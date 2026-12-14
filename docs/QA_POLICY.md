@@ -1,0 +1,7 @@
+# Three-pass review policy
+For every candidate, review the exact changed files and requirements, then run the independent automated gates:
+1. Source gate: full diff whitespace validation, Python AST parsing and shell syntax. A human/agent must additionally inspect the exact diff against the requested functionality; automated syntax checks alone are not a code review.
+2. Functional gate: execute the feature's behavioral tests and its negative cases. The suite discovers all test_*.py files and executes existing shell regression fixtures. Add a specific runtime test when static assertions alone are inadequate.
+3. Regression gate: run all accumulated unit and shell tests again in a fresh runner, construct/render actual Qt widgets, and execute the Java fixture through the launch-plan interface. Add integration tests appropriate to any new component.
+
+Push candidates to qa/patch-NNN first. Only after reviewing the three successful jobs on the candidate's exact SHA, and any required feature-specific test evidence, fast-forward main to that SHA; do not overwrite a newer main. Pending or failed results block promotion. For retries use a fresh candidate branch and preserve history. Full ISO and QEMU checkpoint tests remain separate; no claim of hardware compatibility without hardware tests. Do not count a candidate as completed merely because it is uploaded. The policy starts at patch 033; previous commits are not retroactively certified by this workflow.
