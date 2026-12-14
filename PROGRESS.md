@@ -19,3 +19,4 @@
 - 021: native customization control panel with actual persisted controls, reset and explicit application behavior. This is not yet the full Design Studio.
 - 022: independent offscreen runtime test constructs and renders seven native Qt windows with isolated preferences/trash directories; actual CI result pending.
 - 023: actual routing classifier for nine executable/package extensions with conservative fallback and tests. No runtime is installed or launched yet.
+- 024: fixed the reproduced stale MascotState() source assertion; AST now requires a single constructor with velocity and motion configuration. Rerun pending.
