@@ -410,4 +410,15 @@ class QtSmoke(unittest.TestCase):
             with patch.object(w.body,"setStyleSheet") as changed:
                 w.tick();changed.assert_not_called()
         finally:w.close();save(before)
+    def test_bubble_status_expands_and_refreshes(self):
+        from system_status import Status
+        values=[Status(20,60),Status(75,3661)]
+        w=Bubble(status_provider=lambda:values[0])
+        try:
+            w.show();self.assertTrue(w.system_label.isHidden())
+            w.toggle_shortcuts();self.assertEqual(w.system_label.text(),"RAM 20% · Up 0h 1m")
+            values.pop(0);w.tick()
+            self.assertEqual(w.system_label.text(),"RAM 75% · Up 1h 1m")
+            w.toggle_shortcuts();self.assertTrue(w.system_label.isHidden())
+        finally:w.close()
 if __name__=="__main__":unittest.main()

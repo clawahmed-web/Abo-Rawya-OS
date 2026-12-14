@@ -4,14 +4,16 @@ from PyQt6.QtCore import Qt, QTimer, QDateTime, QProcess
 from preferences import load
 from theme_store import all_themes
 from themes import AURORA
+from system_status import read_status,label
 from PyQt6.QtWidgets import QApplication, QWidget, QHBoxLayout, QVBoxLayout, QLabel, QPushButton
 
 class Bubble(QWidget):
-    def __init__(self,launcher=None):
+    def __init__(self,launcher=None,status_provider=read_status):
         super().__init__(None, Qt.WindowType.Tool | Qt.WindowType.FramelessWindowHint | Qt.WindowType.WindowStaysOnTopHint)
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
         self.setWindowTitle("Rawya Top Bubble")
         self.launcher=launcher or QProcess.startDetached
+        self.status_provider=status_provider
         body=self.body=QWidget(self)
         body.setObjectName("body")
         self.apply_theme()
@@ -30,6 +32,7 @@ class Bubble(QWidget):
         self.shortcut_buttons={}
         for title,module in (("Mascot Studio","mascot_studio.py"),("Runtime","runtime_window.py"),("Design","settings.py")):
             b=QPushButton(title);b.clicked.connect(lambda _=False,m=module:self.open_component(m));extra.addWidget(b);self.shortcut_buttons[title]=b
+        self.system_label=QLabel();panel.addWidget(self.system_label);self.system_label.hide()
         self.shortcuts.hide()
         self.timer=QTimer(self); self.timer.timeout.connect(self.tick); self.timer.start(1000); self.tick()
         self.adjustSize()
@@ -38,15 +41,18 @@ class Bubble(QWidget):
         try:ok,_=self.launcher("/usr/bin/python3",[str(Path(__file__).with_name(module))]);return bool(ok)
         except (OSError,RuntimeError):return False
     def toggle_shortcuts(self):
-        show=self.shortcuts.isHidden();self.shortcuts.setVisible(show);self.expand.setText("Less" if show else "More");self.adjustSize();self.place()
+        show=self.shortcuts.isHidden();self.shortcuts.setVisible(show);self.system_label.setVisible(show);self.refresh_status();self.expand.setText("Less" if show else "More");self.adjustSize();self.place()
     def apply_theme(self):
         theme=all_themes().get(load()["theme"],AURORA)
         if getattr(self,'active_theme',None)==theme:return theme
         self.active_theme=theme
         self.body.setStyleSheet(f"#body{{background:{theme.surface};border:1px solid {theme.accent};border-radius:25px;}} QLabel{{color:{theme.text};padding:5px;}} QPushButton{{background:{theme.accent};color:{theme.text};border:0;border-radius:{theme.radius}px;padding:8px 15px;}} QPushButton:hover{{background:{theme.hover};}}")
         return theme
+    def refresh_status(self):
+        if not self.system_label.isHidden():self.system_label.setText(label(self.status_provider()))
     def tick(self):
         self.clock.setText(QDateTime.currentDateTime().toString("ddd  HH:mm:ss"))
+        self.refresh_status()
         old=self.active_theme
         if self.apply_theme()!=old:self.adjustSize();self.place()
     def place(self):

@@ -87,3 +87,5 @@
 - ISO checkpoint 058 build 49388443499, QEMU 49391404458, KDE 49391404264 and firmware 49391404421 passed; later source is not in that ISO.
 
 - 069 candidate: live cross-process bubble theme synchronization. Independent QA pending.
+
+- 070 candidate: real Linux memory and uptime status in expanded bubble. Independent QA pending.
