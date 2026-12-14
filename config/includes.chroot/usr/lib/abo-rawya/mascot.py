@@ -13,6 +13,7 @@ from mascot_catalog import MascotSelection
 from mascot_art import draw_body
 from mascot_home import MascotHome
 from proximity import Proximity
+from cursor_play import CursorPlay
 
 class Mascot(QWidget):
     def __init__(self):
@@ -28,6 +29,7 @@ class Mascot(QWidget):
         self.child_windows=[]
         self.home=None
         self.proximity=Proximity()
+        self.play=CursorPlay()
         self.cursor_reactions=self.prefs['cursor_reactions']
         self.feedback_start=0.0
         self.feedback_until=0.0
@@ -42,9 +44,22 @@ class Mascot(QWidget):
             self.state.set_mood('happy')
             self.feedback_message=''
             self.setToolTip('Abshdy — right-click for controls')
-        x,y=self.state.step(.05,g.width(),g.height(),self.width())
+        self.advance_play(g,QCursor.pos(),.05)
+        self.update()
+    def advance_play(self,g,pos,dt):
+        near=self.observe_cursor(pos)
+        enabled=(self.cursor_reactions and not self.state.paused and not self.state.reduced_motion
+                 and not self.feedback_until and self.state.mood in ("happy","surprised"))
+        home=None
+        if self.home is not None and self.home.isVisible() and not self.home.collapsed:
+            home=(self.home.x()+(self.home.width()-self.width())/2-g.x(),
+                  self.home.y()+self.home.height()-self.height()-g.y())
+        x,y,active=self.play.step(dt,self.state.x,self.state.y,pos.x()-g.x(),pos.y()-g.y(),
+                                  g.width(),g.height(),self.width(),near,enabled,home)
+        if active:self.state.x,self.state.y=x,y
+        else:x,y=self.state.step(dt,g.width(),g.height(),self.width())
         self.move(g.x()+round(x),g.y()+round(y))
-        self.observe_cursor(QCursor.pos());self.update()
+        return self.play.mode
     def observe_cursor(self,pos):
         # Coordinates are read locally; never move or capture the real cursor.
         center=self.mapToGlobal(self.rect().center())
@@ -57,6 +72,13 @@ class Mascot(QWidget):
     def paintEvent(self,event):
         p=QPainter(self); p.setRenderHint(QPainter.RenderHint.Antialiasing)
         p.scale(self.width()/96,self.height()/96)
+        mode=self.play.mode
+        if mode=="hidden":
+            p.translate(0,48);p.setOpacity(.82)
+        elif mode=="flee":
+            p.translate(48,48);p.scale(.88,1.10);p.translate(-48,-48)
+        elif mode=="grab":
+            p.translate(48,48);p.scale(1.10,.90);p.translate(-48,-48)
         mouth=draw_body(p,self.selection,look=(self.proximity.dx,self.proximity.dy))
         p.setPen(QPen(QColor(mouth),2))
         if self.state.mood=="eating":
@@ -76,8 +98,14 @@ class Mascot(QWidget):
             p.setPen(QPen(QColor("#ffcf76"),2));p.drawLine(83,12,83,20);p.drawPoint(83,24)
         else:
             p.drawArc(QRectF(39,47,18,12),180*16,180*16)
+        if mode=="grab":
+            p.setPen(QPen(QColor("#ffffff"),2));p.setBrush(QColor("#80eddd"))
+            from PyQt6.QtCore import QPointF
+            from PyQt6.QtGui import QPolygonF
+            p.drawPolygon(QPolygonF([QPointF(72,54),QPointF(72,76),QPointF(78,69),QPointF(84,77),QPointF(88,74),QPointF(82,66),QPointF(91,66)]))
         p.end()
     def show_feedback(self,mood,message):
+        self.play.reset()
         self.state.set_mood(mood)
         self.feedback_start=time.monotonic()
         self.feedback_until=self.feedback_start+1.8

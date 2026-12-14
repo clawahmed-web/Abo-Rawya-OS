@@ -9,7 +9,7 @@ os.environ["XDG_DATA_HOME"]=scratch.name
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"config/includes.chroot/usr/lib/abo-rawya"))
 from PyQt6.QtWidgets import QApplication
 from hub import Hub, APPS
-from PyQt6.QtCore import Qt,QPoint
+from PyQt6.QtCore import Qt,QPoint,QRect
 from PyQt6.QtTest import QTest
 from bubble import Bubble
 from mascot import Mascot
@@ -163,5 +163,23 @@ class QtSmoke(unittest.TestCase):
             m.feedback_until=0;m.state.set_mood("happy");m.state.reduced_motion=True
             self.assertFalse(m.observe_cursor(center))
             self.assertEqual(m.state.mood,"happy")
+        finally:m.close()
+    def test_cursor_play_motion_and_pause(self):
+        from PyQt6.QtGui import QCursor
+        m=Mascot();m.timer.stop();m.show();app.processEvents()
+        try:
+            m.state.x=200;m.state.y=200;m.move(200,200)
+            m.state.paused=False;m.state.reduced_motion=False;m.cursor_reactions=True
+            g=QRect(0,0,800,600);before=QCursor.pos()
+            pos=m.mapToGlobal(m.rect().center())+QPoint(20,0)
+            mode=m.advance_play(g,pos,.1)
+            self.assertEqual(mode,"flee");self.assertLess(m.state.x,200)
+            self.assertEqual(QCursor.pos(),before)
+            m.state.paused=True;m.advance_play(g,pos,.1)
+            self.assertEqual(m.play.mode,"idle")
+            m.state.paused=False;m.play.mode="grab";m.update()
+            self.assertFalse(m.grab().isNull())
+            m.show_feedback("reading","File")
+            self.assertEqual(m.play.mode,"idle")
         finally:m.close()
 if __name__=="__main__":unittest.main()

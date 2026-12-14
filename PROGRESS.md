@@ -38,4 +38,5 @@
 - 039: all 25 procedural appearances rendered distinctly; three reviews passed (49353977942); promoted. Screenshot artifact 16791702328. Not final 3D artwork.
 - 040: Mascot Studio selector; three reviews passed (49358770783), promoted. Restart mascot to apply saved appearance.
 - 041: native adjustable home and recall; three reviews passed (49359560098), promoted. Food and sleep still decorative.
-- 042 candidate: read-only cursor proximity with hysteresis, gaze and surprised expression, opt-out and reduced-motion guard; real Qt rendering and pointer noninterference tests. Wayland global cursor availability and ISO integration not verified. QA pending.
+- 042: cursor proximity and gaze; three reviews passed (49360411474), promoted.
+- 043 candidate: time-bounded flee/hide/chase/pretend-grab state machine, screen bounds, home target, visual reactions and actual Qt movement tests; no real pointer capture. QA pending. Wayland and ISO timeout unresolved.

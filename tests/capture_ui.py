@@ -39,6 +39,9 @@ m.cursor_reactions=True;m.state.reduced_motion=False
 assert m.observe_cursor(m.mapToGlobal(m.rect().center())+QPoint(20,0))
 capture(m,"mascot-cursor-reaction")
 m.proximity.reset();m.state.set_mood("happy")
+for mode in ("flee","hidden","grab"):
+    m.play.mode=mode;capture(m,"mascot-play-"+mode)
+m.play.reset()
 m.open_home();capture(m.home,"mascot-home");m.home.close()
 fixture=Path(scratch.name)/"sample.txt"
 fixture.write_text("Abo Rawya OS\nLocal document fixture\nAbshdy reads this only with permission.",encoding="utf-8")
