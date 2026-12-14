@@ -36,4 +36,5 @@
 - 037: theme schema and three seed presets; triple review passed at 7524c9bd94ba88e25448ed9a0b5a1cb767487a5b (49347319882), promoted.
 - 038: catalog, 25 persisted choices and shared intended behaviors; three reviews passed (49351165035); promoted to main.
 - 039: all 25 procedural appearances rendered distinctly; three reviews passed (49353977942); promoted. Screenshot artifact 16791702328. Not final 3D artwork.
-- 040 candidate: Mascot Studio native selector and live preview with actual persistence, revert, workspace/menu launch and 25-choice Qt tests. Existing mascot must restart to apply. QA pending; integrated ISO readiness timeout remains unresolved.
+- 040: Mascot Studio selector; three reviews passed (49358770783), promoted. Restart mascot to apply saved appearance.
+- 041 candidate: native top-centred adjustable companion home, collapsible room, recall/pause and persisted width, geometry and Qt tests. Decorative food bowl/bed; feeding and autonomous sleep not implemented yet. QA pending; ISO timeout unresolved.

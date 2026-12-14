@@ -11,6 +11,7 @@ from trash_window import TrashWindow
 from preferences import load, save
 from mascot_catalog import MascotSelection
 from mascot_art import draw_body
+from mascot_home import MascotHome
 
 class Mascot(QWidget):
     def __init__(self):
@@ -24,6 +25,7 @@ class Mascot(QWidget):
         self.timer=QTimer(self); self.timer.timeout.connect(self.tick); self.timer.start(50)
         self.setAcceptDrops(True)
         self.child_windows=[]
+        self.home=None
         self.feedback_start=0.0
         self.feedback_until=0.0
         self.feedback_message=''
@@ -105,16 +107,24 @@ class Mascot(QWidget):
         finally:
             self.state.paused=previous
         event.acceptProposedAction()
+    def open_home(self):
+        if self.home is None:self.home=MascotHome(self)
+        self.home.show();self.home.place();self.home.recall()
+    def closeEvent(self,event):
+        if self.home is not None:self.home.close()
+        super().closeEvent(event)
     def contextMenuEvent(self,event):
         menu=QMenu(self)
         pause=menu.addAction("Resume movement" if self.state.paused else "Pause movement")
         reduced=menu.addAction("Reduced motion"); reduced.setCheckable(True); reduced.setChecked(self.state.reduced_motion)
+        home=menu.addAction("Open mascot home")
         close=menu.addAction("Hide mascot")
         selected=menu.exec(event.globalPos())
         if selected==pause: self.state.paused=not self.state.paused
         elif selected==reduced:
             self.state.reduced_motion=reduced.isChecked()
             prefs=load();prefs['reduced_motion']=self.state.reduced_motion;save(prefs)
+        elif selected==home:self.open_home()
         elif selected==close: self.close()
 def main():
     app=QApplication(sys.argv)

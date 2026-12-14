@@ -35,6 +35,7 @@ for cls,name in [(Hub,"workspace"),(Bubble,"top-bubble"),(Playground,"collision-
 m=Mascot();windows.append(m);m.timer.stop();m.state.paused=True
 m.setFixedSize(180,180)
 idle=capture(m,"mascot-idle")
+m.open_home();capture(m.home,"mascot-home");m.home.close()
 fixture=Path(scratch.name)/"sample.txt"
 fixture.write_text("Abo Rawya OS\nLocal document fixture\nAbshdy reads this only with permission.",encoding="utf-8")
 with patch.object(QMessageBox,"question",return_value=QMessageBox.StandardButton.Yes):

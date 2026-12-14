@@ -15,6 +15,7 @@ from bubble import Bubble
 from mascot import Mascot
 from mascot_catalog import selections,MascotSelection
 from mascot_studio import MascotStudio
+from mascot_home import MascotHome
 from preferences import load,save
 from playground import Playground
 from reader_window import ReaderWindow
@@ -125,4 +126,22 @@ class QtSmoke(unittest.TestCase):
             self.assertEqual(studio.selected(),MascotSelection("cat","coding"))
             self.assertEqual(load()["mascot_form"],"coding")
         finally:studio.close();save(before)
+    def test_home_recall_collapse_and_persist_width(self):
+        before=load()
+        m=Mascot();m.timer.stop();m.show()
+        try:
+            m.open_home();app.processEvents()
+            h=m.home;self.assertIsNotNone(h)
+            self.assertTrue(m.state.paused)
+            self.assertTrue(h.recall_button.isEnabled())
+            self.assertTrue(h.room.isVisible())
+            QTest.mouseClick(h.fold_button,Qt.MouseButton.LeftButton)
+            self.assertTrue(h.collapsed);self.assertFalse(h.room.isVisible())
+            QTest.mouseClick(h.recall_button,Qt.MouseButton.LeftButton)
+            self.assertFalse(h.collapsed);self.assertTrue(h.room.isVisible())
+            h.width_choice.setCurrentIndex(h.width_choice.findData(60))
+            self.assertEqual(load()["home_width"],60)
+            self.assertFalse(h.grab().isNull())
+            h.close();self.assertIsNone(m.home)
+        finally:m.close();save(before);app.processEvents()
 if __name__=="__main__":unittest.main()

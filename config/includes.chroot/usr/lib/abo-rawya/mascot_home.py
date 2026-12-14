@@ -1,0 +1,76 @@
+"""Companion home: top-centred room, real mascot recall, collapse and width controls."""
+import sys
+from PyQt6.QtCore import Qt,QRectF
+from PyQt6.QtGui import QPainter,QColor,QLinearGradient,QPen
+from PyQt6.QtWidgets import QApplication,QWidget,QHBoxLayout,QVBoxLayout,QLabel,QPushButton,QComboBox
+from mascot_catalog import MascotSelection
+from mascot_art import draw_body
+from home_layout import home_rect
+from preferences import load,save
+
+class Room(QWidget):
+    def __init__(self,selection):
+        super().__init__();self.selection=selection;self.setMinimumHeight(110)
+    def paintEvent(self,event):
+        p=QPainter(self);p.setRenderHint(QPainter.RenderHint.Antialiasing)
+        p.scale(self.width()/600,self.height()/120)
+        g=QLinearGradient(0,0,0,120);g.setColorAt(0,QColor("#42376a"));g.setColorAt(1,QColor("#181d36"))
+        p.setPen(QPen(QColor("#8d7ddc"),2));p.setBrush(g);p.drawRoundedRect(QRectF(2,2,596,116),22,22)
+        p.setPen(Qt.PenStyle.NoPen);p.setBrush(QColor("#665084"));p.drawRoundedRect(QRectF(12,91,576,18),9,9)
+        # Bed and pillow.
+        p.setBrush(QColor("#946bb9"));p.drawRoundedRect(QRectF(33,68,140,26),12,12)
+        p.setBrush(QColor("#c7b7ec"));p.drawRoundedRect(QRectF(42,58,43,24),10,10)
+        # Window and stars.
+        p.setBrush(QColor("#142543"));p.drawRoundedRect(QRectF(212,10,174,78),22,22)
+        p.setPen(QColor("#f2dca3"));p.drawText(QRectF(212,10,174,60),Qt.AlignmentFlag.AlignCenter,"✦    ☾    ✦")
+        # Food bowl is decorative until the feeding patch.
+        p.setPen(Qt.PenStyle.NoPen);p.setBrush(QColor("#e8aa68"));p.drawRoundedRect(QRectF(451,69,100,24),10,10)
+        p.setBrush(QColor("#8e5739"));p.drawEllipse(QRectF(451,63,100,17))
+        p.setBrush(QColor("#ffd58b"))
+        for x in (467,486,505,525):p.drawEllipse(QRectF(x,66,11,8))
+        p.end()
+
+class MascotHome(QWidget):
+    def __init__(self,mascot=None):
+        super().__init__(None,Qt.WindowType.Tool|Qt.WindowType.FramelessWindowHint|Qt.WindowType.WindowStaysOnTopHint)
+        self.setWindowTitle("Abshdy — Home");self.mascot=mascot
+        self.prefs=load();self.collapsed=False
+        self.setStyleSheet("QWidget{background:#202746;color:#f3ecff;} QPushButton,QComboBox{background:#4d4680;border:1px solid #8d7ddc;border-radius:7px;padding:5px;}")
+        layout=QVBoxLayout(self);layout.setContentsMargins(8,4,8,4);layout.setSpacing(2)
+        bar=QHBoxLayout();layout.addLayout(bar)
+        self.title=QLabel("Abshdy Home");bar.addWidget(self.title);bar.addStretch()
+        self.width_choice=QComboBox()
+        for percent in (30,40,50,60,75):self.width_choice.addItem(str(percent)+"%",percent)
+        self.width_choice.setCurrentIndex(self.width_choice.findData(self.prefs["home_width"]))
+        self.width_choice.currentIndexChanged.connect(self.change_width);bar.addWidget(self.width_choice)
+        self.recall_button=QPushButton("Come home");self.recall_button.clicked.connect(self.recall);bar.addWidget(self.recall_button)
+        self.fold_button=QPushButton("Collapse");self.fold_button.clicked.connect(self.toggle);bar.addWidget(self.fold_button)
+        self.room=Room(MascotSelection(self.prefs["mascot_species"],self.prefs["mascot_form"]));layout.addWidget(self.room)
+        self.recall_button.setEnabled(mascot is not None)
+        self.place()
+    def place(self):
+        screen=self.screen() or QApplication.primaryScreen()
+        if screen is None:return
+        g=screen.availableGeometry()
+        x,y,w,h=home_rect(g.x(),g.y(),g.width(),g.height(),self.width_choice.currentData()/100,self.collapsed)
+        self.setFixedSize(w,h);self.move(x,y)
+    def change_width(self,*_):
+        prefs=load();prefs["home_width"]=self.width_choice.currentData();save(prefs);self.place()
+    def toggle(self):
+        self.collapsed=not self.collapsed;self.room.setVisible(not self.collapsed)
+        self.fold_button.setText("Expand" if self.collapsed else "Collapse");self.place()
+    def recall(self):
+        if self.mascot is None:return
+        if self.collapsed:self.toggle()
+        screen=self.screen() or QApplication.primaryScreen()
+        if screen is None:return
+        g=screen.availableGeometry()
+        x=self.x()+(self.width()-self.mascot.width())//2
+        y=self.y()+self.height()-self.mascot.height()
+        self.mascot.state.x=max(0,x-g.x());self.mascot.state.y=max(0,y-g.y())
+        self.mascot.state.paused=True;self.mascot.move(x,y);self.mascot.show();self.mascot.raise_()
+        self.title.setText("Abshdy Home — resting")
+    def closeEvent(self,event):
+        # Closing the home must not terminate or delete the companion.
+        if self.mascot is not None:self.mascot.home=None
+        super().closeEvent(event)
