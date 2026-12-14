@@ -3,7 +3,7 @@ Canonical repository: https://github.com/clawahmed-web/Abo-Rawya-OS
 Authoritative development branch: main. Always read its HEAD before changing files. A QA branch is a candidate, not an approved release.
 Read AGENTS.md (requirements), PROGRESS.md (patch history and blockers), docs/QA_POLICY.md (three review gates), and this handover.
 Owner wants 50 real, separately committed patches per batch. Current batch is 059–108; total plan is 800. Do not inflate counts.
-Last verified baseline: Patch 058, 5bf7113f4648ca1cf64f242decc2ad6855b9a7ca. Batch 009–058 approved, all three gates per patch. Patch 058 integrated ISO run 49388443499 pending. Begin 059–108.
+Last verified baseline: Patch 064, f9dbfa0a4cd1a0231a146c698417835b345aef37. Continue 059–108. ISO 058 built successfully; check downstream boot results.
 Full source link for any patch: https://github.com/clawahmed-web/Abo-Rawya-OS/tree/<verified SHA>
 Commit changes link: https://github.com/clawahmed-web/Abo-Rawya-OS/commit/<verified SHA>
 Always report exact immutable source link, CI evidence, and unresolved limitations. Never count a pending candidate.
@@ -18,4 +18,4 @@ Always report exact immutable source link, CI evidence, and unresolved limitatio
 ## Current gaps
 Checkpoint 045 ISO build, userspace, KDE and BIOS/UEFI tests passed; later patches and individual application compatibility still require validation. Earlier boot and Qt runner tests succeeded; no claim of verified current ISO, NVIDIA hardware compatibility, real KDE icon collisions, Abshdy AI backend, 100 complete templates or universal app compatibility. Do not install on the owner's disk without separate approval and backup.
 
-Batch candidate chain 059–064. Verify each exact SHA and three independent jobs, promote sequentially only after predecessor approval.
+Batch candidate chain 065–065. Verify each exact SHA and three independent jobs, promote sequentially only after predecessor approval.

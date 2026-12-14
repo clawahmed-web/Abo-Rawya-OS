@@ -357,4 +357,14 @@ class QtSmoke(unittest.TestCase):
             self.assertEqual(load()["favorites"],["Developer Studio","Files"])
             w.set_favorites([]);self.assertFalse(w.dock_buttons)
         finally:w.close();save(before)
+    def test_workspace_long_layout_can_scroll(self):
+        before=load();w=Hub()
+        try:
+            w.theme_choice.setCurrentIndex(w.theme_choice.findData("paper"))
+            w.resize(640,400);w.show();app.processEvents()
+            self.assertIs(w.scroll.widget(),w.app_surface)
+            self.assertGreater(w.scroll.verticalScrollBar().maximum(),0)
+            w.scroll.verticalScrollBar().setValue(w.scroll.verticalScrollBar().maximum())
+            self.assertGreater(w.scroll.verticalScrollBar().value(),0)
+        finally:w.close();save(before)
 if __name__=="__main__":unittest.main()

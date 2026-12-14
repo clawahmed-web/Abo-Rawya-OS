@@ -1,7 +1,7 @@
 """Native desktop hub; KDE remains the session compositor."""
 import sys
 from pathlib import Path
-from PyQt6.QtWidgets import QApplication, QWidget, QVBoxLayout, QHBoxLayout, QGridLayout, QLabel, QPushButton, QComboBox, QLineEdit, QDialog, QListWidget, QListWidgetItem, QDialogButtonBox, QFileDialog, QMessageBox
+from PyQt6.QtWidgets import QApplication, QWidget, QVBoxLayout, QHBoxLayout, QGridLayout, QLabel, QPushButton, QComboBox, QLineEdit, QScrollArea, QDialog, QListWidget, QListWidgetItem, QDialogButtonBox, QFileDialog, QMessageBox
 from PyQt6.QtCore import QProcess,Qt
 from PyQt6.QtGui import QIcon
 from themes import PRESETS,AURORA
@@ -56,7 +56,9 @@ class Hub(QWidget):
             button.clicked.connect(lambda _checked=False, name=label, exe=program, args=arguments: self.launch(name, exe, args))
             self.buttons[label] = button
             grid.addWidget(button, index // 3, index % 3)
-        self.dock_area=QHBoxLayout();layout.addLayout(self.dock_area)
+        self.scroll=QScrollArea();self.scroll.setWidgetResizable(True);layout.addWidget(self.scroll,1)
+        self.app_surface=QWidget();self.scroll.setWidget(self.app_surface)
+        self.dock_area=QHBoxLayout(self.app_surface)
         self.dock_left=QVBoxLayout();self.dock_right=QVBoxLayout()
         self.dock_area.addLayout(self.dock_left);self.dock_area.addLayout(grid,1);self.dock_area.addLayout(self.dock_right)
         self.dock_bottom=QHBoxLayout();layout.addLayout(self.dock_bottom)
@@ -138,7 +140,7 @@ class Hub(QWidget):
         for b in self.dock_buttons.values():
             for d in docks.values():d.removeWidget(b)
             docks[theme.dock].addWidget(b)
-        self.adjustSize()
+        self.app_surface.adjustSize()
 
     def launch(self, label, program, arguments=()):
         try:

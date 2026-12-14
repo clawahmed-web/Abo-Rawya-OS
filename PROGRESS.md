@@ -73,3 +73,7 @@
 - 063 candidate: configurable workspace favorites stored and validated. Independent QA pending.
 
 - 064 candidate: interactive dock favorites editor with apply and persistence. Independent QA pending.
+- 059–064: all three reviews passed per candidate; main promoted through f9dbfa0a4cd1a0231a146c698417835b345aef37.
+- 058 ISO build 49388443499 passed; downstream verification pending.
+
+- 065 candidate: scrollable workspace for long app layouts on smaller screens. Independent QA pending.
