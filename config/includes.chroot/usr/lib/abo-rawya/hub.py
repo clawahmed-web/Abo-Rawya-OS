@@ -1,10 +1,11 @@
 """Native desktop hub; KDE remains the session compositor."""
 import sys
 from pathlib import Path
-from PyQt6.QtWidgets import QApplication, QWidget, QVBoxLayout, QGridLayout, QLabel, QPushButton, QComboBox
+from PyQt6.QtWidgets import QApplication, QWidget, QVBoxLayout, QGridLayout, QLabel, QPushButton, QComboBox, QFileDialog, QMessageBox
 from PyQt6.QtCore import QProcess
 from PyQt6.QtGui import QIcon
 from themes import PRESETS,AURORA
+from theme_store import all_themes,read_theme,install_theme,write_theme
 from preferences import load,save
 
 ROOT = Path(__file__).resolve().parent
@@ -37,8 +38,11 @@ class Hub(QWidget):
         layout.addWidget(title)
         layout.addWidget(QLabel("Your personal workspace"))
         self.theme_choice=QComboBox()
-        for theme in PRESETS.values():self.theme_choice.addItem(theme.name,theme.id)
+        self.themes=all_themes()
+        for theme in self.themes.values():self.theme_choice.addItem(theme.name,theme.id)
         layout.addWidget(self.theme_choice)
+        import_button=QPushButton("Import theme JSON");import_button.clicked.connect(self.import_dialog);layout.addWidget(import_button)
+        export_button=QPushButton("Export current theme");export_button.clicked.connect(self.export_dialog);layout.addWidget(export_button)
         grid = self.grid = QGridLayout()
         self.buttons = {}
         for index, (label, (program, arguments)) in enumerate(APPS.items()):
@@ -53,12 +57,30 @@ class Hub(QWidget):
         layout.addWidget(self.status)
         layout.addStretch()
         self.theme_choice.setCurrentIndex(max(0,self.theme_choice.findData(load()["theme"])))
-        self.apply_theme(PRESETS[self.theme_choice.currentData()])
+        self.apply_theme(self.themes[self.theme_choice.currentData()])
         self.theme_choice.currentIndexChanged.connect(self.select_theme)
 
     def select_theme(self,*_):
-        theme=PRESETS[self.theme_choice.currentData()]
+        theme=self.themes[self.theme_choice.currentData()]
         self.apply_theme(theme);prefs=load();prefs["theme"]=theme.id;save(prefs)
+    def import_theme(self,path):
+        theme=read_theme(path);install_theme(theme)
+        self.themes[theme.id]=theme
+        i=self.theme_choice.findData(theme.id)
+        if i<0:self.theme_choice.addItem(theme.name,theme.id);i=self.theme_choice.findData(theme.id)
+        else:self.theme_choice.setItemText(i,theme.name)
+        self.theme_choice.setCurrentIndex(i);self.select_theme()
+        return theme
+    def import_dialog(self):
+        path,_=QFileDialog.getOpenFileName(self,"Import theme","","JSON (*.json)")
+        if path:
+            try:self.import_theme(path)
+            except (OSError,ValueError) as e:QMessageBox.warning(self,"Theme rejected",str(e))
+    def export_dialog(self):
+        path,_=QFileDialog.getSaveFileName(self,"Export theme",self.theme.id+".json","JSON (*.json)")
+        if path:
+            try:write_theme(path,self.theme)
+            except (OSError,ValueError) as e:QMessageBox.warning(self,"Export failed",str(e))
     def apply_theme(self,theme):
         self.theme=theme;self.setStyleSheet(theme.stylesheet())
         cols={"grid":3,"list":1,"compact":4}[theme.layout]

@@ -280,4 +280,21 @@ class QtSmoke(unittest.TestCase):
                     self.assertEqual(pos[:2],(i//cols,i%cols))
                 self.assertIn(w.theme.accent,w.styleSheet())
         finally:w.close();save(before)
+    def test_custom_theme_import_and_reload(self):
+        from dataclasses import replace
+        from themes import AURORA
+        from theme_store import write_theme
+        before=load();w=Hub()
+        try:
+            t=replace(AURORA,id="fixture-theme",name="Fixture",accent="#123456")
+            p=Path(scratch.name)/"fixture.json";write_theme(p,t)
+            self.assertEqual(w.import_theme(p),t)
+            self.assertIn("#123456",w.styleSheet())
+            other=Hub()
+            try:self.assertEqual(other.theme,t)
+            finally:other.close()
+            write_theme(p,AURORA)
+            with self.assertRaises(ValueError):w.import_theme(p)
+            self.assertEqual(w.theme,t)
+        finally:w.close();save(before)
 if __name__=="__main__":unittest.main()
