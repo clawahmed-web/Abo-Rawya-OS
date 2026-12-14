@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Rawya Mascot Playground
+Exec=/usr/bin/python3 /usr/lib/abo-rawya/playground.py
+Icon=abo-rawya
+Terminal=false
+Categories=Utility;

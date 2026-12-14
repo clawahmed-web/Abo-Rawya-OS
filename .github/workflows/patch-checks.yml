@@ -23,4 +23,5 @@ jobs:
       - run: python3 -m unittest discover -s tests -p test_bubble.py
       - run: python3 -m unittest discover -s tests -p test_mascot_state.py
       - run: python3 -m unittest discover -s tests -p test_mascot_overlay.py
+      - run: python3 -m unittest discover -s tests -p test_collision.py
       - run: bash scripts/check-build.sh
