@@ -100,3 +100,6 @@
 - 075 candidate: bounded live application output and error console. Independent QA pending.
 
 - 076 candidate: read-only Debian package metadata inspection without installation. Independent QA pending.
+- 073–076: all three gates passed, promoted through 076; final run 49404851383.
+
+- 077 candidate: read-only APK structure inspection with bounded archive metadata. Independent QA pending.
