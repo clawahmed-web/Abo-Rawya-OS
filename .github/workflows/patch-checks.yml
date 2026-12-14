@@ -31,4 +31,5 @@ jobs:
       - run: python3 -m unittest discover -s tests -p test_preferences.py
       - run: python3 -m unittest discover -s tests -p test_preference_integration.py
       - run: python3 -m unittest discover -s tests -p test_settings_ui.py
+      - run: python3 -m unittest discover -s tests -p test_runtime.py
       - run: bash scripts/check-build.sh
