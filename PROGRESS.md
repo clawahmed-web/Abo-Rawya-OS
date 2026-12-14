@@ -16,3 +16,4 @@
 - 018: mascot itself accepts local file drops and offers read/trash/cancel; each sensitive action still separately confirmed. Runtime pending.
 - 019: atomic user preference persistence, validated motion/size/theme options, corrupt-file fallback, behavioral tests. UI integration next.
 - 020: mascot size, speed, enabled flag, reduced-motion persistence and bubble enabled flag now used at startup; existing processes must be restarted to apply size/speed.
+- 021: native customization control panel with actual persisted controls, reset and explicit application behavior. This is not yet the full Design Studio.
