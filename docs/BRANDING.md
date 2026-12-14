@@ -1,0 +1,2 @@
+# Patch 007 identity
+Original provisional vector logo and Aurora wallpaper package, development OS identity and console greeting. The wallpaper is installed for selection; it is not yet forced as the default. The Debian upstream vendor metadata remains in /usr/lib/os-release; a custom /etc/os-release identifies the derivative. Package compatibility and actual KDE rendering must be validated in a rebuilt ISO. The visual direction is provisional, not the final mascot or 100 templates. Boot splash and login screen are later patches.

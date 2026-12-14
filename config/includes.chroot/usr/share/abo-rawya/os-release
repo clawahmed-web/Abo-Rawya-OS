@@ -1,0 +1,9 @@
+NAME="Abo Rawya OS"
+PRETTY_NAME="Abo Rawya OS (Development)"
+ID=abo-rawya
+ID_LIKE=debian
+VERSION_ID="0.1"
+VERSION="0.1 (Development)"
+VERSION_CODENAME=trixie
+HOME_URL="https://github.com/clawahmed-web/Abo-Rawya-OS"
+LOGO=abo-rawya
