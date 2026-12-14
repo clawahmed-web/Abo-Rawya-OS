@@ -32,6 +32,7 @@ class Hub(QWidget):
         self.setWindowTitle("Abo Rawya — Workspace")
         self.resize(760, 510)
         self.theme=AURORA
+        self.previous_theme=None
         layout = QVBoxLayout(self)
         title = QLabel("Abo Rawya OS")
         title.setStyleSheet("font-size:32px;font-weight:bold;")
@@ -41,6 +42,7 @@ class Hub(QWidget):
         self.themes=all_themes()
         for theme in self.themes.values():self.theme_choice.addItem(theme.name,theme.id)
         layout.addWidget(self.theme_choice)
+        self.undo_button=QPushButton("Undo theme change");self.undo_button.setEnabled(False);self.undo_button.clicked.connect(self.undo_theme);layout.addWidget(self.undo_button)
         import_button=QPushButton("Import theme JSON");import_button.clicked.connect(self.import_dialog);layout.addWidget(import_button)
         export_button=QPushButton("Export current theme");export_button.clicked.connect(self.export_dialog);layout.addWidget(export_button)
         grid = self.grid = QGridLayout()
@@ -62,7 +64,17 @@ class Hub(QWidget):
 
     def select_theme(self,*_):
         theme=self.themes[self.theme_choice.currentData()]
+        if theme.id!=self.theme.id:self.previous_theme=self.theme.id
         self.apply_theme(theme);prefs=load();prefs["theme"]=theme.id;save(prefs)
+        self.undo_button.setEnabled(self.previous_theme is not None)
+    def undo_theme(self):
+        if self.previous_theme is None:return False
+        target=self.previous_theme;self.previous_theme=None
+        self.theme_choice.blockSignals(True)
+        try:self.theme_choice.setCurrentIndex(self.theme_choice.findData(target))
+        finally:self.theme_choice.blockSignals(False)
+        self.apply_theme(self.themes[target]);p=load();p["theme"]=target;save(p)
+        self.undo_button.setEnabled(False);return True
     def import_theme(self,path):
         theme=read_theme(path);install_theme(theme)
         self.themes[theme.id]=theme

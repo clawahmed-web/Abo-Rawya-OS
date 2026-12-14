@@ -62,3 +62,5 @@
 - 056 candidate: strict local custom theme storage with bounded JSON import and export. Independent QA pending.
 
 - 057 candidate: workspace custom theme editor, JSON import/export, live application. Independent QA pending.
+
+- 058 candidate: reversible workspace theme switch and integrated ISO checkpoint. Independent QA pending.

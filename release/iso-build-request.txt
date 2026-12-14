@@ -1,1 +1,1 @@
-Patch 045 integrated checkpoint: rebuild approved source; run userspace, KDE and BIOS/UEFI evidence workflows.
+Patch 058 checkpoint: build exact approved batch tip and repeat integrated boot/desktop/firmware tests.

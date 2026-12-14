@@ -297,4 +297,15 @@ class QtSmoke(unittest.TestCase):
             with self.assertRaises(ValueError):w.import_theme(p)
             self.assertEqual(w.theme,t)
         finally:w.close();save(before)
+    def test_theme_undo_restores_layout_and_preferences(self):
+        before=load();save(dict(before,theme="aurora"));w=Hub()
+        try:
+            self.assertFalse(w.undo_theme())
+            w.theme_choice.setCurrentIndex(w.theme_choice.findData("paper"))
+            self.assertTrue(w.undo_button.isEnabled())
+            QTest.mouseClick(w.undo_button,Qt.MouseButton.LeftButton)
+            self.assertEqual(w.theme.id,"aurora");self.assertEqual(load()["theme"],"aurora")
+            self.assertFalse(w.undo_button.isEnabled())
+            self.assertEqual(w.grid.getItemPosition(w.grid.indexOf(list(w.buttons.values())[1]))[:2],(0,1))
+        finally:w.close();save(before)
 if __name__=="__main__":unittest.main()
