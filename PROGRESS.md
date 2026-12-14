@@ -1,2 +1,4 @@
 # Progress
-Patch 001: build scaffold drafted; shell syntax and static structure tested locally; ISO build and boot pending dedicated Linux runner. Next: configure CI build and verify boot in QEMU.
+- Patch 001: foundation, Debian live-build scaffold; local shell syntax check passed.
+- Patch 002: GitHub Actions ISO build, static gate, ISO content inspection and SHA256 artifact publication. Workflow configured; remote execution and boot verification pending.
+- Next: inspect workflow result, fix real build failures, and add automated QEMU boot test. Do not mark ISO usable before a successful boot.
