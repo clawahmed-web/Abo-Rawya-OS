@@ -125,3 +125,6 @@
 
 - 088 candidate: explicit Android session start and confirmed stop controls. Independent QA pending.
 - 085–088 original candidates superseded: installing real apksigner exposes unsigned mock APK in old confirmation fixture; isolate mocked confirmation test from real negative cryptographic test. Retry without increasing patch count. Add CI timeout for regression.
+- 087–088 retry candidates passed all three gates and promoted; runs 49412377458 and 49412482007.
+- 089 candidate: owner game-compatibility acceptance matrix, self-authored signed APK builder, real Android emulator installation and activity check. Waydroid and all named commercial game tests remain unverified. Separate Android evidence workflow and triple QA pending.
+- First Android evidence run 49417509419 failed before APK build: sdkmanager was absent. Hosted runner has KVM and 88 GB free. Retry provisions pinned official Android SDK tools with SHA256 validation. Fixture test now requires explicit ADB serial and does not clear device logs. No game test performed.

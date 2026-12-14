@@ -1,0 +1,65 @@
+name: Android installation evidence
+on:
+  push:
+    branches: ['qa/patch-089*']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  android-fixture:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check runner and Waydroid availability
+        run: |
+          mkdir -p android-evidence
+          { uname -m; uname -r; command -v waydroid || echo 'Waydroid not installed on runner'; ls -l /dev/kvm /dev/dri /dev/binder* || true; df -h .; } > android-evidence/preflight.txt 2>&1
+          cat android-evidence/preflight.txt
+      - name: Provision pinned official Android SDK command-line tools
+        run: |
+          set -euo pipefail
+          sdk="$RUNNER_TEMP/rawya-android-sdk"
+          mkdir -p "$sdk/cmdline-tools"
+          curl -fL --retry 3 https://dl.google.com/android/repository/commandlinetools-linux-15859902_latest.zip -o "$RUNNER_TEMP/android-tools.zip"
+          echo "4e4c464f145a7512b57d088ac6c278c03c9eea610886b35a5e0804e74eedf583  $RUNNER_TEMP/android-tools.zip" | sha256sum -c -
+          unzip -q "$RUNNER_TEMP/android-tools.zip" -d "$sdk/cmdline-tools"
+          mv "$sdk/cmdline-tools/cmdline-tools" "$sdk/cmdline-tools/latest"
+          echo "ANDROID_HOME=$sdk" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$sdk" >> "$GITHUB_ENV"
+          printf '%s\n' "$sdk/cmdline-tools/latest/bin" "$sdk/platform-tools" "$sdk/emulator" >> "$GITHUB_PATH"
+          # SDK license acceptance for this disposable CI build environment.
+          set +o pipefail
+          yes | "$sdk/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$sdk" --licenses >/dev/null
+          result=${PIPESTATUS[1]}
+          set -o pipefail
+          test "$result" = 0
+      - name: Build signed test APK
+        run: |
+          set -euo pipefail
+          sdkmanager --install 'platforms;android-35' 'build-tools;35.0.0'
+          bash tests/build-android-fixture.sh android-evidence/rawya-fixture.apk | tee android-evidence/build.log
+      - name: Install and run on Android emulator, not Waydroid
+        run: |
+          set -euo pipefail
+          if [[ ! -e /dev/kvm ]]; then echo 'BLOCKED: KVM missing' | tee android-evidence/result.txt; exit 1; fi
+          sudo chmod 666 /dev/kvm
+          sdkmanager --install 'system-images;android-35;google_apis;x86_64' 'emulator' 'platform-tools'
+          echo no | avdmanager create avd --force --name rawya-fixture --package 'system-images;android-35;google_apis;x86_64'
+          emulator -port 5554 -avd rawya-fixture -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -accel on > android-evidence/emulator.log 2>&1 &
+          trap 'adb emu kill || true' EXIT
+          timeout 300 adb wait-for-device
+          ready=0
+          for i in $(seq 1 150); do
+            if [[ "$(adb shell getprop sys.boot_completed | tr -d '\r')" == 1 ]]; then ready=1; break; fi
+            sleep 2
+          done
+          test "$ready" = 1
+          export ANDROID_SERIAL=emulator-5554
+          bash tests/qa-android-install.sh android-evidence/rawya-fixture.apk emulator | tee android-evidence/result.txt
+          adb logcat -d -s RawyaFixture:I '*:S' > android-evidence/activity.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: android-install-evidence
+          path: android-evidence/
