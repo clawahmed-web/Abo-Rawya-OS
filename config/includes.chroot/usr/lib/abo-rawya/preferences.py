@@ -1,13 +1,13 @@
 import json,os,tempfile
 from pathlib import Path
 from mascot_catalog import SPECIES, FORMS, DEFAULT_SPECIES, DEFAULT_FORM
-DEFAULTS={"mascot_enabled":True,"reduced_motion":False,"mascot_size":96,"mascot_speed":1.0,"bubble_enabled":True,"theme":"aurora","mascot_species":DEFAULT_SPECIES,"mascot_form":DEFAULT_FORM,"home_width":50,"cursor_reactions":True}
+DEFAULTS={"mascot_enabled":True,"reduced_motion":False,"mascot_size":96,"mascot_speed":1.0,"bubble_enabled":True,"theme":"aurora","mascot_species":DEFAULT_SPECIES,"mascot_form":DEFAULT_FORM,"home_width":50,"cursor_reactions":True,"auto_sleep":True}
 def config_path():
     return Path(os.environ.get("XDG_CONFIG_HOME",Path.home()/".config"))/"abo-rawya"/"preferences.json"
 def validate(raw):
     out=dict(DEFAULTS)
     if not isinstance(raw,dict):return out
-    for key in ("mascot_enabled","reduced_motion","bubble_enabled","cursor_reactions"):
+    for key in ("mascot_enabled","reduced_motion","bubble_enabled","cursor_reactions","auto_sleep"):
         if type(raw.get(key)) is bool:out[key]=raw[key]
     size=raw.get("mascot_size")
     if type(size) is int and 48<=size<=180:out["mascot_size"]=size

@@ -35,6 +35,7 @@ for cls,name in [(Hub,"workspace"),(Bubble,"top-bubble"),(Playground,"collision-
 m=Mascot();windows.append(m);m.timer.stop();m.state.paused=True
 m.setFixedSize(180,180)
 idle=capture(m,"mascot-idle")
+assert m.toggle_sleep();capture(m,"mascot-sleeping");assert m.toggle_sleep()
 m.cursor_reactions=True;m.state.reduced_motion=False
 assert m.observe_cursor(m.mapToGlobal(m.rect().center())+QPoint(20,0))
 capture(m,"mascot-cursor-reaction")

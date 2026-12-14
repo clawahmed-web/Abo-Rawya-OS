@@ -8,7 +8,7 @@ def ellipse(p,x,y,w,h,c):
 def shape(p,points,c):
     p.setPen(Qt.PenStyle.NoPen);p.setBrush(QColor(c));p.drawPolygon(QPolygonF([QPointF(x,y) for x,y in points]))
 
-def draw_body(p,selection,look=(0.0,0.0)):
+def draw_body(p,selection,look=(0.0,0.0),sleeping=False):
     species=selection.species;form=selection.form
     primary=QColor(selection.character.primary);accent=QColor(selection.character.accent)
     ellipse(p,17,79,63,9,"#440c1029")
@@ -49,8 +49,11 @@ def draw_body(p,selection,look=(0.0,0.0)):
         eyes="#24263c"
     for x in (34,54):
         dx=max(-1,min(1,look[0]))*2;dy=max(-1,min(1,look[1]))*2
-        ellipse(p,x,37,9,12,eyes)
-        ellipse(p,x+2+dx,40+dy,3,4,"#ffffff")
+        if sleeping:
+            p.setPen(QPen(QColor(eyes),2));p.drawLine(x,43,x+9,43)
+        else:
+            ellipse(p,x,37,9,12,eyes)
+            ellipse(p,x+2+dx,40+dy,3,4,"#ffffff")
     if form in ("hybrid","gaming","coding"):
         ellipse(p,13,36,12,17,"#30334f");ellipse(p,71,36,12,17,"#30334f")
         glow={"hybrid":"#80eddd","gaming":"#f675fc","coding":"#68b8ff"}[form]

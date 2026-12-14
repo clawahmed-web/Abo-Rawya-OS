@@ -16,6 +16,7 @@ from proximity import Proximity
 from cursor_play import CursorPlay
 from nutrition import Nutrition
 from feeding_animation import sample, DURATION
+from rest import Rest
 
 class Mascot(QWidget):
     def __init__(self):
@@ -33,6 +34,9 @@ class Mascot(QWidget):
         self.proximity=Proximity()
         self.play=CursorPlay()
         self.nutrition=Nutrition()
+        self.rest=Rest()
+        self.auto_sleep=self.prefs['auto_sleep']
+        self.manual_sleep=False
         self.cursor_reactions=self.prefs['cursor_reactions']
         self.feedback_start=0.0
         self.feedback_until=0.0
@@ -49,9 +53,31 @@ class Mascot(QWidget):
             self.setToolTip('Abshdy — right-click for controls')
         self.nutrition.advance(.05)
         if self.home is not None:self.home.refresh_food()
-        self.advance_play(g,QCursor.pos(),.05)
+        pos=QCursor.pos()
+        self.update_rest(pos,.05)
+        self.advance_play(g,pos,.05)
         self.update()
+    def update_rest(self,pos,dt):
+        was=self.rest.sleeping
+        asleep=self.rest.update(dt,(pos.x(),pos.y()),bool(self.feedback_until),
+                                self.auto_sleep or self.manual_sleep)
+        if asleep and not was:self.play.reset();self.proximity.reset()
+        if asleep:self.state.set_mood("sleeping")
+        elif was:
+            self.manual_sleep=False
+            if self.state.mood=="sleeping":self.state.set_mood("happy")
+        return asleep
+    def toggle_sleep(self):
+        if self.feedback_until:return False
+        if self.rest.sleeping:
+            self.rest.wake();self.manual_sleep=False;self.state.set_mood("happy")
+        else:
+            self.rest.sleep();self.manual_sleep=True;self.play.reset();self.proximity.reset();self.state.set_mood("sleeping")
+        self.update()
+        return True
     def advance_play(self,g,pos,dt):
+        if self.rest.sleeping:
+            self.play.reset();return self.play.mode
         near=self.observe_cursor(pos)
         enabled=(self.cursor_reactions and not self.state.paused and not self.state.reduced_motion
                  and not self.feedback_until and self.state.mood in ("happy","surprised"))
@@ -88,7 +114,7 @@ class Mascot(QWidget):
         if self.state.mood=="eating":
             pose=sample(time.monotonic()-self.feedback_start,self.state.reduced_motion)
             p.translate(48,48);p.scale(pose.sx,pose.sy);p.translate(-48,-48)
-        mouth=draw_body(p,self.selection,look=(self.proximity.dx,self.proximity.dy))
+        mouth=draw_body(p,self.selection,look=(self.proximity.dx,self.proximity.dy),sleeping=self.rest.sleeping)
         p.setPen(QPen(QColor(mouth),2))
         if pose is not None:
             p.setPen(Qt.PenStyle.NoPen)
@@ -109,6 +135,9 @@ class Mascot(QWidget):
                 if self.feedback_message.startswith("Moved to reversible trash"):
                     p.setPen(QPen(QColor("#805634"),1))
                     p.drawLine(int(pose.food_x-s/4),int(pose.food_y),int(pose.food_x+s/4),int(pose.food_y))
+        elif self.state.mood=="sleeping":
+            p.drawArc(QRectF(42,54,12,7),180*16,180*16)
+            p.setPen(QColor("#c9e8ff"));p.drawText(QRectF(73,5,22,26),Qt.AlignmentFlag.AlignCenter,"Zz")
         elif self.state.mood=="reading":
             p.drawArc(QRectF(39,47,18,12),180*16,180*16)
             p.setPen(QPen(QColor("#4c679c"),1));p.setBrush(QColor("#fff5d2"))
@@ -126,6 +155,7 @@ class Mascot(QWidget):
         p.end()
     def show_feedback(self,mood,message):
         self.play.reset()
+        self.rest.wake();self.manual_sleep=False
         self.state.set_mood(mood)
         self.feedback_start=time.monotonic()
         self.feedback_until=self.feedback_start+(DURATION if mood=="eating" else 1.8)
@@ -186,6 +216,8 @@ class Mascot(QWidget):
         pause=menu.addAction("Resume movement" if self.state.paused else "Pause movement")
         reduced=menu.addAction("Reduced motion"); reduced.setCheckable(True); reduced.setChecked(self.state.reduced_motion)
         react=menu.addAction("React to cursor");react.setCheckable(True);react.setChecked(self.cursor_reactions)
+        nap=menu.addAction("Wake up" if self.rest.sleeping else "Take a nap")
+        auto=menu.addAction("Sleep when cursor is idle");auto.setCheckable(True);auto.setChecked(self.auto_sleep)
         home=menu.addAction("Open mascot home")
         close=menu.addAction("Hide mascot")
         selected=menu.exec(event.globalPos())
@@ -197,6 +229,9 @@ class Mascot(QWidget):
             self.cursor_reactions=react.isChecked()
             prefs=load();prefs["cursor_reactions"]=self.cursor_reactions;save(prefs)
             if not self.cursor_reactions:self.proximity.reset()
+        elif selected==nap:self.toggle_sleep()
+        elif selected==auto:
+            self.auto_sleep=auto.isChecked();prefs=load();prefs["auto_sleep"]=self.auto_sleep;save(prefs)
         elif selected==home:self.open_home()
         elif selected==close: self.close()
 def main():

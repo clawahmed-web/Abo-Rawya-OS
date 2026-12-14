@@ -43,4 +43,6 @@
 - 044 candidate: virtual hunger, fullness, refillable food bowl and snack actions, busy guard, unit and Qt interaction tests. Session-only nutrition; no file deletion or purchase. QA pending. Integrated ISO timeout unresolved.
 - 044: feeding basket and hunger state; triple review passed (49363208560), promoted.
 - 045: repaired serial boot detection; all three gates passed (49363791604), promoted. Integrated checkpoint requested.
-- 046 candidate: time-based reach/open/swallow/chew/settle choreography for snack and successful trash actions, shared poses and reduced-motion guard; five distinct Qt frames and functional tests. QA pending.
+- 046: feeding choreography; all three gates passed (49367442876), promoted.
+- ISO checkpoint 045: build 49367193368, userspace 49370411142, KDE 49370411069 and BIOS/UEFI 49370411093 all passed using the same build artifact 16800105060. Does not certify later patches or physical hardware.
+- 047 candidate: cursor-idle sleep timer, manual nap/wake, closed-eye render, movement suspension preserving user pause, file/snack wake, opt-out, tests. No keyboard monitoring; QA pending.

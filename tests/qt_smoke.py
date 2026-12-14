@@ -212,4 +212,21 @@ class QtSmoke(unittest.TestCase):
             self.assertEqual(len(frames),5)
             self.assertEqual(m.nutrition.basket,3)
         finally:m.close()
+    def test_rest_sleep_wake_preserves_user_pause(self):
+        m=Mascot();m.timer.stop();m.show();app.processEvents()
+        try:
+            m.state.paused=True;m.rest.threshold=.1
+            self.assertTrue(m.update_rest(QPoint(0,0),.1))
+            self.assertEqual(m.state.mood,"sleeping")
+            before=m.grab().toImage()
+            self.assertFalse(m.update_rest(QPoint(10,10),.05))
+            self.assertEqual(m.state.mood,"happy")
+            self.assertTrue(m.state.paused)
+            self.assertNotEqual(before,m.grab().toImage())
+            self.assertTrue(m.toggle_sleep())
+            self.assertTrue(m.rest.sleeping)
+            self.assertTrue(m.feed_virtual())
+            self.assertFalse(m.rest.sleeping)
+            self.assertEqual(m.state.mood,"eating")
+        finally:m.close()
 if __name__=="__main__":unittest.main()
