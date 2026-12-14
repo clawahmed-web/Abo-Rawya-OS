@@ -130,3 +130,5 @@
 - First Android evidence run 49417509419 failed before APK build: sdkmanager was absent. Hosted runner has KVM and 88 GB free. Retry provisions pinned official Android SDK tools with SHA256 validation. Fixture test now requires explicit ADB serial and does not clear device logs. No game test performed.
 - 089 retry passed all three reviews (49417747578) and Android emulator actual signed APK install/activity execution (49417747556; artifact 16820078551), promoted. No Waydroid or commercial title tested.
 - 090 candidate: real compiled Win64 PE execution via Rawya launch plan and Wine in hosted CI; separate mobile and PC game acceptance matrix updated. Triple and dedicated Windows evidence pending.
+- 090 all three gates passed (49419893788), real Win64 Wine fixture passed (49419893951), promoted. No Windows guest or game test.
+- 091 candidate: Windows Bridge lists existing local libvirt guests, explicitly starts or requests graceful shutdown after consent; native workspace launcher and screenshots. Owner requested optional background Windows; no guest installation or GPU assignment yet. QA pending.

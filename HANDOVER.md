@@ -3,7 +3,7 @@ Canonical repository: https://github.com/clawahmed-web/Abo-Rawya-OS
 Authoritative development branch: main. Always read its HEAD before changing files. A QA branch is a candidate, not an approved release.
 Read AGENTS.md (requirements), PROGRESS.md (patch history and blockers), docs/QA_POLICY.md (three review gates), and this handover.
 Owner wants 50 real, separately committed patches per batch. Current batch is 059–108; total plan is 800. Do not inflate counts.
-Last verified baseline: Patch 089, e23cada3dcf1a2a0fdd3c5a95517f3285cf53686. ISO 058 verified; signed APK fixture executed on Android emulator, not Waydroid. Continue batch 059–108.
+Last verified baseline: Patch 090, 639d3a1474118985b7a6de1f8724d473a11a502a. Actual Win64 Wine and signed Android emulator fixture passed; ISO 058 still latest integrated checkpoint. Continue batch 059–108.
 Full source link for any patch: https://github.com/clawahmed-web/Abo-Rawya-OS/tree/<verified SHA>
 Commit changes link: https://github.com/clawahmed-web/Abo-Rawya-OS/commit/<verified SHA>
 Always report exact immutable source link, CI evidence, and unresolved limitations. Never count a pending candidate.
@@ -21,3 +21,5 @@ Checkpoint 045 ISO build, userspace, KDE and BIOS/UEFI tests passed; later patch
 Patch 089 candidate: read docs/GAME_COMPATIBILITY.md and inspect exact SHA triple review plus separate Android installation evidence run. Do not promote before all applicable evidence passes. Owner's seven titles are priority acceptance targets; PUBG Mobile and PC should be tested separately. No claim of game playability.
 
 090 candidate: verify triple QA and dedicated Windows executable evidence; test mobile and PC editions separately. Do not count untested game compatibility.
+
+091 candidate: Windows Bridge local VM controls; check exact SHA triple QA before promotion. See docs/WINDOWS_BRIDGE.md. No actual licensed Windows guest yet.

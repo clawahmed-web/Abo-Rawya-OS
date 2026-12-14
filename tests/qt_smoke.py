@@ -538,4 +538,18 @@ class QtSmoke(unittest.TestCase):
                 self.assertTrue(w.session_action("stop"))
             self.assertEqual(calls,[("waydroid",["session","start"]),("waydroid",["session","stop"])])
         finally:w.close()
+    def test_windows_bridge_explicit_selection_and_consent(self):
+        from windows_bridge import WindowsBridge
+        from windows_vm import Guest
+        key="12345678-1234-1234-1234-123456789abc";calls=[]
+        w=WindowsBridge(provider=lambda uri:[Guest(key,"Test VM","shut off")],starter=lambda uri,k:calls.append((uri,k)))
+        try:
+            self.assertFalse(w.action("start"));self.assertTrue(w.refresh())
+            w.items.setCurrentRow(0)
+            with patch.object(QMessageBox,"question",return_value=QMessageBox.StandardButton.No):self.assertFalse(w.action("start"))
+            self.assertFalse(calls)
+            with patch.object(QMessageBox,"question",return_value=QMessageBox.StandardButton.Yes):self.assertTrue(w.action("start"))
+            self.assertEqual(calls,[("qemu:///session",key)])
+            w.connection.setCurrentIndex(1);self.assertEqual(w.items.count(),0)
+        finally:w.close()
 if __name__=="__main__":unittest.main()
