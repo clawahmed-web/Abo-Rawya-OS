@@ -479,4 +479,19 @@ class QtSmoke(unittest.TestCase):
             self.assertIn("stderr: FIXTURE_ERR",content)
             self.assertIn("Process exited: 0",content)
         finally:w.close()
+    def test_apk_install_requires_explicit_confirmation(self):
+        import zipfile
+        from android_session import AndroidSession
+        w=RuntimeWindow()
+        try:
+            with tempfile.TemporaryDirectory() as d:
+                p=Path(d)/"fixture.apk"
+                with zipfile.ZipFile(p,"w") as z:z.writestr("AndroidManifest.xml",b"fixture")
+                with patch("runtime_window.android_status",return_value=AndroidSession(True,True,"running")):
+                    w.show_report(str(p));self.assertTrue(w.apk_button.isEnabled())
+                with patch("runtime_window.install_plan",return_value=("/usr/bin/waydroid",("app","install",str(p)))),patch.object(QMessageBox,"question",return_value=QMessageBox.StandardButton.No):
+                    self.assertFalse(w.install_apk());self.assertIsNone(w.process)
+                with patch("runtime_window.android_status",return_value=AndroidSession(False,False,"missing")):
+                    w.show_report(str(p));self.assertFalse(w.apk_button.isEnabled())
+        finally:w.close()
 if __name__=="__main__":unittest.main()

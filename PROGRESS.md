@@ -106,3 +106,5 @@
 
 - 078 candidate: XAPK content review without extraction or automatic installation. Independent QA pending.
 - 079 candidate: Waydroid readiness probe distinguishes installed tool from running session. Independent QA pending.
+
+- 080 candidate: explicit APK installation action for configured Waydroid only. Independent QA pending.

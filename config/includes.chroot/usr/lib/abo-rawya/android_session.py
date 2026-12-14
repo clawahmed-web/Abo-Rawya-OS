@@ -20,3 +20,12 @@ def probe(finder=shutil.which,runner=subprocess.run):
         if sep:fields[key.strip().lower()]=value.strip().upper()
     running=result.returncode==0 and fields.get("session")=="RUNNING" and fields.get("container")=="RUNNING"
     return AndroidSession(True,running,"Waydroid session and container running" if running else "Waydroid detected; running session not confirmed")
+
+def install_plan(path,finder=shutil.which,runner=subprocess.run):
+    from pathlib import Path
+    from android_review import review_apk
+    review_apk(path)
+    if not probe(finder,runner).running:raise ValueError("Start a configured Waydroid session before installation")
+    tool=finder("waydroid")
+    if not tool:raise FileNotFoundError("Waydroid unavailable")
+    return tool,("app","install",str(Path(path).absolute()))

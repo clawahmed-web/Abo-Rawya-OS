@@ -5,7 +5,7 @@ from wine_prefix import prefix_for
 from PyQt6.QtWidgets import QApplication,QWidget,QVBoxLayout,QLabel,QPushButton,QFileDialog,QPlainTextEdit,QMessageBox
 from runtime_probe import inspect
 from deb_inspect import inspect_deb
-from android_session import probe as android_status
+from android_session import probe as android_status,install_plan
 from android_review import review_apk,describe_apk,review_xapk,describe_xapk
 from pathlib import Path
 from subprocess import TimeoutExpired
@@ -17,12 +17,14 @@ class RuntimeWindow(QWidget):
         self.details=QPlainTextEdit();self.details.setReadOnly(True);self.details.document().setMaximumBlockCount(300);layout.addWidget(self.details)
         self.selected=None;self.process=None
         self.stop_button=QPushButton('Stop running application');self.stop_button.setEnabled(False);self.stop_button.clicked.connect(self.stop);layout.addWidget(self.stop_button)
+        self.apk_button=QPushButton("Install APK in Waydroid");self.apk_button.setEnabled(False);self.apk_button.clicked.connect(self.install_apk);layout.addWidget(self.apk_button)
         self.run_button=QPushButton('Run selected file');self.run_button.setEnabled(False);self.run_button.clicked.connect(self.launch);layout.addWidget(self.run_button)
     def choose(self):
         path,_=QFileDialog.getOpenFileName(self,"Choose application")
         if path:self.show_report(path)
     def show_report(self,path):
         self.selected=path
+        self.apk_button.setEnabled(False)
         report=inspect(path); lines=[report["kind"],report["note"],""]
         lines.extend(item["id"]+": "+("tool detected" if item["available"] else "not available") for item in report["candidates"])
         try:
@@ -42,8 +44,27 @@ class RuntimeWindow(QWidget):
             try:lines.append(describe_xapk(review_xapk(path)))
             except (OSError,ValueError) as exc:lines.append("XAPK review failed: "+str(exc))
         if Path(path).suffix.lower() in (".apk",".xapk"):
-            lines.append(android_status().detail)
+            session=android_status();lines.append(session.detail)
+            if Path(path).suffix.lower()==".apk" and session.running:
+                try:review_apk(path);self.apk_button.setEnabled(self.process is None or self.process.state()==QProcess.ProcessState.NotRunning)
+                except (OSError,ValueError):pass
         self.details.setPlainText("\n".join(lines))
+    def install_apk(self):
+        if not self.selected or (self.process is not None and self.process.state()!=QProcess.ProcessState.NotRunning):return False
+        try:
+            executable,args=install_plan(self.selected)
+            if QMessageBox.question(self,"Confirm APK installation","Install this trusted APK into the configured Android session? Its signature has not been verified by Rawya.")!=QMessageBox.StandardButton.Yes:return False
+            if self.process is not None:self.process.deleteLater()
+            self.process=QProcess(self)
+            self.process.setProgram(executable);self.process.setArguments(list(args))
+            self.process.errorOccurred.connect(self.process_error)
+            self.process.finished.connect(self.process_finished)
+            self.process.stateChanged.connect(self.process_state_changed)
+            self.process.readyReadStandardOutput.connect(self.read_output)
+            self.process.readyReadStandardError.connect(self.read_output)
+            self.process.start()
+            return True
+        except (ValueError,OSError) as exc:QMessageBox.warning(self,"Not installed",str(exc));return False
     def launch(self):
         if not self.selected or (self.process is not None and self.process.state()!=QProcess.ProcessState.NotRunning):return
         try:
@@ -66,6 +87,10 @@ class RuntimeWindow(QWidget):
     def process_state_changed(self,state):
         active=state!=QProcess.ProcessState.NotRunning
         self.stop_button.setEnabled(active)
+        self.apk_button.setEnabled(False)
+        if not active and self.selected and Path(self.selected).suffix.lower()=='.apk':
+            try:review_apk(self.selected);self.apk_button.setEnabled(android_status().running)
+            except (OSError,ValueError):pass
         self.run_button.setEnabled(False)
         if not active and self.selected:
             try:self.run_button.setEnabled(bool(shutil.which(plan(self.selected).executable)))
