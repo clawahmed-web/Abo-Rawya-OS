@@ -464,4 +464,19 @@ class QtSmoke(unittest.TestCase):
         finally:
             if w.process and w.process.state()!=QProcess.ProcessState.NotRunning:w.process.kill();w.process.waitForFinished(5000)
             w.close()
+    def test_runtime_console_captures_real_stdout_and_stderr(self):
+        from PyQt6.QtCore import QProcess
+        w=RuntimeWindow()
+        try:
+            p=QProcess(w);w.process=p
+            p.readyReadStandardOutput.connect(w.read_output)
+            p.readyReadStandardError.connect(w.read_output)
+            p.finished.connect(w.process_finished)
+            p.start(sys.executable,["-c","import sys;print('FIXTURE_OUT');print('FIXTURE_ERR',file=sys.stderr)"])
+            self.assertTrue(p.waitForFinished(5000))
+            content=w.details.toPlainText()
+            self.assertIn("stdout: FIXTURE_OUT",content)
+            self.assertIn("stderr: FIXTURE_ERR",content)
+            self.assertIn("Process exited: 0",content)
+        finally:w.close()
 if __name__=="__main__":unittest.main()

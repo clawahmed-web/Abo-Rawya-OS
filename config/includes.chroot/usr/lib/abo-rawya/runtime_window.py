@@ -9,7 +9,7 @@ class RuntimeWindow(QWidget):
         super().__init__();self.setWindowTitle("Rawya Universal Runtime");self.resize(550,350);self.setAcceptDrops(True)
         layout=QVBoxLayout(self);layout.addWidget(QLabel("Inspect a package before running it. No file is executed automatically."))
         choose=QPushButton("Choose application");choose.clicked.connect(self.choose);layout.addWidget(choose)
-        self.details=QPlainTextEdit();self.details.setReadOnly(True);layout.addWidget(self.details)
+        self.details=QPlainTextEdit();self.details.setReadOnly(True);self.details.document().setMaximumBlockCount(300);layout.addWidget(self.details)
         self.selected=None;self.process=None
         self.stop_button=QPushButton('Stop running application');self.stop_button.setEnabled(False);self.stop_button.clicked.connect(self.stop);layout.addWidget(self.stop_button)
         self.run_button=QPushButton('Run selected file');self.run_button.setEnabled(False);self.run_button.clicked.connect(self.launch);layout.addWidget(self.run_button)
@@ -34,6 +34,7 @@ class RuntimeWindow(QWidget):
             p=plan(self.selected)
             if not shutil.which(p.executable):raise ValueError("Runtime is not installed: "+p.executable)
             if QMessageBox.question(self,"Confirm application execution","Run this trusted file with "+p.executable+"? Programs can access your user files. This is not a security sandbox.")!=QMessageBox.StandardButton.Yes:return
+            if self.process is not None:self.process.deleteLater()
             self.process=QProcess(self)
             env=QProcessEnvironment.systemEnvironment()
             if p.executable=="wine":env.insert("WINEPREFIX",str(prefix_for(self.selected)))
@@ -42,6 +43,8 @@ class RuntimeWindow(QWidget):
             self.process.errorOccurred.connect(self.process_error)
             self.process.finished.connect(self.process_finished)
             self.process.stateChanged.connect(self.process_state_changed)
+            self.process.readyReadStandardOutput.connect(self.read_output)
+            self.process.readyReadStandardError.connect(self.read_output)
             self.process.start()
         except (ValueError,OSError) as exc:QMessageBox.warning(self,"Not launched",str(exc))
     def process_state_changed(self,state):
@@ -51,9 +54,18 @@ class RuntimeWindow(QWidget):
         if not active and self.selected:
             try:self.run_button.setEnabled(bool(shutil.which(plan(self.selected).executable)))
             except (OSError,ValueError):pass
+    def read_output(self):
+        if self.process is None:return
+        for prefix,data in (("stdout",self.process.readAllStandardOutput()),("stderr",self.process.readAllStandardError())):
+            if data:
+                text=bytes(data).decode("utf-8",errors="replace")
+                self.details.appendPlainText(prefix+": "+text[-16384:])
+        if len(self.details.toPlainText())>131072:
+            self.details.setPlainText(self.details.toPlainText()[-131072:])
     def process_error(self,_):
         self.details.appendPlainText("Launch error: "+self.process.errorString())
     def process_finished(self,code,_):
+        self.read_output()
         self.details.appendPlainText("Process exited: "+str(code))
     def stop(self):
         if self.process is None or self.process.state()==QProcess.ProcessState.NotRunning:return False
