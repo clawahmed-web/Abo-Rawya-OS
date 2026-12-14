@@ -1,6 +1,7 @@
 import json,os,tempfile
 from pathlib import Path
-DEFAULTS={"mascot_enabled":True,"reduced_motion":False,"mascot_size":96,"mascot_speed":1.0,"bubble_enabled":True,"theme":"aurora"}
+from mascot_catalog import SPECIES, FORMS, DEFAULT_SPECIES, DEFAULT_FORM
+DEFAULTS={"mascot_enabled":True,"reduced_motion":False,"mascot_size":96,"mascot_speed":1.0,"bubble_enabled":True,"theme":"aurora","mascot_species":DEFAULT_SPECIES,"mascot_form":DEFAULT_FORM}
 def config_path():
     return Path(os.environ.get("XDG_CONFIG_HOME",Path.home()/".config"))/"abo-rawya"/"preferences.json"
 def validate(raw):
@@ -14,6 +15,10 @@ def validate(raw):
     if type(speed) in (float,int) and .2<=speed<=2.0:out["mascot_speed"]=float(speed)
     theme=raw.get("theme")
     if isinstance(theme,str) and 1<=len(theme)<=64 and all(c.isalnum() or c in "-_" for c in theme):out["theme"]=theme
+    species=raw.get("mascot_species")
+    form=raw.get("mascot_form")
+    if isinstance(species,str) and species in SPECIES:out["mascot_species"]=species
+    if isinstance(form,str) and form in FORMS:out["mascot_form"]=form
     return out
 def load(path=None):
     path=Path(path or config_path())

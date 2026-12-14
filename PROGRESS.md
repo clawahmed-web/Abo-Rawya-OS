@@ -33,4 +33,5 @@
 - 034: native hub and handover; all three reviews passed at 408cab26aa05946f6595dccb76619f7670c0b41e (49342156007), promoted to main.
 - 035: mascot reading/eating feedback; all three reviews passed at f939c12d7e1081a7f5d413b09ebdfacbc335856e (49342710946), promoted.
 - 036: real UI captures and distinct mascot state evidence; three reviews passed at a64c2e0a9bcbfcc40980b1268ec388802aa4f285 (49346782537); artifact 16789087612 reviewed and promoted.
-- 037 candidate: strict serializable theme schema, stylesheet generation, three seed presets and validation/round-trip tests. No complete desktop templates claimed. Exact candidate QA pending.
+- 037: theme schema and three seed presets; triple review passed at 7524c9bd94ba88e25448ed9a0b5a1cb767487a5b (49347319882), promoted.
+- 038 candidate: 5 species × 5 forms, shared planned behavior contract and persistent validated selection, with 25-choice round-trip/negative tests. No claim of 25 rendered characters yet. Updated owner requirements and handover. QA pending; prior ISO direct-kernel readiness timeout remains unresolved.
