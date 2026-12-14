@@ -68,3 +68,5 @@
 
 - 060 candidate: native live theme editor with validated color, layout and corner controls. Three gates pending.
 - 061 candidate: workspace dock positions reflected in real launcher layout. Independent QA pending.
+
+- 062 candidate: instant workspace app filtering without changing stored layout. Independent QA pending.

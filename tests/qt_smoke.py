@@ -332,4 +332,16 @@ class QtSmoke(unittest.TestCase):
                 QTest.mouseClick(w.dock_buttons["Files"],Qt.MouseButton.LeftButton)
             self.assertEqual(calls,[("dolphin",[])]*3)
         finally:w.close();save(before)
+    def test_workspace_filter(self):
+        w=Hub();w.show();app.processEvents()
+        try:
+            w.search.setText("  developer ")
+            self.assertFalse(w.buttons["Developer Studio"].isHidden())
+            self.assertTrue(w.buttons["Files"].isHidden())
+            self.assertEqual(w.status.text(),"1 matching apps")
+            w.search.setText("not an application")
+            self.assertTrue(all(b.isHidden() for b in w.buttons.values()))
+            w.search.clear()
+            self.assertTrue(all(not b.isHidden() for b in w.buttons.values()))
+        finally:w.close()
 if __name__=="__main__":unittest.main()

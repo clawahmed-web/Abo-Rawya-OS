@@ -1,7 +1,7 @@
 """Native desktop hub; KDE remains the session compositor."""
 import sys
 from pathlib import Path
-from PyQt6.QtWidgets import QApplication, QWidget, QVBoxLayout, QHBoxLayout, QGridLayout, QLabel, QPushButton, QComboBox, QFileDialog, QMessageBox
+from PyQt6.QtWidgets import QApplication, QWidget, QVBoxLayout, QHBoxLayout, QGridLayout, QLabel, QPushButton, QComboBox, QLineEdit, QFileDialog, QMessageBox
 from PyQt6.QtCore import QProcess
 from PyQt6.QtGui import QIcon
 from themes import PRESETS,AURORA
@@ -39,6 +39,7 @@ class Hub(QWidget):
         title.setStyleSheet("font-size:32px;font-weight:bold;")
         layout.addWidget(title)
         layout.addWidget(QLabel("Your personal workspace"))
+        self.search=QLineEdit();self.search.setPlaceholderText("Find an app…");layout.addWidget(self.search)
         self.theme_choice=QComboBox()
         self.themes=all_themes()
         for theme in self.themes.values():self.theme_choice.addItem(theme.name,theme.id)
@@ -68,7 +69,12 @@ class Hub(QWidget):
         self.theme_choice.setCurrentIndex(max(0,self.theme_choice.findData(load()["theme"])))
         self.apply_theme(self.themes[self.theme_choice.currentData()])
         self.theme_choice.currentIndexChanged.connect(self.select_theme)
+        self.search.textChanged.connect(self.filter_apps)
 
+    def filter_apps(self,text):
+        query=text.strip().casefold()
+        for name,button in self.buttons.items():button.setVisible(query in name.casefold())
+        self.status.setText(str(sum(query in n.casefold() for n in self.buttons))+" matching apps")
     def select_theme(self,*_):
         theme=self.themes[self.theme_choice.currentData()]
         if theme.id!=self.theme.id:self.previous_theme=self.theme
