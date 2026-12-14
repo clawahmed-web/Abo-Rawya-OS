@@ -198,4 +198,18 @@ class QtSmoke(unittest.TestCase):
             self.assertTrue(h.feed_button.isEnabled())
             self.assertFalse(h.grab().isNull())
         finally:m.close()
+    def test_feeding_choreography_render(self):
+        import time
+        from PyQt6.QtGui import QImage
+        m=Mascot();m.timer.stop();m.show();m.state.reduced_motion=False
+        try:
+            self.assertTrue(m.feed_virtual())
+            frames=set()
+            for t in (.1,.9,1.6,2.3,3.4):
+                m.feedback_start=time.monotonic()-t;m.update();app.processEvents()
+                img=m.grab().toImage().convertToFormat(QImage.Format.Format_ARGB32)
+                bits=img.bits();bits.setsize(img.sizeInBytes());frames.add(bytes(bits))
+            self.assertEqual(len(frames),5)
+            self.assertEqual(m.nutrition.basket,3)
+        finally:m.close()
 if __name__=="__main__":unittest.main()

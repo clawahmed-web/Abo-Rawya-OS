@@ -15,6 +15,7 @@ from mascot_home import MascotHome
 from proximity import Proximity
 from cursor_play import CursorPlay
 from nutrition import Nutrition
+from feeding_animation import sample, DURATION
 
 class Mascot(QWidget):
     def __init__(self):
@@ -83,16 +84,31 @@ class Mascot(QWidget):
             p.translate(48,48);p.scale(.88,1.10);p.translate(-48,-48)
         elif mode=="grab":
             p.translate(48,48);p.scale(1.10,.90);p.translate(-48,-48)
+        pose=None
+        if self.state.mood=="eating":
+            pose=sample(time.monotonic()-self.feedback_start,self.state.reduced_motion)
+            p.translate(48,48);p.scale(pose.sx,pose.sy);p.translate(-48,-48)
         mouth=draw_body(p,self.selection,look=(self.proximity.dx,self.proximity.dy))
         p.setPen(QPen(QColor(mouth),2))
-        if self.state.mood=="eating":
-            phase=0 if self.state.reduced_motion else (math.sin((time.monotonic()-self.feedback_start)*14)+1)/2
-            p.setBrush(QColor(mouth));p.drawEllipse(QRectF(40,49,16,5+8*phase))
-            if self.feedback_until:
-                remaining=max(0,min(1,(self.feedback_until-time.monotonic())/1.8))
-                size=12 if self.state.reduced_motion else 22*remaining
-                p.setPen(Qt.PenStyle.NoPen);p.setBrush(QColor("#ffcf76"))
-                p.drawRoundedRect(QRectF(48-size/2,57,size,size),2,2)
+        if pose is not None:
+            p.setPen(Qt.PenStyle.NoPen)
+            p.setBrush(QColor(mouth))
+            height=3+17*pose.mouth
+            p.drawEllipse(QRectF(37,56-height/2,22,height))
+            p.setBrush(QColor("#ff9eab"))
+            for x in (28,60):
+                p.drawEllipse(QRectF(x,53,7+5*pose.cheeks,5+4*pose.cheeks))
+            if pose.paws:
+                p.setBrush(QColor(self.selection.character.accent))
+                for x in (pose.food_x-12,pose.food_x+4):
+                    p.drawEllipse(QRectF(x,pose.food_y-2,9,12))
+            if pose.food_size>0:
+                s=pose.food_size
+                p.setBrush(QColor("#ffcf76"))
+                p.drawRoundedRect(QRectF(pose.food_x-s/2,pose.food_y-s/2,s,s),3,3)
+                if self.feedback_message.startswith("Moved to reversible trash"):
+                    p.setPen(QPen(QColor("#805634"),1))
+                    p.drawLine(int(pose.food_x-s/4),int(pose.food_y),int(pose.food_x+s/4),int(pose.food_y))
         elif self.state.mood=="reading":
             p.drawArc(QRectF(39,47,18,12),180*16,180*16)
             p.setPen(QPen(QColor("#4c679c"),1));p.setBrush(QColor("#fff5d2"))
@@ -112,7 +128,7 @@ class Mascot(QWidget):
         self.play.reset()
         self.state.set_mood(mood)
         self.feedback_start=time.monotonic()
-        self.feedback_until=self.feedback_start+1.8
+        self.feedback_until=self.feedback_start+(DURATION if mood=="eating" else 1.8)
         self.feedback_message=message
         self.setToolTip(message)
         self.update()

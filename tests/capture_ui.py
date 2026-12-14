@@ -1,5 +1,5 @@
 """Capture real Qt widget renders using the current application code."""
-import os,sys,tempfile
+import os,sys,tempfile,time
 from pathlib import Path
 from unittest.mock import patch
 os.environ["QT_QPA_PLATFORM"]="offscreen"
@@ -44,6 +44,8 @@ for mode in ("flee","hidden","grab"):
 m.play.reset()
 m.open_home();capture(m.home,"mascot-home")
 assert m.feed_virtual();m.home.refresh_food();capture(m.home,"mascot-food-basket")
+for phase,t in (("reach",.1),("open",.9),("swallow",1.6),("chew",2.3),("settle",3.4)):
+    m.feedback_start=time.monotonic()-t;capture(m,"feeding-"+phase)
 m.feedback_until=0;m.state.set_mood("happy");m.home.close()
 fixture=Path(scratch.name)/"sample.txt"
 fixture.write_text("Abo Rawya OS\nLocal document fixture\nAbshdy reads this only with permission.",encoding="utf-8")
