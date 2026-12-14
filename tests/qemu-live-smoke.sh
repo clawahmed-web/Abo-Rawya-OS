@@ -10,11 +10,12 @@ shopt -s nullglob
 isos=("$artifact_dir"/*.iso)
 [[ ${#isos[@]} -eq 1 ]] || { echo "Expected one ISO" >&2; exit 1; }
 iso="${isos[0]}"
+source "$(dirname "${BASH_SOURCE[0]}")/lib/cleanup.sh"
 tmp="$(mktemp -d)"
 pid=""
 cleanup() {
   if [[ -n "$pid" ]]; then kill "$pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true; fi
-  rm -rf "$tmp"
+  rawya_remove_temp "$tmp"
 }
 trap cleanup EXIT
 xorriso -osirrox on -indev "$iso" -extract /live "$tmp/live" >"$evidence/extract.log" 2>&1

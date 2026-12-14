@@ -1,0 +1,17 @@
+name: Patch static and unit checks
+on:
+  push:
+    branches: [main]
+    paths: ['tests/**', 'config/**', '.github/workflows/patch-checks.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash tests/test_cleanup.sh
+      - run: bash tests/test_gui_probe.sh
+      - run: python3 -m unittest discover -s tests -p test_firmware.py
+      - run: bash scripts/check-build.sh
