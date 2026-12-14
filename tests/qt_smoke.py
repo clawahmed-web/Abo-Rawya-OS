@@ -504,4 +504,26 @@ class QtSmoke(unittest.TestCase):
             w.apps.setCurrentRow(0);self.assertTrue(w.launch())
             self.assertEqual(calls,[("waydroid",["app","launch","org.example.calendar"])])
         finally:w.close()
+    def test_xapk_export_ui(self):
+        from io import BytesIO
+        import zipfile
+        from PyQt6.QtWidgets import QFileDialog
+        from android_session import AndroidSession
+        w=RuntimeWindow()
+        try:
+            with tempfile.TemporaryDirectory() as d:
+                p=Path(d)/"test.xapk";out=Path(d)/"export.apk"
+                payload=BytesIO()
+                with zipfile.ZipFile(payload,"w") as z:z.writestr("AndroidManifest.xml",b"fixture")
+                with zipfile.ZipFile(p,"w") as z:z.writestr("base.apk",payload.getvalue())
+                with patch("runtime_window.android_status",return_value=AndroidSession(False,False,"missing")):
+                    w.show_report(str(p));self.assertTrue(w.export_apk_button.isEnabled())
+                    with patch.object(QFileDialog,"getSaveFileName",return_value=("", "")):
+                        self.assertFalse(w.export_apk());self.assertFalse(out.exists())
+                    with patch.object(QFileDialog,"getSaveFileName",return_value=(str(out),"")):
+                        self.assertTrue(w.export_apk())
+                    self.assertEqual(out.read_bytes(),payload.getvalue())
+                    self.assertIn("no installation performed",w.details.toPlainText())
+                    self.assertIsNone(w.process)
+        finally:w.close()
 if __name__=="__main__":unittest.main()
