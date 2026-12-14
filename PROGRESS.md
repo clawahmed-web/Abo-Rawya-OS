@@ -108,3 +108,6 @@
 - 079 candidate: Waydroid readiness probe distinguishes installed tool from running session. Independent QA pending.
 
 - 080 candidate: explicit APK installation action for configured Waydroid only. Independent QA pending.
+- 077–080: all three gates passed, promoted through 080; final run 49406628141.
+
+- 081 candidate: APK signature verification through optional apksigner with explicit trust status. Independent QA pending.

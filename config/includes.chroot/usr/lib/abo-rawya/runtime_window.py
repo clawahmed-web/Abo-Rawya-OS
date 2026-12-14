@@ -5,6 +5,7 @@ from wine_prefix import prefix_for
 from PyQt6.QtWidgets import QApplication,QWidget,QVBoxLayout,QLabel,QPushButton,QFileDialog,QPlainTextEdit,QMessageBox
 from runtime_probe import inspect
 from deb_inspect import inspect_deb
+from apk_signature import verify as verify_signature
 from android_session import probe as android_status,install_plan
 from android_review import review_apk,describe_apk,review_xapk,describe_xapk
 from pathlib import Path
@@ -38,7 +39,9 @@ class RuntimeWindow(QWidget):
             try:lines.extend(["","Package metadata (review only)",inspect_deb(path)])
             except (OSError,ValueError,TimeoutExpired) as exc:lines.append("Metadata unavailable: "+str(exc))
         if Path(path).suffix.lower()==".apk":
-            try:lines.append(describe_apk(review_apk(path)))
+            try:
+                lines.append(describe_apk(review_apk(path)))
+                lines.append(verify_signature(path).detail)
             except (OSError,ValueError) as exc:lines.append("APK review failed: "+str(exc))
         if Path(path).suffix.lower()==".xapk":
             try:lines.append(describe_xapk(review_xapk(path)))
@@ -53,7 +56,9 @@ class RuntimeWindow(QWidget):
         if not self.selected or (self.process is not None and self.process.state()!=QProcess.ProcessState.NotRunning):return False
         try:
             executable,args=install_plan(self.selected)
-            if QMessageBox.question(self,"Confirm APK installation","Install this trusted APK into the configured Android session? Its signature has not been verified by Rawya.")!=QMessageBox.StandardButton.Yes:return False
+            signature=verify_signature(self.selected)
+            if signature.state=="failed":raise ValueError(signature.detail)
+            if QMessageBox.question(self,"Confirm APK installation","Install this trusted APK into the configured Android session? "+signature.detail)!=QMessageBox.StandardButton.Yes:return False
             if self.process is not None:self.process.deleteLater()
             self.process=QProcess(self)
             self.process.setProgram(executable);self.process.setArguments(list(args))
