@@ -1,0 +1,40 @@
+name: QEMU live system smoke test
+on:
+  workflow_run:
+    workflows: ["Build and inspect live ISO"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      build_run_id:
+        description: Successful ISO build run ID
+        required: true
+        type: string
+permissions:
+  contents: read
+  actions: read
+jobs:
+  boot:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: abo-rawya-live-iso
+          path: artifacts
+          run-id: ${{ inputs.build_run_id || github.event.workflow_run.id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Install QEMU and ISO tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y qemu-system-x86 xorriso
+      - name: Verify artifact checksum and boot
+        run: bash tests/qemu-live-smoke.sh artifacts
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: qemu-boot-evidence
+          path: boot-evidence/
+          if-no-files-found: warn
