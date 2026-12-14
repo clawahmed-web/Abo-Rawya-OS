@@ -77,3 +77,5 @@
 - 058 ISO build 49388443499 passed; downstream verification pending.
 
 - 065 candidate: scrollable workspace for long app layouts on smaller screens. Independent QA pending.
+
+- 066 candidate: visual color picker for editable theme palette. Independent QA pending.
