@@ -128,3 +128,5 @@
 - 087–088 retry candidates passed all three gates and promoted; runs 49412377458 and 49412482007.
 - 089 candidate: owner game-compatibility acceptance matrix, self-authored signed APK builder, real Android emulator installation and activity check. Waydroid and all named commercial game tests remain unverified. Separate Android evidence workflow and triple QA pending.
 - First Android evidence run 49417509419 failed before APK build: sdkmanager was absent. Hosted runner has KVM and 88 GB free. Retry provisions pinned official Android SDK tools with SHA256 validation. Fixture test now requires explicit ADB serial and does not clear device logs. No game test performed.
+- 089 retry passed all three reviews (49417747578) and Android emulator actual signed APK install/activity execution (49417747556; artifact 16820078551), promoted. No Waydroid or commercial title tested.
+- 090 candidate: real compiled Win64 PE execution via Rawya launch plan and Wine in hosted CI; separate mobile and PC game acceptance matrix updated. Triple and dedicated Windows evidence pending.

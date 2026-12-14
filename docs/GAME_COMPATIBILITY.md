@@ -24,3 +24,18 @@ References checked 2026-12-15:
 - https://store.steampowered.com/app/1449850/YuGiOh_Master_Duel/
 - https://store.steampowered.com/app/601510/YuGiOh_Duel_Links/
 - https://portkeygamessupport.wbgames.com/hc/en-us/articles/39930576073875-Harry-Potter-Magic-Awakened-Officially-Closing-in-the-Americas-Europe-and-Oceania-territories-on-October-29-2024
+
+## Owner clarification — both editions must be tested independently
+Mobile first where an official Android edition exists, followed by the actual Windows edition where offered. Never substitute one for the other, or treat PUBG Mobile as the PC edition of PUBG: BATTLEGROUNDS. Marvel Rivals is a PC/console test; do not use unofficial APKs. For Magic Awakened, check both the region-eligible official NetEase mobile client and the Loading Bay PC client where available. Record native licensed Windows baseline versus Rawya compatibility results separately, and label untested routes as such. Use a permitted test account and the publisher's official distribution. No real game playability demonstrated yet.
+
+Wuthering Waves storage correction: Kuro's November 2026 v3.8 notice specifies 60 GB mobile and 100 GB PC available storage; Steam's separately listed PC requirement should be checked before installing that edition. These are free-space requirements, not APK download sizes. Install one game at a time.
+Official publisher references:
+- https://wutheringwaves.kurogames.com/en/main/news/detail/5705
+- https://support.hoyoverse.com/hc/en-us/articles/52089402685593-What-are-the-system-requirements-to-play-Genshin-Impact
+- https://store.loadingbay.com/detail?appid=21
+- https://www.marvelrivals.com/m/news/20241205/40185_1198415.html
+- https://www.konami.com/games/us/en/products/yugioh_masterduel/
+- https://www.konami.com/games/us/en/products/yugioh_duel_links/
+- https://www.gameloop.com/en/game/action/pubg-mobile-on-pc
+
+Verified baseline 089: Android emulator run 49417747556 passed installation and actual Activity execution of a self-authored signed APK; artifact 16820078551. This did not use Waydroid or the Rawya ISO. Patch 090 adds actual Win64 PE execution through Wine using Rawya's existing launch plan/prefix. Its dedicated CI result remains pending and is not a commercial game test.
