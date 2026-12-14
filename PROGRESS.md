@@ -103,3 +103,5 @@
 - 073–076: all three gates passed, promoted through 076; final run 49404851383.
 
 - 077 candidate: read-only APK structure inspection with bounded archive metadata. Independent QA pending.
+
+- 078 candidate: XAPK content review without extraction or automatic installation. Independent QA pending.

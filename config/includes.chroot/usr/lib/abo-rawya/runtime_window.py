@@ -5,7 +5,7 @@ from wine_prefix import prefix_for
 from PyQt6.QtWidgets import QApplication,QWidget,QVBoxLayout,QLabel,QPushButton,QFileDialog,QPlainTextEdit,QMessageBox
 from runtime_probe import inspect
 from deb_inspect import inspect_deb
-from android_review import review_apk,describe_apk
+from android_review import review_apk,describe_apk,review_xapk,describe_xapk
 from pathlib import Path
 from subprocess import TimeoutExpired
 class RuntimeWindow(QWidget):
@@ -37,6 +37,9 @@ class RuntimeWindow(QWidget):
         if Path(path).suffix.lower()==".apk":
             try:lines.append(describe_apk(review_apk(path)))
             except (OSError,ValueError) as exc:lines.append("APK review failed: "+str(exc))
+        if Path(path).suffix.lower()==".xapk":
+            try:lines.append(describe_xapk(review_xapk(path)))
+            except (OSError,ValueError) as exc:lines.append("XAPK review failed: "+str(exc))
         self.details.setPlainText("\n".join(lines))
     def launch(self):
         if not self.selected or (self.process is not None and self.process.state()!=QProcess.ProcessState.NotRunning):return

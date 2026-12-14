@@ -17,3 +17,17 @@ class AndroidReviewTests(unittest.TestCase):
             with self.assertRaises(ValueError):review_apk(p)
             with zipfile.ZipFile(p,"w") as z:z.writestr("classes.dex",b"x")
             with self.assertRaises(ValueError):review_apk(p)
+    def test_xapk_review_no_extraction(self):
+        from android_review import review_xapk,describe_xapk
+        with tempfile.TemporaryDirectory() as d:
+            p=Path(d)/"bundle.xapk"
+            with zipfile.ZipFile(p,"w") as z:
+                z.writestr("base.apk",b"fixture")
+                z.writestr("split_config.apk",b"fixture")
+                z.writestr("Android/obb/game/main.obb",b"fixture")
+            r=review_xapk(p)
+            self.assertEqual(len(r.apks),2);self.assertEqual(len(r.obbs),1)
+            self.assertIn("No extraction",describe_xapk(r))
+            self.assertEqual(list(Path(d).iterdir()),[p])
+            with zipfile.ZipFile(p,"w") as z:z.writestr("data.obb",b"x")
+            with self.assertRaises(ValueError):review_xapk(p)

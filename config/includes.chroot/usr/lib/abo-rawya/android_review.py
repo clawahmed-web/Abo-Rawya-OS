@@ -45,3 +45,22 @@ def review_apk(path):
 
 def describe_apk(review):
     return f"APK structure: {review.entries} entries; {review.bytes} uncompressed bytes; {review.dex} DEX files; native ABI: "+(", ".join(review.architectures) or "none listed")+"; signature not verified"
+
+@dataclass(frozen=True)
+class BundleReview:
+    apks:tuple[str,...]
+    obbs:tuple[str,...]
+    bytes:int
+def review_xapk(path):
+    p,_=inspect_file(path)
+    if p.suffix.lower()!=".xapk":raise ValueError("Choose an XAPK")
+    try:
+        with zipfile.ZipFile(p) as z:
+            entries,total=archive_entries(z)
+            apks=tuple(e.filename for e in entries if not e.is_dir() and e.filename.lower().endswith(".apk"))
+            obbs=tuple(e.filename for e in entries if not e.is_dir() and e.filename.lower().endswith(".obb"))
+            if not apks:raise ValueError("Bundle has no APK files")
+            return BundleReview(apks,obbs,total)
+    except zipfile.BadZipFile as exc:raise ValueError("Invalid XAPK archive") from exc
+def describe_xapk(review):
+    return f"Bundle review: {len(review.apks)} APK(s), {len(review.obbs)} OBB(s), {review.bytes} bytes uncompressed. No extraction or installation."
