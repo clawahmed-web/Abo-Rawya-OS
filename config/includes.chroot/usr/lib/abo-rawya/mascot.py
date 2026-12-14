@@ -17,6 +17,7 @@ from cursor_play import CursorPlay
 from nutrition import Nutrition
 from feeding_animation import sample, DURATION
 from rest import Rest
+from idle_pose import idle_pose
 
 class Mascot(QWidget):
     def __init__(self):
@@ -110,11 +111,14 @@ class Mascot(QWidget):
             p.translate(48,48);p.scale(.88,1.10);p.translate(-48,-48)
         elif mode=="grab":
             p.translate(48,48);p.scale(1.10,.90);p.translate(-48,-48)
+        breathing,blink=idle_pose(time.monotonic(),self.state.reduced_motion,self.rest.sleeping)
+        if mode=="idle" and self.state.mood in ("happy","sleeping"):
+            p.translate(48,83);p.scale(1,breathing);p.translate(-48,-83)
         pose=None
         if self.state.mood=="eating":
             pose=sample(time.monotonic()-self.feedback_start,self.state.reduced_motion)
             p.translate(48,48);p.scale(pose.sx,pose.sy);p.translate(-48,-48)
-        mouth=draw_body(p,self.selection,look=(self.proximity.dx,self.proximity.dy),sleeping=self.rest.sleeping)
+        mouth=draw_body(p,self.selection,look=(self.proximity.dx,self.proximity.dy),sleeping=(self.rest.sleeping or (blink and self.state.mood=='happy')))
         p.setPen(QPen(QColor(mouth),2))
         if pose is not None:
             p.setPen(Qt.PenStyle.NoPen)

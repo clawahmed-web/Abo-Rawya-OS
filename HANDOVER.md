@@ -18,3 +18,5 @@ Always report exact immutable source link, CI evidence, and unresolved limitatio
 049 onward: idle animation, developer tools, advanced animation, theme application/editor and runtime fixtures. ISO checkpoint 045 passed; rebuild at later checkpoint.
 ## Current gaps
 Checkpoint 045 ISO build, userspace, KDE and BIOS/UEFI tests passed; later patches and individual application compatibility still require validation. Earlier boot and Qt runner tests succeeded; no claim of verified current ISO, NVIDIA hardware compatibility, real KDE icon collisions, Abshdy AI backend, 100 complete templates or universal app compatibility. Do not install on the owner's disk without separate approval and backup.
+
+Batch candidate chain 048–049: latest staged candidate is 049. Verify every ancestor's exact three QA jobs, inspect its diff and promote sequentially only after all preceding gates pass. Never count staged candidates as approved.

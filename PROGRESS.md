@@ -47,3 +47,4 @@
 - ISO checkpoint 045: build 49367193368, userspace 49370411142, KDE 49370411069 and BIOS/UEFI 49370411093 all passed using the same build artifact 16800105060. Does not certify later patches or physical hardware.
 - 047: sleep/wake; all three gates passed (49386150741), promoted.
 - 048 candidate: successful real restore emits signal and triggers file-return animation; no animation on missing selection or failed restore. Qt fixture and screenshot. QA pending.
+- 049 candidate: periodic breathing and blink with reduced motion. Independent QA pending; no promotion before preceding candidate passes.
