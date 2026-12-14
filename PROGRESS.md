@@ -8,3 +8,4 @@
 - 010: native PyQt6 workspace with real Files, Browser and Settings launchers and application menu entry. Source checks added; runtime pending.
 - 011: native floating clock, workspace shortcut, close button and KDE autostart; Wayland may constrain placement. Source tests added; runtime pending.
 - 012: testable mascot physics model with screen boundaries, capped timestep, pause/reduced-motion and mood validation. Five behavioral tests added.
+- 013: painted native mascot overlay with real timer-driven movement, pause, reduced-motion and launcher. KDE Wayland may restrict arbitrary window placement; runtime not verified.

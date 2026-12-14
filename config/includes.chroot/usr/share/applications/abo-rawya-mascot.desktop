@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Abshdy Mascot
+Name[ar]=ماسكوت الأبجدي
+Exec=/usr/bin/python3 /usr/lib/abo-rawya/mascot.py
+Icon=abo-rawya
+Terminal=false
+Categories=Utility;
