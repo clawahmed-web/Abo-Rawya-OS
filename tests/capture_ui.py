@@ -24,6 +24,7 @@ from playground import Playground
 from reader_window import ReaderWindow
 from trash_window import TrashWindow
 from settings import Settings
+from file_manager_setup import FileManagerSetup
 from runtime_window import RuntimeWindow
 
 app=QApplication([])
@@ -37,6 +38,10 @@ def capture(widget,name):
 windows=[]
 for cls,name in [(Hub,"workspace"),(WindowsBridge,"windows-bridge"),(AndroidManager,"android-manager"),(ThemeEditor,"theme-editor"),(DeveloperStudio,"developer-studio"),(BehaviorStudio,"behavior-studio"),(Bubble,"top-bubble"),(Playground,"collision-playground"),(Settings,"design-controls"),(RuntimeWindow,"runtime-inspector"),(MascotStudio,"mascot-studio")]:
     w=cls();windows.append(w);capture(w,name)
+chooser=FileManagerSetup(checker=lambda name:True);windows.append(chooser)
+capture(chooser,"file-manager-comparison-illustrative")
+chooser.choices["nemo"].setChecked(True)
+capture(chooser,"file-manager-comparison-nemo-selected")
 for theme in ("paper","arcade","aurora"):
     hub=windows[0];hub.theme_choice.setCurrentIndex(hub.theme_choice.findData(theme));capture(hub,"workspace-"+theme)
 m=Mascot();windows.append(m);m.timer.stop();m.state.paused=False
