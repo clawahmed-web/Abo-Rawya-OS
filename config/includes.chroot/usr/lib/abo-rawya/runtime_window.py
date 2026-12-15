@@ -4,6 +4,7 @@ from launch_plan import plan
 from exe_route import recommend
 from exe_identity import identify,require_same
 from exe_stage import stage_exe
+from exe_scan import require_scan
 from wine_prefix import prefix_for
 from PyQt6.QtWidgets import QApplication,QWidget,QVBoxLayout,QLabel,QPushButton,QFileDialog,QPlainTextEdit,QMessageBox,QCheckBox
 from runtime_probe import inspect
@@ -134,6 +135,8 @@ class RuntimeWindow(QWidget):
             self.cleanup_exe_stage()
             if Path(selected).suffix.lower()=='.exe':
                 self.exe_stage,staged=stage_exe(selected,approved_identity)
+                self.details.appendPlainText("Rawya Security Center: scanning approved EXE with ClamAV.")
+                self.details.appendPlainText(require_scan(staged,approved_identity.sha256))
                 args=[str(staged)]
                 self.details.appendPlainText("Launching verified private EXE copy; not a security sandbox.")
             if self.process is not None:self.process.deleteLater()
