@@ -250,3 +250,6 @@
 - 135 candidate: bound EXE review to SHA256 and file metadata, refuse changed content before/after consent and immediately before process start; 512 MiB review limit, reject nonregular files and symlinks. Unit tests and Qt confirmation-change regression added. Hashing is synchronous; pathname execution still has a residual race and no sandbox is provided. Fresh triple QA pending.
 
 - 135 retry1: QA 49587191628 passed source/functional and failed Qt regression because policy denial cleared unchanged file identity. Preserve identity only when fresh verification succeeds; invalidate identity and clear trust when the file changed or is unreadable. Existing regression tests retained. Fresh triple QA pending.
+
+- 135 retry1 verified and promoted at 981d2c2b9f4d5116b26e535e219118a1ba9e7984; triple QA 49590101986 succeeded.
+- 136 candidate: copy reviewed EXE into a private temporary directory (0700, file 0400), compare source metadata and copied SHA256, pass staged pathname to Wine after explicit consent, clean up on failure/direct child exit. Tests cover original replacement, permissions, rejection and Qt argument integration. No same-UID isolation, malware scan, companion-DLL staging or guarantee for applications requiring files beside their original EXE; detached Wine children may need a later lifetime-management improvement. Fresh triple QA pending.
