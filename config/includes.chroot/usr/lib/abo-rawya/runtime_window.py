@@ -2,6 +2,7 @@ import sys,shutil
 from PyQt6.QtCore import QProcess,QProcessEnvironment
 from launch_plan import plan
 from exe_route import recommend
+from exe_identity import identify,require_same
 from wine_prefix import prefix_for
 from PyQt6.QtWidgets import QApplication,QWidget,QVBoxLayout,QLabel,QPushButton,QFileDialog,QPlainTextEdit,QMessageBox,QCheckBox
 from runtime_probe import inspect
@@ -17,7 +18,7 @@ class RuntimeWindow(QWidget):
         layout=QVBoxLayout(self);layout.addWidget(QLabel("Inspect a package before running it. No file is executed automatically."))
         choose=QPushButton("Choose application");choose.clicked.connect(self.choose);layout.addWidget(choose)
         self.details=QPlainTextEdit();self.details.setReadOnly(True);self.details.document().setMaximumBlockCount(300);layout.addWidget(self.details)
-        self.selected=None;self.process=None
+        self.selected=None;self.process=None;self.exe_identity=None
         self.exe_trust=QCheckBox('I trust this EXE source (not a malware scan)');self.exe_trust.setEnabled(False);layout.addWidget(self.exe_trust)
         self.exe_game=QCheckBox('This EXE is a game');self.exe_game.setEnabled(False);layout.addWidget(self.exe_game)
         self.exe_trust.toggled.connect(self.refresh_exe_review);self.exe_game.toggled.connect(self.refresh_exe_review)
@@ -32,6 +33,7 @@ class RuntimeWindow(QWidget):
     def show_report(self,path,reset_review=True):
         self.selected=path
         if reset_review:
+            self.exe_identity=None
             for control in (self.exe_trust,self.exe_game):
                 control.blockSignals(True);control.setChecked(False);control.blockSignals(False)
         for control in (self.exe_trust,self.exe_game):control.setEnabled(Path(path).suffix.lower()=='.exe')
@@ -41,6 +43,10 @@ class RuntimeWindow(QWidget):
         lines.extend(item["id"]+": "+("tool detected" if item["available"] else "not available") for item in report["candidates"])
         try:
             if Path(path).suffix.lower()=='.exe':
+                if reset_review:
+                    self.exe_identity=identify(path)
+                require_same(path,self.exe_identity)
+                lines.append('SHA256: '+self.exe_identity.sha256)
                 route=self.exe_recommendation(path)
                 lines.extend(['EXE recommendation: '+route.engine,route.reason])
             p=self.reviewed_plan(path)
@@ -74,6 +80,7 @@ class RuntimeWindow(QWidget):
         return recommend(path,trusted=self.exe_trust.isChecked(),game=self.exe_game.isChecked(),which=shutil.which)
     def reviewed_plan(self,path):
         if Path(path).suffix.lower()=='.exe':
+            require_same(path,self.exe_identity)
             route=self.exe_recommendation(path)
             if route.engine!='wine-review':raise ValueError(route.reason+' VM/Proton execution is not integrated here yet.')
         return plan(path)
@@ -117,10 +124,11 @@ class RuntimeWindow(QWidget):
         if not self.selected or (self.process is not None and self.process.state()!=QProcess.ProcessState.NotRunning):return
         try:
             selected=self.selected
+            approved_identity=self.exe_identity
             p=self.reviewed_plan(selected)
             if not shutil.which(p.executable):raise ValueError("Runtime is not installed: "+p.executable)
             if QMessageBox.question(self,"Confirm application execution","Run this trusted file with "+p.executable+"? Programs can access your user files. This is not a security sandbox.")!=QMessageBox.StandardButton.Yes:return
-            if self.selected!=selected or self.reviewed_plan(selected)!=p:raise ValueError('Selection or runtime changed; review again.')
+            if self.selected!=selected or self.exe_identity!=approved_identity or self.reviewed_plan(selected)!=p:raise ValueError('Selection or runtime changed; review again.')
             if self.process is not None:self.process.deleteLater()
             self.process=QProcess(self)
             env=QProcessEnvironment.systemEnvironment()
@@ -132,8 +140,13 @@ class RuntimeWindow(QWidget):
             self.process.stateChanged.connect(self.process_state_changed)
             self.process.readyReadStandardOutput.connect(self.read_output)
             self.process.readyReadStandardError.connect(self.read_output)
+            if Path(selected).suffix.lower()=='.exe':require_same(selected,approved_identity)
             self.process.start()
-        except (ValueError,OSError) as exc:QMessageBox.warning(self,"Not launched",str(exc))
+        except (ValueError,OSError) as exc:
+            if self.selected and Path(self.selected).suffix.lower()=='.exe':
+                self.run_button.setEnabled(False)
+                self.exe_identity=None
+            QMessageBox.warning(self,"Not launched",str(exc))
     def process_state_changed(self,state):
         active=state!=QProcess.ProcessState.NotRunning
         self.stop_button.setEnabled(active)
