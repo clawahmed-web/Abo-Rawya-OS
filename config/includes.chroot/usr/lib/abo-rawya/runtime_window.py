@@ -3,6 +3,7 @@ from PyQt6.QtCore import QProcess,QProcessEnvironment
 from launch_plan import plan
 from exe_route import recommend
 from exe_identity import identify,require_same
+from exe_stage import stage_exe
 from wine_prefix import prefix_for
 from PyQt6.QtWidgets import QApplication,QWidget,QVBoxLayout,QLabel,QPushButton,QFileDialog,QPlainTextEdit,QMessageBox,QCheckBox
 from runtime_probe import inspect
@@ -18,7 +19,7 @@ class RuntimeWindow(QWidget):
         layout=QVBoxLayout(self);layout.addWidget(QLabel("Inspect a package before running it. No file is executed automatically."))
         choose=QPushButton("Choose application");choose.clicked.connect(self.choose);layout.addWidget(choose)
         self.details=QPlainTextEdit();self.details.setReadOnly(True);self.details.document().setMaximumBlockCount(300);layout.addWidget(self.details)
-        self.selected=None;self.process=None;self.exe_identity=None
+        self.selected=None;self.process=None;self.exe_identity=None;self.exe_stage=None
         self.exe_trust=QCheckBox('I trust this EXE source (not a malware scan)');self.exe_trust.setEnabled(False);layout.addWidget(self.exe_trust)
         self.exe_game=QCheckBox('This EXE is a game');self.exe_game.setEnabled(False);layout.addWidget(self.exe_game)
         self.exe_trust.toggled.connect(self.refresh_exe_review);self.exe_game.toggled.connect(self.refresh_exe_review)
@@ -129,20 +130,26 @@ class RuntimeWindow(QWidget):
             if not shutil.which(p.executable):raise ValueError("Runtime is not installed: "+p.executable)
             if QMessageBox.question(self,"Confirm application execution","Run this trusted file with "+p.executable+"? Programs can access your user files. This is not a security sandbox.")!=QMessageBox.StandardButton.Yes:return
             if self.selected!=selected or self.exe_identity!=approved_identity or self.reviewed_plan(selected)!=p:raise ValueError('Selection or runtime changed; review again.')
+            args=list(p.args)
+            self.cleanup_exe_stage()
+            if Path(selected).suffix.lower()=='.exe':
+                self.exe_stage,staged=stage_exe(selected,approved_identity)
+                args=[str(staged)]
+                self.details.appendPlainText("Launching verified private EXE copy; not a security sandbox.")
             if self.process is not None:self.process.deleteLater()
             self.process=QProcess(self)
             env=QProcessEnvironment.systemEnvironment()
             if p.executable=="wine":env.insert("WINEPREFIX",str(prefix_for(self.selected)))
             self.process.setProcessEnvironment(env)
-            self.process.setProgram(p.executable);self.process.setArguments(list(p.args))
+            self.process.setProgram(p.executable);self.process.setArguments(args)
             self.process.errorOccurred.connect(self.process_error)
             self.process.finished.connect(self.process_finished)
             self.process.stateChanged.connect(self.process_state_changed)
             self.process.readyReadStandardOutput.connect(self.read_output)
             self.process.readyReadStandardError.connect(self.read_output)
-            if Path(selected).suffix.lower()=='.exe':require_same(selected,approved_identity)
             self.process.start()
         except (ValueError,OSError) as exc:
+            self.cleanup_exe_stage()
             if self.selected and Path(self.selected).suffix.lower()=='.exe':
                 self.run_button.setEnabled(False)
                 try:
@@ -171,11 +178,17 @@ class RuntimeWindow(QWidget):
                 self.details.appendPlainText(prefix+": "+text[-16384:])
         if len(self.details.toPlainText())>131072:
             self.details.setPlainText(self.details.toPlainText()[-131072:])
-    def process_error(self,_):
+    def cleanup_exe_stage(self):
+        if self.exe_stage is not None:
+            directory=self.exe_stage;self.exe_stage=None
+            directory.cleanup()
+    def process_error(self,error):
         self.details.appendPlainText("Launch error: "+self.process.errorString())
+        if error==QProcess.ProcessError.FailedToStart:self.cleanup_exe_stage()
     def process_finished(self,code,_):
         self.read_output()
         self.details.appendPlainText("Process exited: "+str(code))
+        self.cleanup_exe_stage()
     def stop(self):
         if self.process is None or self.process.state()==QProcess.ProcessState.NotRunning:return False
         self.process.terminate();self.details.appendPlainText("Stop requested for launched process");return True
