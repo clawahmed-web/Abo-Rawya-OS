@@ -1,6 +1,8 @@
 import sys
-from PyQt6.QtWidgets import QApplication,QWidget,QVBoxLayout,QFormLayout,QCheckBox,QSpinBox,QDoubleSpinBox,QPushButton,QLabel
+from PyQt6.QtWidgets import QApplication,QWidget,QVBoxLayout,QFormLayout,QCheckBox,QSpinBox,QDoubleSpinBox,QPushButton,QLabel,QComboBox,QMessageBox
 from preferences import load,save,DEFAULTS
+from file_manager import set_default,available
+from subprocess import TimeoutExpired
 class Settings(QWidget):
     def __init__(self):
         super().__init__();self.setWindowTitle("Rawya Design Studio — Controls");self.resize(440,340)
@@ -10,6 +12,10 @@ class Settings(QWidget):
         self.size=QSpinBox();self.size.setRange(48,180);self.size.setSuffix(" px")
         self.speed=QDoubleSpinBox();self.speed.setRange(.2,2);self.speed.setSingleStep(.1)
         for label,widget in (("Mascot enabled",self.mascot),("Top bubble enabled",self.bubble),("Reduced motion",self.motion),("Mascot size",self.size),("Movement speed",self.speed)):form.addRow(label,widget)
+        self.file_manager=QComboBox()
+        for name,key in (("Dolphin","dolphin"),("Nemo","nemo")):self.file_manager.addItem(name,key)
+        form.addRow("Default file manager",self.file_manager)
+        change=QPushButton("Apply file manager default");change.clicked.connect(self.apply_file_manager);outer.addWidget(change)
         apply=QPushButton("Save settings");apply.clicked.connect(self.apply);outer.addWidget(apply)
         reset=QPushButton("Reset controls");reset.clicked.connect(lambda:self.fill(DEFAULTS));outer.addWidget(reset)
         self.status=QLabel("Restart the mascot and bubble to apply changes.");outer.addWidget(self.status)
@@ -17,6 +23,17 @@ class Settings(QWidget):
     def fill(self,p):
         self.mascot.setChecked(p["mascot_enabled"]);self.bubble.setChecked(p["bubble_enabled"]);self.motion.setChecked(p["reduced_motion"])
         self.size.setValue(p["mascot_size"]);self.speed.setValue(p["mascot_speed"])
+        self.file_manager.setCurrentIndex(self.file_manager.findData(p["file_manager"]))
+    def apply_file_manager(self):
+        manager=self.file_manager.currentData()
+        try:
+            if not available(manager):raise ValueError("Selected file manager is not installed")
+            if QMessageBox.question(self,"Confirm default file manager","Set "+self.file_manager.currentText()+" as your default folder application? This does not replace the Plasma desktop.")!=QMessageBox.StandardButton.Yes:return False
+            set_default(manager)
+            p=load();p["file_manager"]=manager;save(p)
+            self.status.setText("Default file manager confirmed and saved.");return True
+        except (OSError,ValueError,TimeoutExpired) as error:
+            self.status.setText(str(error));return False
     def apply(self):
         p=load();p.update(mascot_enabled=self.mascot.isChecked(),bubble_enabled=self.bubble.isChecked(),reduced_motion=self.motion.isChecked(),mascot_size=self.size.value(),mascot_speed=self.speed.value())
         try:save(p);self.status.setText("Saved. Restart components to apply.")
