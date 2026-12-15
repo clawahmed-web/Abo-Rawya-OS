@@ -601,4 +601,17 @@ class QtSmoke(unittest.TestCase):
             with patch("mascot_studio.load",return_value={"reduced_motion":True}):
                 self.assertFalse(w.preview.start_motion())
         finally:w.close()
+    def test_companion_private_and_gaming_block_motion(self):
+        from companion_events import Activity
+        w=Mascot()
+        try:
+            w.timer.stop()
+            self.assertTrue(w.start_signature())
+            self.assertEqual(w.set_activity(Activity(private=True,music=True)).mode,"incognito")
+            self.assertIsNone(w.signature_start);self.assertFalse(w.start_signature())
+            self.assertEqual(w.set_activity(Activity(gaming=True)).mode,"gaming")
+            self.assertFalse(w.start_signature())
+            w.set_activity(Activity())
+            self.assertTrue(w.start_signature())
+        finally:w.close()
 if __name__=="__main__":unittest.main()

@@ -21,6 +21,7 @@ from idle_pose import idle_pose
 from depth_pose import depth_pose
 from behavior_rules import Behavior
 from signature_motion import PROFILES,sample as signature_pose
+from companion_events import Activity,decide
 
 class Mascot(QWidget):
     def __init__(self):
@@ -47,6 +48,7 @@ class Mascot(QWidget):
         self.feedback_until=0.0
         self.feedback_message=''
         self.signature_start=None
+        self.activity=Activity()
         self.setToolTip("Abshdy — right-click for controls")
     def tick(self):
         screen=QApplication.primaryScreen()
@@ -81,10 +83,19 @@ class Mascot(QWidget):
             self.rest.sleep();self.manual_sleep=True;self.play.reset();self.proximity.reset();self.state.set_mood("sleeping")
         self.update()
         return True
+    def set_activity(self,activity):
+        self.activity=activity;reaction=self.current_reaction()
+        if not reaction.animated:self.signature_start=None;self.play.reset()
+        self.update();return reaction
+    def current_reaction(self):
+        from dataclasses import replace
+        return decide(replace(self.activity,paused=self.activity.paused or self.state.paused,reduced_motion=self.activity.reduced_motion or self.state.reduced_motion))
     def start_signature(self):
-        if self.rest.sleeping or self.feedback_until or self.state.paused or self.state.reduced_motion:return False
+        if self.rest.sleeping or self.feedback_until or not self.current_reaction().animated:return False
         self.play.reset();self.signature_start=time.monotonic();self.update();return True
     def advance_play(self,g,pos,dt):
+        if self.current_reaction().mode in ('incognito','gaming'):
+            self.play.reset();self.signature_start=None;return self.play.mode
         if self.rest.sleeping:
             self.play.reset();return self.play.mode
         if self.signature_start is not None:

@@ -142,3 +142,5 @@
 
 - 095 candidate: species-specific bounded procedural signature animations in live mascot. Independent QA pending.
 - 096 candidate: animate species-specific signature preview in Mascot Studio. Independent QA pending.
+
+- 097 candidate: distinct non-destructive system event policy for movie music privacy and gaming. Independent QA pending.
