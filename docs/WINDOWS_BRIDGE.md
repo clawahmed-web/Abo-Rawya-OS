@@ -16,3 +16,5 @@ Evidence: 089 actual Android emulator fixture success, not Waydroid. 090 actual 
 110: conservative resource planner reserves half host RAM and logical CPUs, plus 32 GiB of free storage. At 16 GiB RAM, 8 logical CPUs, 100 GiB free it recommends 8 GiB / 4 vCPUs / 68 GiB virtual disk. This is a planning minimum, not sufficient proof for Office, Adobe or games; no actual storage is allocated.
 
 111: resource estimate exposed in Windows Bridge using host RAM, logical CPU count and free space on the home filesystem. This is only a recommendation and allocates no VM resources.
+
+112: new standalone sparse QCOW2 creation with no backing image, 64–512 GiB virtual capacity, 32 GiB host reserve at creation time and atomic no-overwrite publication. Capacity check is not an ongoing space reservation. CI uses real qemu-img and simulated capacity in a temporary directory. No physical disk or Windows install.

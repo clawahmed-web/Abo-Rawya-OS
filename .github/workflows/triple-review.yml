@@ -33,6 +33,7 @@ jobs:
       - run: python3 tests/qa_apk_signature.py
       - run: python3 tests/qa_libvirt.py
       - run: python3 tests/qa_qemu_engine.py
+      - run: python3 tests/qa_vm_disk.py
       - run: QT_QPA_PLATFORM=offscreen /usr/bin/python3 tests/capture_ui.py
       - uses: actions/upload-artifact@v4
         with:

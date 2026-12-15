@@ -173,3 +173,6 @@
 - 110 candidate: bounded guest resource planning with host memory and storage reserve. Independent QA pending.
 - 111 candidate: resource estimate in Windows Bridge, negative UI cases; QA pending.
 - 109–111 retry: first QEMU fixture rejected read-only block node (49491197480); use writable disposable temporary boot image instead. No physical disk touched. ISO 108 build 49488923132 succeeded, artifact 16855203247; downstream tests pending. Retry does not increase patch count.
+- 109–111 retry1 verified and promoted, runs 49491547851, 49491565189, 49491582713. ISO 108 build and KDE passed; other boot evidence pending.
+
+- 112 candidate: create new standalone QCOW2 disk with space reserve and atomic no-overwrite. Independent QA pending.
