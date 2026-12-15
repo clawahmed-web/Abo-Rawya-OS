@@ -1,0 +1,42 @@
+import json
+import pathlib
+import socket
+import sys
+import time
+
+def capture(sock, out):
+    for _ in range(100):
+        if pathlib.Path(sock).exists():
+            break
+        time.sleep(.1)
+    with socket.socket(socket.AF_UNIX) as s:
+        s.settimeout(30)
+        s.connect(sock)
+        with s.makefile("rwb") as stream:
+            greeting = json.loads(stream.readline())
+            def command(name, **args):
+                stream.write((json.dumps({"execute": name, "arguments": args})+"\n").encode())
+                stream.flush()
+                while True:
+                    reply = json.loads(stream.readline())
+                    if "error" in reply:
+                        raise RuntimeError(reply)
+                    if "return" in reply:
+                        return reply["return"]
+            command("qmp_capabilities")
+            evidence = {"greeting": greeting, "tpm": command("query-tpm")}
+            assert evidence["tpm"]
+            # Deliver Enter during the initial CD boot prompt, not during setup.
+            for _ in range(20):
+                command("send-key", keys=[{"type": "qcode", "data": "ret"}], **{"hold-time": 100})
+                time.sleep(.5)
+            evidence["boot_key_sent"] = True
+            for i in range(30):
+                time.sleep(30)
+                command("screendump", filename=str(out / f"boot-{i}.ppm"))
+            evidence["status"] = command("query-status")
+            (out / "qmp.json").write_text(json.dumps(evidence, indent=2))
+            assert evidence["status"]["running"]
+
+if __name__ == "__main__":
+    capture(sys.argv[1], pathlib.Path(sys.argv[2]).resolve())
