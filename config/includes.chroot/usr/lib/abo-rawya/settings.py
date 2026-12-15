@@ -30,7 +30,7 @@ class Settings(QWidget):
             if not available(manager):raise ValueError("Selected file manager is not installed")
             if QMessageBox.question(self,"Confirm default file manager","Set "+self.file_manager.currentText()+" as your default folder application? This does not replace the Plasma desktop.")!=QMessageBox.StandardButton.Yes:return False
             set_default(manager)
-            p=load();p["file_manager"]=manager;save(p)
+            p=load();p["file_manager"]=manager;p["file_manager_setup_done"]=True;save(p)
             self.status.setText("Default file manager confirmed and saved.");return True
         except (OSError,ValueError,TimeoutExpired) as error:
             self.status.setText(str(error));return False
