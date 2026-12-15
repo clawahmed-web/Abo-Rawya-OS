@@ -552,4 +552,15 @@ class QtSmoke(unittest.TestCase):
             self.assertEqual(calls,[("qemu:///session",key)])
             w.connection.setCurrentIndex(1);self.assertEqual(w.items.count(),0)
         finally:w.close()
+    def test_windows_bridge_console_launch(self):
+        from windows_bridge import WindowsBridge
+        from windows_vm import Guest
+        key="12345678-1234-1234-1234-123456789abc";calls=[]
+        w=WindowsBridge(provider=lambda _: [Guest(key,"Guest","running")],viewer=lambda uri,k:("virt-viewer",("--connect",uri,k)),launcher=lambda p,a:(calls.append((p,a)) or True,1))
+        try:
+            self.assertFalse(w.open_console());self.assertTrue(w.refresh())
+            w.items.setCurrentRow(0);self.assertTrue(w.open_console())
+            self.assertEqual(calls,[("virt-viewer",["--connect","qemu:///session",key])])
+            w.connection.setCurrentIndex(1);self.assertFalse(w.open_console())
+        finally:w.close()
 if __name__=="__main__":unittest.main()

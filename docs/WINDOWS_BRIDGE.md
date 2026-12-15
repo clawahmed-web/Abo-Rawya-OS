@@ -4,3 +4,5 @@ Linux remains host and KDE remains desktop. Prefer native Linux, Wine/Proton or 
 Initial resource planning for owner's 16 GB host: start with 8 GB guest RAM and 4 virtual CPUs for ordinary tasks, adjust after measurement. Gaming may need more memory and physical GPU access. GPU passthrough requires hardware and IOMMU support; no automatic GPU assignment. Existing 100 GB free disk estimate may be inadequate for Windows plus large PC games. VM support does not guarantee anti-cheat support; no workarounds for restrictions.
 
 Evidence: 089 actual Android emulator fixture success, not Waydroid. 090 actual Win64 executable through Wine 9.0 on CI success (49419893951), not a Windows guest or a game. 091 tests command generation and native GUI using simulated libvirt responses. Real Windows boot and game tests are not yet verified.
+
+092: an explicit console action opens virt-viewer for a running selected local guest only. This is a full VM display, not seamless RemoteApp integration; tests mock the viewer launch.

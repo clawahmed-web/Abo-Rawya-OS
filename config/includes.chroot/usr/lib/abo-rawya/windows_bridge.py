@@ -1,17 +1,17 @@
 import sys,subprocess
 from PyQt6.QtWidgets import QApplication,QWidget,QVBoxLayout,QLabel,QComboBox,QListWidget,QListWidgetItem,QPushButton,QMessageBox
-from PyQt6.QtCore import Qt
-from windows_vm import URIS,guests,start_guest,shutdown_guest
+from PyQt6.QtCore import Qt,QProcess
+from windows_vm import URIS,guests,start_guest,shutdown_guest,console_plan
 class WindowsBridge(QWidget):
-    def __init__(self,provider=guests,starter=start_guest,stopper=shutdown_guest):
-        super().__init__();self.provider=provider;self.starter=starter;self.stopper=stopper
+    def __init__(self,provider=guests,starter=start_guest,stopper=shutdown_guest,viewer=console_plan,launcher=None):
+        super().__init__();self.provider=provider;self.starter=starter;self.stopper=stopper;self.viewer=viewer;self.launcher=launcher or QProcess.startDetached
         self.setWindowTitle("Rawya — Windows Bridge");self.resize(570,430)
         layout=QVBoxLayout(self)
         notice=QLabel("Select an existing, licensed Windows VM. Rawya does not install or bundle Windows. Other guests may appear; verify your selection.");notice.setWordWrap(True);layout.addWidget(notice)
         self.connection=QComboBox();self.connection.addItems(URIS);layout.addWidget(self.connection)
         self.items=QListWidget();layout.addWidget(self.items)
         self.connection.currentIndexChanged.connect(lambda _:self.items.clear())
-        for label,callback in (("Refresh local guests",self.refresh),("Start selected guest",lambda:self.action("start")),("Request graceful shutdown",lambda:self.action("stop"))):
+        for label,callback in (("Refresh local guests",self.refresh),("Start selected guest",lambda:self.action("start")),("Request graceful shutdown",lambda:self.action("stop")),("Open guest display",self.open_console)):
             button=QPushButton(label);button.clicked.connect(callback);layout.addWidget(button)
         self.status=QLabel("No guest queried. Windows must already be configured.");self.status.setWordWrap(True);layout.addWidget(self.status)
     def refresh(self):
@@ -21,6 +21,16 @@ class WindowsBridge(QWidget):
                 item=QListWidgetItem(guest.name+" — "+guest.state);item.setData(Qt.ItemDataRole.UserRole,guest.uuid);self.items.addItem(item)
             self.status.setText(f"{self.items.count()} local guests; verify the Windows guest before starting");return True
         except (ValueError,OSError,subprocess.TimeoutExpired) as e:self.status.setText(str(e));return False
+    def open_console(self):
+        item=self.items.currentItem()
+        if item is None:return False
+        try:
+            program,args=self.viewer(self.connection.currentText(),item.data(Qt.ItemDataRole.UserRole))
+            ok,_=self.launcher(program,list(args))
+            self.status.setText("Guest display requested" if ok else "Guest display launch failed")
+            return bool(ok)
+        except (ValueError,OSError,RuntimeError,subprocess.TimeoutExpired) as e:
+            self.status.setText(str(e));return False
     def action(self,action):
         if action not in ("start","stop"):return False
         item=self.items.currentItem()

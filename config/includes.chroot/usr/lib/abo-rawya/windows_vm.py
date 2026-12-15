@@ -34,3 +34,12 @@ def shutdown_guest(uri,key,finder=shutil.which,runner=subprocess.run):
     key=canonical_id(key)
     if query(uri,["domstate",key],finder,runner).strip()!="running":raise ValueError("Only a running guest can be shut down")
     query(uri,["shutdown",key],finder,runner)
+
+def console_plan(uri,key,finder=shutil.which,runner=subprocess.run):
+    """Return arguments for the selected local guest, never a remote URI."""
+    key=canonical_id(key)
+    if query(uri,["domstate",key],finder,runner).strip()!="running":
+        raise ValueError("Start the selected guest before opening its console")
+    tool=finder("virt-viewer")
+    if not tool:raise FileNotFoundError("Install virt-viewer to open the guest display")
+    return tool,("--connect",uri,key)

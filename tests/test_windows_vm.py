@@ -19,3 +19,13 @@ class WindowsVmTests(unittest.TestCase):
         with self.assertRaises(ValueError):start_guest(uri,key,finder,runner)
         with self.assertRaises(ValueError):guests("qemu+ssh://remote/system",finder,runner)
         with self.assertRaises(ValueError):start_guest(uri,"--bad",finder,runner)
+    def test_console_plan_local_running_guest_only(self):
+        from windows_vm import console_plan
+        key="12345678-1234-1234-1234-123456789abc"
+        def runner(args,**kwargs):return subprocess.CompletedProcess(args,0,"running\n","")
+        finder=lambda n:"/usr/bin/"+n
+        self.assertEqual(console_plan("qemu:///session",key,finder,runner),("/usr/bin/virt-viewer",("--connect","qemu:///session",key)))
+        with self.assertRaises(ValueError):console_plan("qemu+ssh://remote/system",key,finder,runner)
+        with self.assertRaises(ValueError):console_plan("qemu:///session","--bad",finder,runner)
+        with self.assertRaises(ValueError):console_plan("qemu:///session",key,finder,lambda *a,**k:subprocess.CompletedProcess(a,0,"shut off",""))
+        with self.assertRaises(FileNotFoundError):console_plan("qemu:///session",key,lambda n:"/usr/bin/virsh" if n=="virsh" else None,runner)

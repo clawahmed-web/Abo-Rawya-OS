@@ -132,3 +132,6 @@
 - 090 candidate: real compiled Win64 PE execution via Rawya launch plan and Wine in hosted CI; separate mobile and PC game acceptance matrix updated. Triple and dedicated Windows evidence pending.
 - 090 all three gates passed (49419893788), real Win64 Wine fixture passed (49419893951), promoted. No Windows guest or game test.
 - 091 candidate: Windows Bridge lists existing local libvirt guests, explicitly starts or requests graceful shutdown after consent; native workspace launcher and screenshots. Owner requested optional background Windows; no guest installation or GPU assignment yet. QA pending.
+- 091 verified: three gates passed 49423376816, promoted; main unit and Qt smoke also passed. Windows guest not booted.
+
+- 092 candidate: open selected running local VM graphical console with virt-viewer. Independent QA pending.
