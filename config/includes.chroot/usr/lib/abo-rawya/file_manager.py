@@ -30,3 +30,16 @@ def set_default(manager, *, finder=shutil.which, runner=subprocess.run,
     if invoke(["query", "default", MIME]) != MANAGERS[manager]:
         raise ValueError("Desktop did not confirm the requested association")
     return manager
+
+
+def launch_plan(manager, directory=None):
+    """Only approved file managers; Nemo must not manage the Plasma desktop."""
+    if manager not in MANAGERS:
+        raise ValueError("Unknown file manager")
+    args = ["--no-desktop"] if manager == "nemo" else []
+    if directory is not None:
+        target = Path(directory)
+        if not target.is_absolute() or not target.is_dir():
+            raise ValueError("Choose an existing absolute local directory")
+        args.append(str(target))
+    return manager, tuple(args)
