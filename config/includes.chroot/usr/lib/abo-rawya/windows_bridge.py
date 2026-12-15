@@ -1,16 +1,19 @@
-import sys,subprocess
+import sys,subprocess,os
 from PyQt6.QtWidgets import QApplication,QWidget,QVBoxLayout,QLabel,QComboBox,QListWidget,QListWidgetItem,QPushButton,QMessageBox
 from PyQt6.QtCore import Qt,QProcess
 from vm_readiness import inspect_host,describe
+from vm_resources import recommend,validate
 from windows_vm import URIS,guests,start_guest,shutdown_guest,console_plan
 class WindowsBridge(QWidget):
-    def __init__(self,provider=guests,starter=start_guest,stopper=shutdown_guest,viewer=console_plan,launcher=None,readiness=inspect_host):
-        super().__init__();self.provider=provider;self.starter=starter;self.stopper=stopper;self.viewer=viewer;self.readiness=readiness;self.launcher=launcher or QProcess.startDetached
+    def __init__(self,provider=guests,starter=start_guest,stopper=shutdown_guest,viewer=console_plan,launcher=None,readiness=inspect_host,cpu_count=os.cpu_count):
+        super().__init__();self.provider=provider;self.starter=starter;self.stopper=stopper;self.viewer=viewer;self.readiness=readiness;self.cpu_count=cpu_count;self.launcher=launcher or QProcess.startDetached
         self.setWindowTitle("Rawya — Windows Bridge");self.resize(570,430)
         layout=QVBoxLayout(self)
         notice=QLabel("Select an existing, licensed Windows VM. Rawya does not install or bundle Windows. Other guests may appear; verify your selection.");notice.setWordWrap(True);layout.addWidget(notice)
         self.host_status=QLabel('Host readiness has not been checked.');self.host_status.setWordWrap(True);layout.addWidget(self.host_status)
         check=QPushButton('Check host readiness');check.clicked.connect(self.check_host);layout.addWidget(check)
+        self.plan_status=QLabel("Guest resource estimate not calculated.");self.plan_status.setWordWrap(True);layout.addWidget(self.plan_status)
+        plan_button=QPushButton("Estimate Windows guest resources");plan_button.clicked.connect(self.estimate_resources);layout.addWidget(plan_button)
         self.connection=QComboBox();self.connection.addItems(URIS);layout.addWidget(self.connection)
         self.items=QListWidget();layout.addWidget(self.items)
         self.connection.currentIndexChanged.connect(lambda _:self.items.clear())
@@ -19,6 +22,14 @@ class WindowsBridge(QWidget):
         self.status=QLabel("No guest queried. Windows must already be configured.");self.status.setWordWrap(True);layout.addWidget(self.status)
     def check_host(self):
         self.host_status.setText(describe(self.readiness()))
+    def estimate_resources(self):
+        try:
+            info=self.readiness();cpu=self.cpu_count()
+            plan=validate(recommend(info.ram_mib,cpu,info.free_gib),info.ram_mib,cpu,info.free_gib)
+            self.plan_status.setText(f"Suggested: {plan.ram_mib} MiB RAM / {plan.vcpus} vCPUs / {plan.disk_gib} GiB disk. Estimate only; no allocation.")
+            return plan
+        except (ValueError,OSError) as e:
+            self.plan_status.setText(str(e));return None
     def refresh(self):
         self.items.clear()
         try:
