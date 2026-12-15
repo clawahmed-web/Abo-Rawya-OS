@@ -1,0 +1,16 @@
+name: Official ISO discovery
+on:
+  push:
+    branches: ['qa/patch-125*']
+jobs:
+  discovery:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m unittest discover -s tests -p test_windows_iso_discovery.py
+      - run: python3 tests/windows_iso_discovery.py | tee official-links.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: official-iso-links
+          path: official-links.txt

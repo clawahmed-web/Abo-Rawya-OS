@@ -1,0 +1,34 @@
+name: Windows installer runtime
+on:
+  push:
+    branches: ['qa/patch-125*']
+  workflow_dispatch:
+    inputs:
+      iso_url:
+        description: Official Microsoft direct ISO URL
+        required: true
+      sha256:
+        description: Publisher SHA256
+        required: true
+jobs:
+  boot:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y qemu-system-x86 qemu-utils ovmf swtpm xorriso p7zip-full
+      - name: Download and verify official media
+        env:
+          ISO_URL: ${{ inputs.iso_url || vars.WINDOWS_ISO_URL || 'https://go.microsoft.com/fwlink/?LinkId=2382600&clcid=0x409&culture=en-us&country=us' }}
+          ISO_SHA: ${{ inputs.sha256 || vars.WINDOWS_ISO_SHA256 || 'BC3F24086EBADC94489066B5AD78089E2CF5C3491E90E790BB81A2B199C10E38' }}
+        run: |
+          test -n "$ISO_URL" || { echo 'Missing WINDOWS_ISO_URL repository variable'; exit 1; }
+          python3 -c 'import os,urllib.parse as u; p=u.urlsplit(os.environ["ISO_URL"]); assert p.scheme=="https" and p.hostname and (p.hostname=="microsoft.com" or p.hostname.endswith(".microsoft.com")) and not p.username and not p.password'
+          python3 tests/windows_iso_download.py "$ISO_URL" /tmp/windows.iso
+          python3 tests/windows_boot_media.py /tmp/windows.iso "$ISO_SHA"
+      - run: bash tests/windows_boot_runtime.sh /tmp/windows.iso
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: windows-boot-evidence
+          path: windows-boot-evidence/
