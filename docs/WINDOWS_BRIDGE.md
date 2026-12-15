@@ -26,3 +26,5 @@ Evidence: 089 actual Android emulator fixture success, not Waydroid. 090 actual 
 115: explicit installer ISO selection and structural review in the bridge, with invalid selection clearing the prior media. No mounting, installation or publisher verification.
 
 116: read-only QCOW2 inspection checks a regular image header, rejects backing/external data files before qemu-img, and confirms standalone virtual capacity. Real qemu-img inspection added to disposable fixture. Does not check that a disk is unused or empty; no guest attachment yet.
+
+117: explicitly review a standalone QCOW2 file in Windows Bridge; show capacity and clear stale selection after invalid input. Neither attaching existing images nor starting Windows is authorized by review. UI tests use simulated inspector; actual qemu-img inspection is covered separately.

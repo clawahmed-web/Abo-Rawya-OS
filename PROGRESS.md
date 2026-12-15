@@ -184,3 +184,4 @@
 - 115 candidate: installer ISO selection and read-only review in Windows Bridge. Independent QA pending.
 
 - 116 candidate: read-only standalone QCOW2 inspection with backing and external data rejection. Independent QA pending.
+- 117 candidate: virtual disk selection and read-only review UI. QA pending.

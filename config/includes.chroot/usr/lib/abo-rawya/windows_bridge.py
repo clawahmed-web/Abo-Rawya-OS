@@ -4,7 +4,7 @@ from PyQt6.QtWidgets import QApplication,QWidget,QVBoxLayout,QLabel,QComboBox,QL
 from PyQt6.QtCore import Qt,QProcess
 from vm_readiness import inspect_host,describe
 from vm_resources import recommend,validate
-from vm_disk import create_disk
+from vm_disk import create_disk,inspect_disk
 from vm_install_media import inspect_iso
 from windows_vm import URIS,guests,start_guest,shutdown_guest,console_plan
 class WindowsBridge(QWidget):
@@ -18,6 +18,9 @@ class WindowsBridge(QWidget):
         self.plan_status=QLabel("Guest resource estimate not calculated.");self.plan_status.setWordWrap(True);layout.addWidget(self.plan_status)
         plan_button=QPushButton("Estimate Windows guest resources");plan_button.clicked.connect(self.estimate_resources);layout.addWidget(plan_button)
         disk_button=QPushButton('Create new virtual disk');disk_button.clicked.connect(self.create_virtual_disk);layout.addWidget(disk_button)
+        self.guest_disk=None
+        self.disk_status=QLabel('No virtual disk selected.');self.disk_status.setWordWrap(True);self.disk_status.setTextFormat(Qt.TextFormat.PlainText);layout.addWidget(self.disk_status)
+        review_disk=QPushButton('Review existing virtual disk');review_disk.clicked.connect(self.choose_guest_disk);layout.addWidget(review_disk)
         self.install_media=None
         self.media_status=QLabel('No installer ISO selected.');self.media_status.setWordWrap(True);self.media_status.setTextFormat(Qt.TextFormat.PlainText);layout.addWidget(self.media_status)
         media_button=QPushButton('Review installer ISO');media_button.clicked.connect(self.choose_install_media);layout.addWidget(media_button)
@@ -47,6 +50,15 @@ class WindowsBridge(QWidget):
             path=self.disk_creator(target,plan.disk_gib)
             self.status.setText("New empty virtual disk created: "+str(path));return True
         except (ValueError,OSError,subprocess.SubprocessError) as e:self.status.setText(str(e));return False
+    def choose_guest_disk(self):
+        path,_=QFileDialog.getOpenFileName(self,"Review a standalone virtual disk","","QCOW2 (*.qcow2)")
+        if not path:return False
+        self.guest_disk=None
+        try:
+            disk=inspect_disk(path);self.guest_disk=disk
+            self.disk_status.setText(f"{disk.path.name} — {disk.size_gib} GiB. Existing contents and use not checked.")
+            return True
+        except (ValueError,OSError,subprocess.SubprocessError) as e:self.disk_status.setText(str(e));return False
     def choose_install_media(self):
         path,_=QFileDialog.getOpenFileName(self,"Select a licensed installer image","","ISO (*.iso)")
         if not path:return False

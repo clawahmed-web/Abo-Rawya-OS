@@ -812,4 +812,19 @@ class QtSmoke(unittest.TestCase):
                     self.assertFalse(w.choose_install_media())
                     self.assertIsNone(w.install_media)
         finally:w.close()
+    def test_guest_disk_review_ui_clears_invalid_selection(self):
+        from windows_bridge import WindowsBridge
+        from vm_disk import DiskInfo
+        from PyQt6.QtWidgets import QFileDialog
+        w=WindowsBridge()
+        try:
+            with patch.object(QFileDialog,"getOpenFileName",return_value=("/tmp/fixture.qcow2","")):
+                with patch("windows_bridge.inspect_disk",return_value=DiskInfo(Path("/tmp/fixture.qcow2"),64)):
+                    self.assertTrue(w.choose_guest_disk())
+                    self.assertIn("64 GiB",w.disk_status.text())
+                with patch("windows_bridge.inspect_disk",side_effect=ValueError("invalid image")):
+                    self.assertFalse(w.choose_guest_disk())
+                    self.assertIsNone(w.guest_disk)
+                    self.assertIn("invalid image",w.disk_status.text())
+        finally:w.close()
 if __name__=="__main__":unittest.main()

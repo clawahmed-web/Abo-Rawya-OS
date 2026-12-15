@@ -24,4 +24,4 @@ Patch 089 candidate: read docs/GAME_COMPATIBILITY.md and inspect exact SHA tripl
 
 091 candidate: Windows Bridge local VM controls; check exact SHA triple QA before promotion. See docs/WINDOWS_BRIDGE.md. No actual licensed Windows guest yet.
 
-Candidate chain 115–116: verify exact SHAs and all three jobs before sequential promotion. No actual Windows guest installed.
+Candidate chain 115–117: verify exact SHAs and all three jobs before promotion. ISO 108 passed all boot checks; no Windows guest installed. Next build bounded UEFI/TPM VM configuration from explicitly selected media and new disk, verify actual libvirt integration before claiming guest creation.
