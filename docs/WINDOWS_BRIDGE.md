@@ -36,3 +36,5 @@ Evidence: 089 actual Android emulator fixture success, not Waydroid. 090 actual 
 120: distinguish Secure Boot-capable OVMF filenames and matching Microsoft-key template from ordinary firmware. File presence is not proof of keys or enforcement. No guest NVRAM modification.
 
 121: preview libvirt guest XML after disk/media review and TPM capability check. Secure Boot loader and NVRAM template, SMM, TPM 2.0 emulator and local-only VNC. No persistent VM or NVRAM created; real firmware enforcement requires boot evidence.
+
+122: review XML then explicitly confirm libvirt define --validate; no automatic start. Existing name rejected and resulting UUID verified. Actual firmware boot evidence pending.

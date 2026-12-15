@@ -197,3 +197,6 @@
 
 - 120 verified and promoted; triple QA 49494478442.
 - 121 candidate: reviewable libvirt Q35 Windows XML with Secure Boot OVMF, TPM 2.0, SATA disk and read-only ISO, loopback console. QA pending; no guest defined or booted.
+
+- 121 verified and promoted; triple QA 49495092555.
+- 122 candidate: explicit consent to define new local libvirt guest, UUID verification and duplicate name rejection; mocked functional tests. Actual libvirt/QEMU Secure Boot and TPM boot evidence pending.
