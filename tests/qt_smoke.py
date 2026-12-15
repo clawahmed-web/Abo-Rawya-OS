@@ -503,6 +503,29 @@ class QtSmoke(unittest.TestCase):
                     w.show_report(str(p))
                     self.assertFalse(w.exe_trust.isChecked())
         finally:w.close()
+    def test_exe_vm_transfer_requires_explicit_consent(self):
+        from test_pe_inspect import fixture
+        from PyQt6.QtWidgets import QFileDialog
+        w=RuntimeWindow()
+        try:
+            with tempfile.TemporaryDirectory() as d:
+                p=Path(d)/"sample.exe";p.write_bytes(fixture())
+                dest=Path(d)/"transfer.iso"
+                with patch("runtime_window.shutil.which",side_effect=lambda name: "/usr/bin/"+name if name in ("virsh","wine","xorriso") else None):
+                    w.show_report(str(p))
+                    self.assertTrue(w.vm_media_button.isEnabled())
+                    self.assertFalse(w.run_button.isEnabled())
+                    with patch.object(QFileDialog,"getSaveFileName",return_value=(str(dest),"ISO")),patch("runtime_window.export_media",return_value=dest) as export:
+                        with patch.object(QMessageBox,"question",return_value=QMessageBox.StandardButton.No):
+                            self.assertFalse(w.prepare_vm_media())
+                        export.assert_not_called()
+                        with patch.object(QMessageBox,"question",return_value=QMessageBox.StandardButton.Yes):
+                            self.assertTrue(w.prepare_vm_media())
+                        export.assert_called_once_with(str(p),w.exe_identity,str(dest))
+                    self.assertIsNone(w.process)
+                    w.exe_trust.setChecked(True)
+                    self.assertFalse(w.vm_media_button.isEnabled())
+        finally:w.close()
     def test_exe_routing_ui_trust_and_consent(self):
         from test_pe_inspect import fixture
         w=RuntimeWindow()
