@@ -8,6 +8,7 @@ on:
       - 'qa/patch-128*'
       - 'qa/patch-129*'
       - 'qa/patch-130*'
+      - 'qa/patch-131*'
   workflow_dispatch:
     inputs:
       iso_url:
@@ -39,7 +40,7 @@ jobs:
       - run: python3 tests/test_windows_boot_transitions.py
       - run: bash tests/windows_boot_runtime.sh /tmp/windows.iso
         env:
-          RAWYA_BOOT_PROFILE: ${{ (startsWith(github.ref_name, 'qa/patch-128') || startsWith(github.ref_name, 'qa/patch-129') || startsWith(github.ref_name, 'qa/patch-130')) && 'quick' || 'full' }}
+          RAWYA_BOOT_PROFILE: ${{ (startsWith(github.ref_name, 'qa/patch-128') || startsWith(github.ref_name, 'qa/patch-129') || startsWith(github.ref_name, 'qa/patch-130') || startsWith(github.ref_name, 'qa/patch-131')) && 'quick' || 'full' }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
