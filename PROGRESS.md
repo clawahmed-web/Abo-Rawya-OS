@@ -237,3 +237,5 @@
 
 - 131 verified and promoted at ca43598a7d850554991c2def509bfdad657cb643; triple QA 49581209566 passed after transient apt 403 retry, runtime 49581209587 passed. Artifact 16900666624 archive digest and all QMP screenshot hashes verified; 1280x800 visual evidence confirms the three installer pages, deletion consent unchecked.
 - 132 candidate: begin Issue #1 EXE launch routing with bounded read-only PE architecture and executable-kind inspection. Reject malformed, unsupported, truncated and nonregular files; no execution or malware-safety claim. Unit and regression QA pending. UI and routing remain subsequent work.
+
+- 132 retry1: initial QA 49583605753 failed on directory rejection because fdopen raised before fstat. Validate descriptor before fdopen, close it on rejection; keep all negative tests. Fresh triple QA required.
