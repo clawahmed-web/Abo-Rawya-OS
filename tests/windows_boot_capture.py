@@ -13,13 +13,30 @@ def capture_schedule(profile):
         return 12, 15
     raise ValueError('Unknown capture profile')
 
+def validate_ppm(data):
+    # QEMU screendump emits binary P6 with a three-line header.
+    parts = data.split(b'\n', 3)
+    if len(parts) != 4 or parts[0] != b'P6' or parts[2] != b'255':
+        raise ValueError('Invalid P6 header')
+    dimensions = parts[1].split()
+    if len(dimensions) != 2 or not all(x.isdigit() and len(x) <= 5 for x in dimensions):
+        raise ValueError('Invalid P6 dimensions')
+    width, height = map(int, dimensions)
+    if not (1 <= width <= 16384 and 1 <= height <= 16384):
+        raise ValueError('P6 dimensions out of bounds')
+    if len(parts[3]) != width * height * 3:
+        raise ValueError('Incomplete or oversized P6 raster')
+    return width, height
+
 def verify_transitions(out):
     names = ('before-next.ppm', 'after-next.ppm', 'setup-options.ppm')
     hashes = {}
     for name in names:
         data = (out / name).read_bytes()
-        if not data.startswith(b'P6\n') or len(data) < 1024:
-            raise ValueError('Invalid screenshot: ' + name)
+        try:
+            validate_ppm(data)
+        except ValueError as exc:
+            raise ValueError('Invalid screenshot: ' + name) from exc
         hashes[name] = hashlib.sha256(data).hexdigest()
     if len(set(hashes.values())) != len(names):
         raise ValueError('Installer transition screenshots are identical')
