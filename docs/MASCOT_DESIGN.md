@@ -20,3 +20,5 @@ Owner update: visual direction is the rounded digital-face animal mascot referen
 103: disabling auto playback clears its music state; missing/failing probe resets it, and a real subprocess fixture verifies status delivery and privacy override. This fixture is not a real player or an MPRIS integration test.
 
 105: local PNG reference sheet import, bounded image size, re-encoded image, no silent overwrite. Stored by existing species/form. Does not validate six views visually or create a 3D model.
+
+106: import and preview local reference sheets inside Mascot Studio, scoped to selected species/form. No final 3D asset generation or playback.

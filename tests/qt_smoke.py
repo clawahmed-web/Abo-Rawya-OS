@@ -728,4 +728,26 @@ class QtSmoke(unittest.TestCase):
             source.write_bytes(b"invalid")
             with self.assertRaises(ValueError):import_reference(MascotSelection("wolf","gaming"),source,store)
             self.assertFalse(reference_path(MascotSelection("wolf","gaming"),store).exists())
+    def test_mascot_studio_reference_import_preview(self):
+        from PyQt6.QtGui import QImage,QColor
+        from PyQt6.QtWidgets import QFileDialog
+        from mascot_references import reference_path
+        w=MascotStudio()
+        try:
+            with tempfile.TemporaryDirectory() as d:
+                source=Path(d)/"reference.png"
+                image=QImage(80,40,QImage.Format.Format_RGB32);image.fill(QColor("red"));self.assertTrue(image.save(str(source)))
+                w.species.setCurrentIndex(w.species.findData("turtle"))
+                w.form.setCurrentIndex(w.form.findData("coding"))
+                target=reference_path(w.selected())
+                if target.exists():target.unlink()
+                with patch.object(QFileDialog,"getOpenFileName",return_value=(str(source),"PNG")):
+                    self.assertTrue(w.choose_reference())
+                    self.assertTrue(target.exists())
+                    self.assertFalse(w.reference_preview.pixmap().isNull())
+                    self.assertFalse(w.choose_reference())
+                w.form.setCurrentIndex(w.form.findData("normal"))
+                self.assertIn("No reference",w.reference_status.text())
+                target.unlink()
+        finally:w.close()
 if __name__=="__main__":unittest.main()
