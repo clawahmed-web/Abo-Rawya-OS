@@ -1,6 +1,7 @@
 import sys,shutil
 from PyQt6.QtCore import QProcess,QProcessEnvironment
 from launch_plan import plan
+from review_entry import review_argument
 from exe_route import recommend
 from exe_identity import identify,require_same
 from exe_stage import stage_exe
@@ -256,5 +257,12 @@ class RuntimeWindow(QWidget):
         urls=event.mimeData().urls()
         if len(urls)==1 and urls[0].isLocalFile():self.show_report(urls[0].toLocalFile());event.acceptProposedAction()
 def main():
-    app=QApplication(sys.argv);window=RuntimeWindow();window.show();return app.exec()
+    app=QApplication([sys.argv[0]])
+    try:
+        selected=review_argument(sys.argv[1:])
+    except (ValueError,OSError) as exc:
+        QMessageBox.warning(None,'Rawya EXE review',str(exc));return 2
+    window=RuntimeWindow()
+    if selected:window.show_report(selected)
+    window.show();return app.exec()
 if __name__=="__main__":sys.exit(main())
