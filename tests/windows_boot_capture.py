@@ -40,6 +40,12 @@ def capture(sock, out):
             time.sleep(15)
             command("screendump", filename=str(out / "after-next.ppm"))
             evidence["next_key_sent"] = True
+            # Advance once from keyboard settings to the setup-option screen.
+            # Do not accept installation terms or select any disk.
+            command("send-key", keys=[{"type": "qcode", "data": "ret"}], **{"hold-time": 100})
+            time.sleep(15)
+            command("screendump", filename=str(out / "setup-options.ppm"))
+            evidence["keyboard_next_sent"] = True
             evidence["status"] = command("query-status")
             (out / "qmp.json").write_text(json.dumps(evidence, indent=2))
             assert evidence["status"]["running"]

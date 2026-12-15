@@ -4,6 +4,7 @@ on:
     branches:
       - 'qa/patch-125*'
       - 'qa/patch-126*'
+      - 'qa/patch-127*'
   workflow_dispatch:
     inputs:
       iso_url:

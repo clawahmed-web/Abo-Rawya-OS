@@ -223,3 +223,5 @@
 - 125 retry7: run 49518920034 passed runtime but all twelve screenshots after initial firmware were black. Prefer KVM when accessible, retain TCG fallback, explicitly use standard VGA and extend capture to 15 minutes. Visual gate remains pending.
 - 125 verified and promoted: triple QA 49521535112, runtime 49521535353, artifact 16871801742. All 30 frames visually show Windows 11 language setup; KVM confirmed. No installation performed.
 - 126 candidate: capture before and after a single Enter on installer language screen, to verify guest input and next setup page. Visual and triple QA pending; no installation consent or disk selection.
+- 126 verified and promoted: triple QA 49529388878, runtime 49529389099, artifact 16877492104; visual before/after confirms language to keyboard settings transition.
+- 127 candidate: advance from keyboard settings to setup options and capture evidence without accepting terms or selecting a disk. Triple QA and visual runtime pending.
