@@ -20,3 +20,5 @@ qemu-utils
 libvirt-daemon-system
 libvirt-daemon-driver-qemu
 ovmf
+clamav
+clamav-freshclam
