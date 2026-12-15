@@ -6,6 +6,7 @@ from vm_readiness import inspect_host,describe
 from vm_resources import recommend,validate
 from vm_firmware import describe_firmware,describe_secure
 from vm_tpm import probe as probe_tpm
+from vm_definition import build_xml
 from vm_disk import create_disk,inspect_disk
 from vm_install_media import inspect_iso
 from windows_vm import URIS,guests,start_guest,shutdown_guest,console_plan
@@ -26,6 +27,7 @@ class WindowsBridge(QWidget):
         self.install_media=None
         self.media_status=QLabel('No installer ISO selected.');self.media_status.setWordWrap(True);self.media_status.setTextFormat(Qt.TextFormat.PlainText);layout.addWidget(self.media_status)
         media_button=QPushButton('Review installer ISO');media_button.clicked.connect(self.choose_install_media);layout.addWidget(media_button)
+        preview=QPushButton('Preview Windows VM configuration');preview.clicked.connect(self.preview_definition);layout.addWidget(preview)
         self.connection=QComboBox();self.connection.addItems(URIS);layout.addWidget(self.connection)
         self.items=QListWidget();layout.addWidget(self.items)
         self.connection.currentIndexChanged.connect(lambda _:self.items.clear())
@@ -71,6 +73,21 @@ class WindowsBridge(QWidget):
             self.media_status.setText(f"{media.path.name} — {media.volume_id} — {media.size_bytes/1024**3:.2f} GiB. Structure only; authenticity and bootability unverified.")
             return True
         except (ValueError,OSError) as e:self.media_status.setText(str(e));return False
+    def preview_definition(self):
+        if self.guest_disk is None or self.install_media is None:
+            self.status.setText("Review a virtual disk and licensed installer ISO first.");return False
+        try:
+            plan=self.estimate_resources()
+            if plan is None:return False
+            if self.guest_disk.size_gib<64:raise ValueError("Guest disk must be at least 64 GiB")
+            if not probe_tpm()[0]:raise ValueError("TPM 2.0 capability not available")
+            disk=inspect_disk(self.guest_disk.path)
+            media=inspect_iso(self.install_media.path)
+            xml=build_xml("Rawya-Windows",plan,disk.path,media.path)
+            dialog=QMessageBox(self);dialog.setWindowTitle("Review VM configuration")
+            dialog.setText("Preview only. No guest defined or started.");dialog.setDetailedText(xml);dialog.exec()
+            return True
+        except (ValueError,OSError,subprocess.SubprocessError) as e:self.status.setText(str(e));return False
     def refresh(self):
         self.items.clear()
         try:

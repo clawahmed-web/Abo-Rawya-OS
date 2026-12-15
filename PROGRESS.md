@@ -194,3 +194,6 @@
 
 - 119 verified and promoted; triple QA 49494104312.
 - 120 candidate: Secure Boot firmware and matching enrolled-key template discovery, Windows Bridge status and negative tests. QA pending; enforcement not verified.
+
+- 120 verified and promoted; triple QA 49494478442.
+- 121 candidate: reviewable libvirt Q35 Windows XML with Secure Boot OVMF, TPM 2.0, SATA disk and read-only ISO, loopback console. QA pending; no guest defined or booted.
