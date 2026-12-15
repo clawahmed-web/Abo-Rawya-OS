@@ -1,0 +1,20 @@
+name: Secure Boot enforcement
+on:
+  push:
+    branches: ['qa/patch-124*']
+  workflow_dispatch:
+jobs:
+  enforcement:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y qemu-system-x86 ovmf gnu-efi sbsigntool openssl python3-virt-firmware
+      - run: bash tests/secure_boot_enforcement.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: enforcement-evidence
+          path: enforcement-evidence/
