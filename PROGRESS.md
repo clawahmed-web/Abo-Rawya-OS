@@ -147,3 +147,5 @@
 - 095–097 verified, promoted; exact QA runs 49480632383, 49480812765, 49480827465. Earlier connector error resolved.
 
 - 098 candidate: fix frozen-mode movement, cursor reactions and idle painting. Independent QA pending.
+
+- 099 candidate: manual activity modes and dark incognito mascot appearance. Independent QA pending.

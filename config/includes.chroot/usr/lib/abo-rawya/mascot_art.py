@@ -8,9 +8,10 @@ def ellipse(p,x,y,w,h,c):
 def shape(p,points,c):
     p.setPen(Qt.PenStyle.NoPen);p.setBrush(QColor(c));p.drawPolygon(QPolygonF([QPointF(x,y) for x,y in points]))
 
-def draw_body(p,selection,look=(0.0,0.0),sleeping=False):
+def draw_body(p,selection,look=(0.0,0.0),sleeping=False,private=False):
     species=selection.species;form=selection.form
     primary=QColor(selection.character.primary);accent=QColor(selection.character.accent)
+    if private:primary=QColor('#30313b');accent=QColor('#858195')
     ellipse(p,17,79,63,9,"#440c1029")
     if species=="turtle":
         ellipse(p,12,43,73,38,primary.darker(155))
@@ -41,10 +42,10 @@ def draw_body(p,selection,look=(0.0,0.0),sleeping=False):
         shape(p,[(20,45),(47,59),(76,45),(68,62),(27,62)],accent)
     elif species!="turtle":
         ellipse(p,32,47,32,17,accent)
-    if form=="android":
+    if form=="android" or private:
         p.setPen(Qt.PenStyle.NoPen);p.setBrush(QColor("#202748"));p.drawRoundedRect(QRectF(23,31,50,28),11,11)
         ellipse(p,45,16,6,6,"#78eeec")
-        eyes="#78eeec"
+        eyes="#d2c4ef" if private else "#78eeec"
     else:
         eyes="#24263c"
     for x in (34,54):
@@ -54,7 +55,7 @@ def draw_body(p,selection,look=(0.0,0.0),sleeping=False):
         else:
             ellipse(p,x,37,9,12,eyes)
             ellipse(p,x+2+dx,40+dy,3,4,"#ffffff")
-    if form in ("hybrid","gaming","coding"):
+    if not private and form in ("hybrid","gaming","coding"):
         ellipse(p,13,36,12,17,"#30334f");ellipse(p,71,36,12,17,"#30334f")
         glow={"hybrid":"#80eddd","gaming":"#f675fc","coding":"#68b8ff"}[form]
         ellipse(p,16,40,6,9,glow);ellipse(p,74,40,6,9,glow)
@@ -62,4 +63,4 @@ def draw_body(p,selection,look=(0.0,0.0),sleeping=False):
             p.setPen(QPen(QColor(glow),2));p.setBrush(Qt.BrushStyle.NoBrush);p.drawRoundedRect(QRectF(27,33,42,20),7,7)
         if form=="coding":
             p.setPen(QColor(glow));p.setFont(QFont("Sans Serif",8));p.drawText(QRectF(32,65,32,13),Qt.AlignmentFlag.AlignCenter,"</>")
-    return "#78eeec" if form=="android" else "#382841"
+    return "#d2c4ef" if private else "#78eeec" if form=="android" else "#382841"

@@ -83,6 +83,9 @@ class Mascot(QWidget):
             self.signature_start=None;self.rest.sleep();self.manual_sleep=True;self.play.reset();self.proximity.reset();self.state.set_mood("sleeping")
         self.update()
         return True
+    def select_activity(self,mode):
+        if mode not in ('normal','gaming','private','video','music'):raise ValueError('Unknown activity mode')
+        return self.set_activity(Activity(**({mode:True} if mode!='normal' else {})))
     def set_activity(self,activity):
         self.activity=activity;reaction=self.current_reaction()
         if not reaction.animated:self.signature_start=None;self.play.reset()
@@ -150,7 +153,7 @@ class Mascot(QWidget):
         if self.state.mood=="eating":
             pose=sample(time.monotonic()-self.feedback_start,not self.current_reaction().animated)
             p.translate(48,48);p.scale(pose.sx,pose.sy);p.translate(-48,-48)
-        mouth=draw_body(p,self.selection,look=(self.proximity.dx,self.proximity.dy),sleeping=(self.rest.sleeping or (blink and self.state.mood=='happy')))
+        mouth=draw_body(p,self.selection,private=self.current_reaction().mode=='incognito',look=(self.proximity.dx,self.proximity.dy),sleeping=(self.rest.sleeping or (blink and self.state.mood=='happy')))
         p.setPen(QPen(QColor(mouth),2))
         if pose is not None:
             p.setPen(Qt.PenStyle.NoPen)
@@ -264,6 +267,9 @@ class Mascot(QWidget):
         react=menu.addAction("React to cursor");react.setCheckable(True);react.setChecked(self.cursor_reactions)
         nap=menu.addAction("Wake up" if self.rest.sleeping else "Take a nap")
         auto=menu.addAction("Sleep when cursor is idle");auto.setCheckable(True);auto.setChecked(self.auto_sleep)
+        modes=menu.addMenu("Activity mode");mode_actions={}
+        for key,label in (("normal","Normal"),("gaming","Gaming"),("private","Incognito"),("video","Movie"),("music","Music")):
+            act=modes.addAction(label);act.setCheckable(True);act.setChecked(key==("private" if self.activity.private else "gaming" if self.activity.gaming else "video" if self.activity.video else "music" if self.activity.music else "normal"));mode_actions[act]=key
         signature=menu.addAction(PROFILES[self.selection.species].name)
         home=menu.addAction("Open mascot home")
         close=menu.addAction("Hide mascot")
@@ -279,6 +285,7 @@ class Mascot(QWidget):
         elif selected==nap:self.toggle_sleep()
         elif selected==auto:
             self.auto_sleep=auto.isChecked();prefs=load();prefs["auto_sleep"]=self.auto_sleep;save(prefs)
+        elif selected in mode_actions:self.select_activity(mode_actions[selected])
         elif selected==signature:self.start_signature()
         elif selected==home:self.open_home()
         elif selected==close: self.close()

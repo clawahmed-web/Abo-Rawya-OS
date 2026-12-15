@@ -10,3 +10,5 @@ Patch 038 delivers only the validated catalog, shared intended-action contract a
 Owner update: visual direction is the rounded digital-face animal mascot reference; expand animal family when approved assets arrive. Every animal must have distinct signature motion clips as well as shared actions. Video playback companion sits beside/on player edge without blocking controls; music mode dances near cursor without intercepting input; incognito has dark colors and no private-content capture. Patch 095 adds temporary species-specific procedural motion with right-click activation; these are not the final video/3D animation assets.
 
 097: event arbitration and live motion suppression for supplied privacy/gaming states; movie/music decisions exist but real player detection, choreography, and automatic mode switching remain separate implementation work.
+
+098 corrects motion suppression, including cursor observation and idle breathing. 099 exposes session-only manual activity selection and a dark procedural incognito palette. This is not browser privacy detection, nor an OS privacy feature. Movie/music automatic integration is pending.
