@@ -1,7 +1,9 @@
 name: Windows installer runtime
 on:
   push:
-    branches: ['qa/patch-125*']
+    branches:
+      - 'qa/patch-125*'
+      - 'qa/patch-126*'
   workflow_dispatch:
     inputs:
       iso_url:

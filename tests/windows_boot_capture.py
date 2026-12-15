@@ -34,6 +34,12 @@ def capture(sock, out):
             for i in range(30):
                 time.sleep(30)
                 command("screendump", filename=str(out / f"boot-{i}.ppm"))
+            # Observe the next installer page without starting installation.
+            command("screendump", filename=str(out / "before-next.ppm"))
+            command("send-key", keys=[{"type": "qcode", "data": "ret"}], **{"hold-time": 100})
+            time.sleep(15)
+            command("screendump", filename=str(out / "after-next.ppm"))
+            evidence["next_key_sent"] = True
             evidence["status"] = command("query-status")
             (out / "qmp.json").write_text(json.dumps(evidence, indent=2))
             assert evidence["status"]["running"]

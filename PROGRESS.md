@@ -221,3 +221,5 @@
 - 125 retry5: run 49516420984 downloaded 8225329152 bytes from Microsoft and passed digest comparison, failed installer file listing. Switch to UDF-aware 7z with exact normalized paths. Fresh runtime pending.
 - 125 retry6: runtime 49517683443 passed media and QMP checks but artifact 16865909825 screenshot shows CD prompt timeout and no bootable option. Send initial Enter via QMP, extend capture to six minutes. Visual approval remains mandatory.
 - 125 retry7: run 49518920034 passed runtime but all twelve screenshots after initial firmware were black. Prefer KVM when accessible, retain TCG fallback, explicitly use standard VGA and extend capture to 15 minutes. Visual gate remains pending.
+- 125 verified and promoted: triple QA 49521535112, runtime 49521535353, artifact 16871801742. All 30 frames visually show Windows 11 language setup; KVM confirmed. No installation performed.
+- 126 candidate: capture before and after a single Enter on installer language screen, to verify guest input and next setup page. Visual and triple QA pending; no installation consent or disk selection.
