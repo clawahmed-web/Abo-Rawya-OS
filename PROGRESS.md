@@ -151,3 +151,6 @@
 - 099 candidate: manual activity modes and dark incognito mascot appearance. Independent QA pending.
 - Retry 098–099: capture fixture stops the timer instead of setting user pause, so it can exercise actual motion under the stricter freeze policy. No additional patch count.
 - 100 candidate: distinct procedural dances for existing species and stationary manual media modes. QA pending.
+- 098 retry1–100 verified and promoted; QA 49483023467, 49483039037, 49483162036.
+
+- 101 candidate: fix independent preference defaults and invalid UTF-8 recovery. Independent QA pending.

@@ -1,4 +1,5 @@
 import json,os,tempfile
+from copy import deepcopy
 from pathlib import Path
 from behavior_rules import Behavior
 from favorites import validate_favorites,DEFAULT_FAVORITES
@@ -7,7 +8,7 @@ DEFAULTS={"mascot_enabled":True,"reduced_motion":False,"mascot_size":96,"mascot_
 def config_path():
     return Path(os.environ.get("XDG_CONFIG_HOME",Path.home()/".config"))/"abo-rawya"/"preferences.json"
 def validate(raw):
-    out=dict(DEFAULTS)
+    out=deepcopy(DEFAULTS)
     if not isinstance(raw,dict):return out
     for key in ("mascot_enabled","reduced_motion","bubble_enabled","cursor_reactions","auto_sleep"):
         if type(raw.get(key)) is bool:out[key]=raw[key]
@@ -32,7 +33,7 @@ def validate(raw):
 def load(path=None):
     path=Path(path or config_path())
     try:return validate(json.loads(path.read_text(encoding="utf-8")))
-    except (OSError,ValueError):return dict(DEFAULTS)
+    except (OSError,ValueError):return deepcopy(DEFAULTS)
 def save(values,path=None):
     path=Path(path or config_path());path.parent.mkdir(parents=True,exist_ok=True,mode=0o700)
     fd,tmp=tempfile.mkstemp(prefix=".prefs-",dir=path.parent)
