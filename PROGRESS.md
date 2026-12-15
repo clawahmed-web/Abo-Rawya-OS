@@ -231,3 +231,6 @@
 - 129 candidate: reject missing, malformed or identical transition screenshots; record SHA256 evidence. Human visual review still required. QA pending.
 
 - 130 candidate: validate QEMU P6 header, bounded dimensions and exact raster length; negative fixtures and runtime QA pending.
+
+- 129/130 evidence: 130 promoted at b484b36f89659f59f7214ac7bac7784bb1580e8b; triple QA 49576513840 and Windows runtime 49576513899 passed. Artifact 16899985003 archive SHA256 matches metadata; all three 1280x800 screenshots match QMP hashes; visual review confirms language, keyboard, and setup selection with deletion consent unchecked. No installation completed.
+- 131 candidate: reject duplicate pixel content even with different valid P6 header spacing; retain raw file hashes, add negative fixture and runtime gate. QA pending. Owner app/security/gaming requirements tracked in issue #1.
