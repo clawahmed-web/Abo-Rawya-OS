@@ -446,16 +446,40 @@ class QtSmoke(unittest.TestCase):
                 with patch("runtime_window.shutil.which",side_effect=lambda name: "/usr/bin/"+name if name=="wine" else None):
                     w.show_report(str(p));w.exe_trust.setChecked(True)
                     self.assertTrue(w.run_button.isEnabled())
-                    with patch.object(QMessageBox,"question",return_value=QMessageBox.StandardButton.Yes),patch("runtime_window.stage_exe",side_effect=replace_after_staging),patch.object(QProcess,"start") as start:
+                    with patch.object(QMessageBox,"question",return_value=QMessageBox.StandardButton.Yes),patch("runtime_window.stage_exe",side_effect=replace_after_staging),patch("runtime_window.require_scan",return_value="Fixture verdict") as scan,patch.object(QProcess,"start") as start:
                         w.launch()
                         start.assert_called_once()
                     self.assertEqual(w.process.program(),"wine")
                     target=Path(w.process.arguments()[0])
                     self.assertNotEqual(target,p)
                     self.assertEqual(target.read_bytes(),original)
+                    scan.assert_called_once_with(target,w.exe_identity.sha256)
                     self.assertEqual(p.read_bytes(),b"replacement")
                     w.cleanup_exe_stage()
                     self.assertFalse(target.exists())
+        finally:w.cleanup_exe_stage();w.close()
+    def test_exe_scan_blocks_launch_and_cleans_stage(self):
+        from test_pe_inspect import fixture
+        from PyQt6.QtCore import QProcess
+        w=RuntimeWindow()
+        try:
+            with tempfile.TemporaryDirectory() as d:
+                p=Path(d)/"sample.exe";p.write_bytes(fixture())
+                targets=[]
+                def blocked(path,digest):
+                    targets.append(path)
+                    raise ValueError("Scanner blocked fixture")
+                with patch("runtime_window.shutil.which",side_effect=lambda name: "/usr/bin/"+name if name=="wine" else None):
+                    w.show_report(str(p));w.exe_trust.setChecked(True)
+                    self.assertTrue(w.run_button.isEnabled())
+                    with patch.object(QMessageBox,"question",return_value=QMessageBox.StandardButton.Yes),patch.object(QMessageBox,"warning") as warn,patch("runtime_window.require_scan",side_effect=blocked),patch.object(QProcess,"start") as start:
+                        w.launch()
+                        start.assert_not_called()
+                        warn.assert_called_once()
+                    self.assertEqual(len(targets),1)
+                    self.assertFalse(targets[0].exists())
+                    self.assertIsNone(w.exe_stage)
+                    self.assertIsNone(w.process)
         finally:w.cleanup_exe_stage();w.close()
     def test_exe_identity_rechecked_after_consent(self):
         from test_pe_inspect import fixture
