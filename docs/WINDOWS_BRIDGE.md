@@ -20,3 +20,5 @@ Evidence: 089 actual Android emulator fixture success, not Waydroid. 090 actual 
 112: new standalone sparse QCOW2 creation with no backing image, 64–512 GiB virtual capacity, 32 GiB host reserve at creation time and atomic no-overwrite publication. Capacity check is not an ongoing space reservation. CI uses real qemu-img and simulated capacity in a temporary directory. No physical disk or Windows install.
 
 113: Windows Bridge explicitly selects a new QCOW2 destination, checks resources on the chosen destination filesystem, and asks for confirmation before creating an empty image. UI test uses injected creator; real disk creation is tested in 112. Windows installation still separate.
+
+114: read-only ISO9660 primary descriptor inspection for user-supplied installer images; returns volume label and byte count. It does not authenticate Microsoft media, prove bootability, support UDF-only images, or mount/install anything. Windows licensing and source verification remain the owner's responsibility.

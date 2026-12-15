@@ -24,4 +24,4 @@ Patch 089 candidate: read docs/GAME_COMPATIBILITY.md and inspect exact SHA tripl
 
 091 candidate: Windows Bridge local VM controls; check exact SHA triple QA before promotion. See docs/WINDOWS_BRIDGE.md. No actual licensed Windows guest yet.
 
-Candidate chain 112–113: verify exact SHAs and three jobs before sequential promotion. No Windows guest or commercial game test claim.
+Candidate chain 112–114: verify exact SHA and three jobs before sequential promotion. ISO 108 checksum, QEMU and KDE passed (49491226654, 49491226728), firmware pending. No actual Windows guest or game tested.

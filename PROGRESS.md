@@ -178,3 +178,4 @@
 - 112 candidate: create new standalone QCOW2 disk with space reserve and atomic no-overwrite. Independent QA pending.
 
 - 113 candidate: consent-gated new virtual disk creation from Windows Bridge. Independent QA pending.
+- 114 candidate: read-only ISO9660 installer-media structural inspection and negative cases; QA pending.
