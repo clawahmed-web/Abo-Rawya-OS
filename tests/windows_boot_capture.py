@@ -1,3 +1,4 @@
+import hashlib
 import json
 import os
 import pathlib
@@ -11,6 +12,18 @@ def capture_schedule(profile):
     if profile == 'quick':
         return 12, 15
     raise ValueError('Unknown capture profile')
+
+def verify_transitions(out):
+    names = ('before-next.ppm', 'after-next.ppm', 'setup-options.ppm')
+    hashes = {}
+    for name in names:
+        data = (out / name).read_bytes()
+        if not data.startswith(b'P6\n') or len(data) < 1024:
+            raise ValueError('Invalid screenshot: ' + name)
+        hashes[name] = hashlib.sha256(data).hexdigest()
+    if len(set(hashes.values())) != len(names):
+        raise ValueError('Installer transition screenshots are identical')
+    return hashes
 
 def capture(sock, out):
     profile = os.environ.get('RAWYA_BOOT_PROFILE', 'full')
@@ -58,6 +71,7 @@ def capture(sock, out):
             command("screendump", filename=str(out / "setup-options.ppm"))
             evidence["keyboard_next_sent"] = True
             evidence["status"] = command("query-status")
+            evidence["screenshot_hashes"] = verify_transitions(out)
             (out / "qmp.json").write_text(json.dumps(evidence, indent=2))
             assert evidence["status"]["running"]
 

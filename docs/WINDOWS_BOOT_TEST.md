@@ -26,3 +26,4 @@ Retry7: prefer accessible KVM, otherwise TCG; explicit standard VGA and 30 captu
 Retry8 verified: KVM, all 30 frames show language settings. Patch 126 adds one Enter and before/after screenshots; human review must confirm actual page transition, not just QMP success.
 Patch 126 visual review confirms language settings to keyboard settings. Patch 127 adds one additional Enter and setup-options capture; review actual screen before promotion.
 Patch 128: quick profile captures 12 frames at 15 seconds; full default retains 30 frames at 30 seconds. Both retain TPM, status and interaction evidence. Quick does not replace full stability checkpoints. Visual approval required.
+Patch 129 adds screenshot integrity and distinctness checks. Different hashes do not prove correct screen semantics; visual review remains mandatory.

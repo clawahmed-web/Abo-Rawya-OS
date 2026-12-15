@@ -227,3 +227,5 @@
 - 127 candidate: advance from keyboard settings to setup options and capture evidence without accepting terms or selecting a disk. Triple QA and visual runtime pending.
 - 127 verified: triple QA 49538626004 and runtime 49538626472; artifact 16879313919 visually confirms Select setup option, deletion consent unchecked. Promoted.
 - 128 candidate: quick 180-second capture profile for interaction testing, full 900-second default retained for stability; schedule unit tests and visual gate pending.
+- 128 promoted: triple QA 49543726153 and runtime 49543726142 succeeded; artifact 16882026448. Automated success alone does not establish screen semantics.
+- 129 candidate: reject missing, malformed or identical transition screenshots; record SHA256 evidence. Human visual review still required. QA pending.

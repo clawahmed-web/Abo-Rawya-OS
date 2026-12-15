@@ -6,6 +6,7 @@ on:
       - 'qa/patch-126*'
       - 'qa/patch-127*'
       - 'qa/patch-128*'
+      - 'qa/patch-129*'
   workflow_dispatch:
     inputs:
       iso_url:
@@ -34,9 +35,10 @@ jobs:
         run: |
           if test -c /dev/kvm; then sudo setfacl -m "u:$(id -un):rw" /dev/kvm; fi
       - run: python3 tests/test_windows_boot_schedule.py
+      - run: python3 tests/test_windows_boot_transitions.py
       - run: bash tests/windows_boot_runtime.sh /tmp/windows.iso
         env:
-          RAWYA_BOOT_PROFILE: ${{ startsWith(github.ref_name, 'qa/patch-128') && 'quick' || 'full' }}
+          RAWYA_BOOT_PROFILE: ${{ (startsWith(github.ref_name, 'qa/patch-128') || startsWith(github.ref_name, 'qa/patch-129')) && 'quick' || 'full' }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
