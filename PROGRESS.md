@@ -135,3 +135,5 @@
 - 091 verified: three gates passed 49423376816, promoted; main unit and Qt smoke also passed. Windows guest not booted.
 
 - 092 candidate: open selected running local VM graphical console with virt-viewer. Independent QA pending.
+
+- 093 candidate: bundle VM console clients and exercise real libvirt test-driver discovery. Independent QA pending.

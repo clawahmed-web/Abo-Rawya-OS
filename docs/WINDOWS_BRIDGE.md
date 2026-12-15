@@ -6,3 +6,5 @@ Initial resource planning for owner's 16 GB host: start with 8 GB guest RAM and 
 Evidence: 089 actual Android emulator fixture success, not Waydroid. 090 actual Win64 executable through Wine 9.0 on CI success (49419893951), not a Windows guest or a game. 091 tests command generation and native GUI using simulated libvirt responses. Real Windows boot and game tests are not yet verified.
 
 092: an explicit console action opens virt-viewer for a running selected local guest only. This is a full VM display, not seamless RemoteApp integration; tests mock the viewer launch.
+
+093: client packages are in the next ISO recipe; regression includes real virsh discovery against the libvirt test driver and a viewer version check. Not a Windows VM boot. The host hypervisor and a licensed guest still need configuration.

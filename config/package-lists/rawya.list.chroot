@@ -12,3 +12,5 @@ wine
 wine64
 default-jre
 apksigner
+libvirt-clients
+virt-viewer
