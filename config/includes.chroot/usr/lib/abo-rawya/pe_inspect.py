@@ -20,10 +20,15 @@ def inspect_pe(path):
     if p.suffix.lower() not in (".exe", ".dll", ".sys"):
         raise ValueError("Unsupported executable extension")
     fd = os.open(p, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
-    with os.fdopen(fd, "rb") as stream:
-        st = os.fstat(stream.fileno())
+    try:
+        st = os.fstat(fd)
         if not stat.S_ISREG(st.st_mode):
             raise ValueError("Expected a regular file")
+        stream = os.fdopen(fd, "rb")
+    except BaseException:
+        os.close(fd)
+        raise
+    with stream:
         dos = stream.read(64)
         if len(dos) != 64 or dos[:2] != b"MZ":
             raise ValueError("Invalid DOS header")
