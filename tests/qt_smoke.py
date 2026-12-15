@@ -585,6 +585,38 @@ class QtSmoke(unittest.TestCase):
                     self.assertIsNone(w.proton_dir)
                     self.assertFalse(w.run_button.isEnabled())
         finally:w.cleanup_exe_stage();w.close()
+    def test_first_workspace_file_manager_setup(self):
+        from file_manager_setup import FileManagerSetup
+        from PyQt6.QtWidgets import QDialog
+        before=load();calls=[]
+        try:
+            save(dict(before,file_manager_setup_done=False))
+            w=FileManagerSetup(checker=lambda name:True,apply_default=lambda name:calls.append(name))
+            try:
+                w.reject()
+                self.assertFalse(load()["file_manager_setup_done"])
+                self.assertEqual(calls,[])
+                w.choices["nemo"].setChecked(True)
+                self.assertTrue(w.apply())
+                self.assertEqual(calls,["nemo"])
+                self.assertEqual(load()["file_manager"],"nemo")
+                self.assertTrue(load()["file_manager_setup_done"])
+                self.assertEqual(w.result(),QDialog.DialogCode.Accepted)
+            finally:w.close()
+            save(dict(before,file_manager_setup_done=False))
+            def fail(name):raise ValueError("association failed")
+            w=FileManagerSetup(checker=lambda name:name=="dolphin",apply_default=fail)
+            try:
+                self.assertFalse(w.choices["nemo"].isEnabled())
+                w.choices["dolphin"].setChecked(True)
+                self.assertFalse(w.apply())
+                self.assertFalse(load()["file_manager_setup_done"])
+                self.assertIn("association failed",w.status.text())
+                self.assertTrue(w.keep())
+                self.assertTrue(load()["file_manager_setup_done"])
+                self.assertEqual(load()["file_manager"],before["file_manager"])
+            finally:w.close()
+        finally:save(before)
     def test_default_file_manager_settings_confirmation(self):
         before=load();w=Settings()
         try:
