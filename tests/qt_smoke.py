@@ -431,6 +431,32 @@ class QtSmoke(unittest.TestCase):
             try:self.assertEqual(other.opacity.value(),75)
             finally:other.close()
         finally:w.close();save(before)
+    def test_exe_launch_uses_reviewed_private_copy(self):
+        from test_pe_inspect import fixture
+        from PyQt6.QtCore import QProcess
+        from exe_stage import stage_exe
+        w=RuntimeWindow()
+        try:
+            with tempfile.TemporaryDirectory() as d:
+                p=Path(d)/"sample.exe";original=fixture();p.write_bytes(original)
+                def replace_after_staging(path,identity):
+                    stage,target=stage_exe(path,identity)
+                    p.write_bytes(b"replacement")
+                    return stage,target
+                with patch("runtime_window.shutil.which",side_effect=lambda name: "/usr/bin/"+name if name=="wine" else None):
+                    w.show_report(str(p));w.exe_trust.setChecked(True)
+                    self.assertTrue(w.run_button.isEnabled())
+                    with patch.object(QMessageBox,"question",return_value=QMessageBox.StandardButton.Yes),patch("runtime_window.stage_exe",side_effect=replace_after_staging),patch.object(QProcess,"start") as start:
+                        w.launch()
+                        start.assert_called_once()
+                    self.assertEqual(w.process.program(),"wine")
+                    target=Path(w.process.arguments()[0])
+                    self.assertNotEqual(target,p)
+                    self.assertEqual(target.read_bytes(),original)
+                    self.assertEqual(p.read_bytes(),b"replacement")
+                    w.cleanup_exe_stage()
+                    self.assertFalse(target.exists())
+        finally:w.cleanup_exe_stage();w.close()
     def test_exe_identity_rechecked_after_consent(self):
         from test_pe_inspect import fixture
         w=RuntimeWindow()
