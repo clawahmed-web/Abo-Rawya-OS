@@ -713,4 +713,19 @@ class QtSmoke(unittest.TestCase):
             self.assertTrue(w.activity.paused);self.assertTrue(w.activity.reduced_motion)
             self.assertFalse(w.current_reaction().animated)
         finally:w.close()
+    def test_reference_import_real_png_and_no_overwrite(self):
+        from mascot_references import import_reference,reference_path
+        from PyQt6.QtGui import QImage,QColor
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d);source=root/"sheet.png";store=root/"refs"
+            image=QImage(60,40,QImage.Format.Format_ARGB32);image.fill(QColor("#415879"))
+            self.assertTrue(image.save(str(source)))
+            selection=MascotSelection("wolf","normal")
+            target=import_reference(selection,source,store)
+            self.assertEqual(target,reference_path(selection,store))
+            self.assertEqual(QImage(str(target)),image)
+            with self.assertRaises(FileExistsError):import_reference(selection,source,store)
+            source.write_bytes(b"invalid")
+            with self.assertRaises(ValueError):import_reference(MascotSelection("wolf","gaming"),source,store)
+            self.assertFalse(reference_path(MascotSelection("wolf","gaming"),store).exists())
 if __name__=="__main__":unittest.main()

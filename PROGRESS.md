@@ -160,3 +160,5 @@
 - 101–103 verified and promoted, QA 49487609456, 49487629824, 49487823668.
 
 - 104 candidate: keep companion awake during media unless manually asleep and retain activity safety flags. Independent QA pending.
+
+- 105 candidate: validated local reference-sheet storage for each existing mascot and appearance. Independent QA pending.
