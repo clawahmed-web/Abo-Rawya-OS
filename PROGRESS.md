@@ -191,3 +191,6 @@
 
 - 118 verified and promoted; triple QA 49493843799.
 - 119 candidate: bounded swtpm TPM 2.0 capability probe in Windows Bridge; no guest state creation. QA pending.
+
+- 119 verified and promoted; triple QA 49494104312.
+- 120 candidate: Secure Boot firmware and matching enrolled-key template discovery, Windows Bridge status and negative tests. QA pending; enforcement not verified.

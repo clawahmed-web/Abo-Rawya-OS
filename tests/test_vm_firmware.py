@@ -19,3 +19,14 @@ class FirmwareTests(unittest.TestCase):
             with self.assertRaises(ValueError):discover(root)
             (root/"OVMF_VARS_4M.fd").touch()
             with self.assertRaises(ValueError):discover(root)
+
+    def test_secure_pair(self):
+        from vm_firmware import discover_secure,describe_secure
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d)
+            (root/"OVMF_CODE_4M.secboot.fd").write_bytes(b"x")
+            (root/"OVMF_VARS_4M.fd").write_bytes(b"x")
+            with self.assertRaises(ValueError):discover_secure(root)
+            (root/"OVMF_VARS_4M.ms.fd").write_bytes(b"x")
+            self.assertEqual(discover_secure(root).variables.name,"OVMF_VARS_4M.ms.fd")
+            self.assertIn("not verified",describe_secure(root))

@@ -32,3 +32,5 @@ Evidence: 089 actual Android emulator fixture success, not Waydroid. 090 actual 
 118: host readiness reports matching OVMF code and variable template files. Does not validate firmware contents or enable Secure Boot, define a VM, or write NVRAM.
 
 119: query swtpm socket capabilities with a five-second timeout; report TPM 2.0 support only when explicitly advertised. No TPM state, guest attachment or Windows boot yet.
+
+120: distinguish Secure Boot-capable OVMF filenames and matching Microsoft-key template from ordinary firmware. File presence is not proof of keys or enforcement. No guest NVRAM modification.

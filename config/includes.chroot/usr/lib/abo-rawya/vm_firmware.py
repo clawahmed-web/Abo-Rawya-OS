@@ -24,3 +24,22 @@ def describe_firmware(root=Path("/usr/share/OVMF")):
         return f"UEFI firmware: {pair.code.name}; variable template: {pair.variables.name}. Read-only discovery; Secure Boot and guest boot not verified."
     except (ValueError,OSError) as exc:
         return str(exc)
+
+def discover_secure(root=Path("/usr/share/OVMF")):
+    """Find Secure Boot firmware and matching Microsoft-key variable template."""
+    root=Path(root)
+    for code,variables in (
+        ("OVMF_CODE_4M.secboot.fd","OVMF_VARS_4M.ms.fd"),
+        ("OVMF_CODE.secboot.fd","OVMF_VARS.ms.fd"),
+    ):
+        paths=(root/code,root/variables)
+        if all(p.is_file() and p.stat().st_size>0 for p in paths):
+            return Firmware(*paths)
+    raise ValueError("Secure Boot firmware and enrolled-key template not found")
+
+def describe_secure(root=Path("/usr/share/OVMF")):
+    try:
+        pair=discover_secure(root)
+        return f"Secure Boot candidate: {pair.code.name}; {pair.variables.name}. Key enrollment and enforcement not verified."
+    except (ValueError,OSError) as exc:
+        return str(exc)
