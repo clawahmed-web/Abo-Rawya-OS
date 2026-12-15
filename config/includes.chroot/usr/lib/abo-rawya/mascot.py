@@ -20,6 +20,7 @@ from rest import Rest
 from idle_pose import idle_pose
 from depth_pose import depth_pose
 from behavior_rules import Behavior
+from signature_motion import PROFILES,sample as signature_pose
 
 class Mascot(QWidget):
     def __init__(self):
@@ -45,6 +46,7 @@ class Mascot(QWidget):
         self.feedback_start=0.0
         self.feedback_until=0.0
         self.feedback_message=''
+        self.signature_start=None
         self.setToolTip("Abshdy — right-click for controls")
     def tick(self):
         screen=QApplication.primaryScreen()
@@ -79,9 +81,16 @@ class Mascot(QWidget):
             self.rest.sleep();self.manual_sleep=True;self.play.reset();self.proximity.reset();self.state.set_mood("sleeping")
         self.update()
         return True
+    def start_signature(self):
+        if self.rest.sleeping or self.feedback_until or self.state.paused or self.state.reduced_motion:return False
+        self.play.reset();self.signature_start=time.monotonic();self.update();return True
     def advance_play(self,g,pos,dt):
         if self.rest.sleeping:
             self.play.reset();return self.play.mode
+        if self.signature_start is not None:
+            if self.state.paused or self.state.reduced_motion or self.feedback_until or time.monotonic()-self.signature_start>=PROFILES[self.selection.species].duration:
+                self.signature_start=None
+            else:return self.play.mode
         near=self.observe_cursor(pos)
         enabled=(self.behavior.play_mode!="off" and self.cursor_reactions and not self.state.paused and not self.state.reduced_motion
                  and not self.feedback_until and self.state.mood in ("happy","surprised"))
@@ -121,6 +130,9 @@ class Mascot(QWidget):
         if mode=="idle" and self.state.mood=="surprised":
             scale,dx,dy=depth_pose(self.proximity.dx,self.proximity.dy,self.proximity.near,self.state.reduced_motion)
             p.translate(48+dx,48+dy);p.scale(scale,scale);p.translate(-48,-48)
+        if self.signature_start is not None and not self.state.paused and not self.rest.sleeping and not self.feedback_until:
+            sig=signature_pose(self.selection.species,time.monotonic()-self.signature_start,self.state.reduced_motion)
+            p.translate(48,78-sig.lift);p.rotate(sig.angle);p.scale(sig.scale_x,sig.scale_y);p.translate(-48,-78)
         pose=None
         if self.state.mood=="eating":
             pose=sample(time.monotonic()-self.feedback_start,self.state.reduced_motion)
@@ -171,6 +183,7 @@ class Mascot(QWidget):
             p.drawPolygon(QPolygonF([QPointF(72,54),QPointF(72,76),QPointF(78,69),QPointF(84,77),QPointF(88,74),QPointF(82,66),QPointF(91,66)]))
         p.end()
     def show_feedback(self,mood,message):
+        self.signature_start=None
         self.play.reset()
         self.rest.wake();self.manual_sleep=False
         self.state.set_mood(mood)
@@ -238,6 +251,7 @@ class Mascot(QWidget):
         react=menu.addAction("React to cursor");react.setCheckable(True);react.setChecked(self.cursor_reactions)
         nap=menu.addAction("Wake up" if self.rest.sleeping else "Take a nap")
         auto=menu.addAction("Sleep when cursor is idle");auto.setCheckable(True);auto.setChecked(self.auto_sleep)
+        signature=menu.addAction(PROFILES[self.selection.species].name)
         home=menu.addAction("Open mascot home")
         close=menu.addAction("Hide mascot")
         selected=menu.exec(event.globalPos())
@@ -252,6 +266,7 @@ class Mascot(QWidget):
         elif selected==nap:self.toggle_sleep()
         elif selected==auto:
             self.auto_sleep=auto.isChecked();prefs=load();prefs["auto_sleep"]=self.auto_sleep;save(prefs)
+        elif selected==signature:self.start_signature()
         elif selected==home:self.open_home()
         elif selected==close: self.close()
 def main():

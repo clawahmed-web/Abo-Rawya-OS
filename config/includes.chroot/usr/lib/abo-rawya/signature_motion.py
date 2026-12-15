@@ -1,0 +1,36 @@
+"""Temporary procedural motion profiles until owner-supplied 3D assets arrive."""
+from dataclasses import dataclass
+from math import sin,pi,isfinite
+from types import MappingProxyType
+@dataclass(frozen=True)
+class Motion:
+    name:str
+    duration:float
+    tilt:float
+    lift:float
+    squash:float
+    beats:int
+PROFILES=MappingProxyType({
+    "wolf":Motion("Watchful head tilt",2.4,12,1,.02,1),
+    "tiger":Motion("Playful pounce",1.8,4,9,.12,1),
+    "turtle":Motion("Shell tuck",2.8,0,0,.18,1),
+    "fox":Motion("Curious two-step",2.0,8,4,.06,2),
+    "cat":Motion("Gentle stretch",2.6,3,1,.10,1),
+})
+@dataclass(frozen=True)
+class Pose:
+    angle:float=0
+    lift:float=0
+    scale_y:float=1
+    scale_x:float=1
+def sample(species,t,reduced=False):
+    profile=PROFILES.get(species)
+    if reduced or profile is None or not isfinite(t) or not 0<t<profile.duration:return Pose()
+    u=t/profile.duration
+    envelope=sin(pi*u)**2
+    wave=sin(2*pi*profile.beats*u)
+    if species=="turtle":
+        return Pose(scale_y=1-profile.squash*envelope,scale_x=1+profile.squash*.5*envelope)
+    if species=="cat":
+        return Pose(profile.tilt*wave*envelope,profile.lift*envelope,1+profile.squash*envelope,1-profile.squash*.5*envelope)
+    return Pose(profile.tilt*wave*envelope,profile.lift*abs(wave)*envelope,1-profile.squash*envelope,1+profile.squash*.5*envelope)

@@ -572,4 +572,19 @@ class QtSmoke(unittest.TestCase):
             self.assertIn("KVM: not accessible",w.host_status.text())
             self.assertIn("16384 MiB",w.host_status.text())
         finally:w.close()
+    def test_species_signature_motion_respects_pause_and_feedback(self):
+        from signature_motion import PROFILES
+        w=Mascot()
+        try:
+            w.timer.stop();w.state.paused=True
+            self.assertFalse(w.start_signature())
+            w.state.paused=False;w.state.reduced_motion=True
+            self.assertFalse(w.start_signature())
+            w.state.reduced_motion=False
+            self.assertTrue(w.start_signature())
+            self.assertIsNotNone(w.signature_start)
+            self.assertIn(w.selection.species,PROFILES)
+            w.show_feedback("reading","test")
+            self.assertIsNone(w.signature_start);self.assertFalse(w.start_signature())
+        finally:w.close()
 if __name__=="__main__":unittest.main()

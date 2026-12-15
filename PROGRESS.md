@@ -138,3 +138,6 @@
 
 - 093 candidate: bundle VM console clients and exercise real libvirt test-driver discovery. Independent QA pending.
 - 094 candidate: read-only VM host readiness and GUI. Independent QA pending.
+- 092–094 verified and promoted; runs 49471562010, 49471578859, 49471696004. Real libvirt test driver only, no Windows guest.
+
+- 095 candidate: species-specific bounded procedural signature animations in live mascot. Independent QA pending.
