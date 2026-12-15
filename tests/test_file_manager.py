@@ -6,7 +6,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"config/includes.chroot/usr/lib/abo-rawya"))
-from file_manager import available, set_default, MANAGERS
+from file_manager import available, set_default, MANAGERS, launch_plan
 from preferences import load, save, validate
 
 
@@ -38,3 +38,13 @@ class FileManagerTests(unittest.TestCase):
             self.assertEqual(load(p)["mascot_size"],120)
             self.assertEqual(validate({"file_manager":"malicious"})["file_manager"],"dolphin")
             self.assertFalse(available("unknown"))
+
+    def test_launch_plan_no_desktop_and_local_paths(self):
+        self.assertEqual(launch_plan("dolphin"),("dolphin",()))
+        self.assertEqual(launch_plan("nemo"),("nemo",("--no-desktop",)))
+        with tempfile.TemporaryDirectory() as d:
+            folder=Path(d)/"folder ; name";folder.mkdir()
+            self.assertEqual(launch_plan("nemo",folder),("nemo",("--no-desktop",str(folder))))
+            for manager, target in (("invalid",folder),("nemo","relative"),("dolphin",folder/"missing")):
+                with self.subTest(manager=manager,target=target),self.assertRaises(ValueError):
+                    launch_plan(manager,target)
