@@ -212,3 +212,12 @@
 - 124 retry: original smoke and triple QA passed (49497890857, 49497890623). Signed EFI loader calls firmware LoadImage on unsigned payload and emits distinct exit only for EFI_SECURITY_VIOLATION. Retry pending.
 - 124 retry2: fix trailing blank line; instrument loader failure paths with distinct exit codes; previous signed boot passed, rejection timed out. No promotion pending fresh QA.
 - 124 retry3: run 49500261880 returned signed=85, unsigned=101 (EFI_ACCESS_DENIED); triple QA 49500261759 passed. Accept explicit policy denial statuses only after same-loader signed positive control and SecureBoot/SetupMode checks. Fresh QA pending.
+- 124 promoted: 49503789330 explicit EFI_ACCESS_DENIED and signed control passed; triple QA 49503789224 passed.
+- 125 candidate: Windows ISO validation and negative fixture tests; actual licensed media boot pending.
+- 125 retry: media QA 49513506028 and triple QA 49513506011 passed. Added manual official ISO runtime workflow and QMP screenshot capture. Real ISO and visual boot verification pending.
+- 125 retry2: automatic push runtime workflow, repository variable URL, published English x64 SHA256 default. Real ISO URL and boot evidence remain pending.
+- 125 retry3: public Microsoft evaluation link discovery and CI evidence; registration is not automated. Matching publisher digest and actual boot still required.
+- 125 retry4: discovery run 49516105038 passed; official EN-US Enterprise 26H2 link and matching published KB5130867 digest pinned. Automatic download with checked redirects. Runtime evidence pending.
+- 125 retry5: run 49516420984 downloaded 8225329152 bytes from Microsoft and passed digest comparison, failed installer file listing. Switch to UDF-aware 7z with exact normalized paths. Fresh runtime pending.
+- 125 retry6: runtime 49517683443 passed media and QMP checks but artifact 16865909825 screenshot shows CD prompt timeout and no bootable option. Send initial Enter via QMP, extend capture to six minutes. Visual approval remains mandatory.
+- 125 retry7: run 49518920034 passed media and QMP but all frames after initial TianoCore were black. Prefer KVM when accessible, retain TCG fallback, explicit standard VGA and twelve-minute capture. No installer confirmation yet.
