@@ -169,3 +169,5 @@
 - Batch 059–108 complete, 108 verified at a7bb0230da401c1003509cf32ed68da48dd69274 (49488733057). Integrated ISO build 49488923132 pending. Batch 109–158 begins.
 
 - 109 candidate: bundle local QEMU/libvirt engine and boot an actual disposable x86 guest in CI. Independent QA pending.
+
+- 110 candidate: bounded guest resource planning with host memory and storage reserve. Independent QA pending.

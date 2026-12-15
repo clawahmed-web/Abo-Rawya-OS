@@ -24,4 +24,4 @@ Patch 089 candidate: read docs/GAME_COMPATIBILITY.md and inspect exact SHA tripl
 
 091 candidate: Windows Bridge local VM controls; check exact SHA triple QA before promotion. See docs/WINDOWS_BRIDGE.md. No actual licensed Windows guest yet.
 
-Candidate chain 109–109: verify exact SHAs and all three jobs before sequential promotion. No Windows guest or commercial game test claim.
+Candidate chain 109–110: verify exact SHAs and all three jobs before sequential promotion. No Windows guest or commercial game test claim.
