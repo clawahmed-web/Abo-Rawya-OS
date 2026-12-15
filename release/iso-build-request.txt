@@ -1,1 +1,1 @@
-Patch 058 checkpoint: build exact approved batch tip and repeat integrated boot/desktop/firmware tests.
+Checkpoint 108 — build integrated live ISO after the verified batch 059–108. Verify source SHA, checksum, QEMU userspace, KDE and BIOS/UEFI separately.

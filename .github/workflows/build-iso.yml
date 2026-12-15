@@ -38,6 +38,8 @@ jobs:
             xorriso -indev "$iso" -ls /live | tee artifacts/live-files.txt
             grep -q 'filesystem.squashfs' artifacts/live-files.txt
           done
+          printf '%s\n' "$GITHUB_SHA" > artifacts/source-commit.txt
+          cp config/package-lists/rawya.list.chroot artifacts/requested-packages.txt
           cd artifacts
           sha256sum *.iso > SHA256SUMS
       - uses: actions/upload-artifact@v4

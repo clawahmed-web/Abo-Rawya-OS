@@ -24,3 +24,5 @@ Owner update: visual direction is the rounded digital-face animal mascot referen
 106: import and preview local reference sheets inside Mascot Studio, scoped to selected species/form. No final 3D asset generation or playback.
 
 107: JPEG or PNG reference input with PNG normalization; explicit confirmation for replacement, failed decoding leaves the previous image intact. Only existing species/form entries are supported.
+
+108 checkpoint packages the accumulated changes into a new ISO when promoted. Requested package list is not an installed package inventory. Integrated boot evidence remains required.
