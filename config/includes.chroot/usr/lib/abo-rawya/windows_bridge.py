@@ -5,6 +5,7 @@ from PyQt6.QtCore import Qt,QProcess
 from vm_readiness import inspect_host,describe
 from vm_resources import recommend,validate
 from vm_firmware import describe_firmware
+from vm_tpm import probe as probe_tpm
 from vm_disk import create_disk,inspect_disk
 from vm_install_media import inspect_iso
 from windows_vm import URIS,guests,start_guest,shutdown_guest,console_plan
@@ -32,7 +33,7 @@ class WindowsBridge(QWidget):
             button=QPushButton(label);button.clicked.connect(callback);layout.addWidget(button)
         self.status=QLabel("No guest queried. Windows must already be configured.");self.status.setWordWrap(True);layout.addWidget(self.status)
     def check_host(self):
-        self.host_status.setText(describe(self.readiness())+'\n'+describe_firmware())
+        self.host_status.setText(describe(self.readiness())+'\n'+describe_firmware()+'\n'+probe_tpm()[1])
     def estimate_resources(self):
         try:
             info=self.readiness();cpu=self.cpu_count()

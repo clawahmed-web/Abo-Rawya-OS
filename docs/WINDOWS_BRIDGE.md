@@ -30,3 +30,5 @@ Evidence: 089 actual Android emulator fixture success, not Waydroid. 090 actual 
 117: explicitly review a standalone QCOW2 file in Windows Bridge; show capacity and clear stale selection after invalid input. Neither attaching existing images nor starting Windows is authorized by review. UI tests use simulated inspector; actual qemu-img inspection is covered separately.
 
 118: host readiness reports matching OVMF code and variable template files. Does not validate firmware contents or enable Secure Boot, define a VM, or write NVRAM.
+
+119: query swtpm socket capabilities with a five-second timeout; report TPM 2.0 support only when explicitly advertised. No TPM state, guest attachment or Windows boot yet.

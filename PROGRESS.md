@@ -188,3 +188,6 @@
 
 - 115–117 verified and promoted; QA runs 49493183288, 49493203112, 49493312704.
 - 118 candidate: read-only matching OVMF firmware discovery in Windows Bridge readiness; tests for missing and mismatched pairs. QA pending; no VM definition or boot.
+
+- 118 verified and promoted; triple QA 49493843799.
+- 119 candidate: bounded swtpm TPM 2.0 capability probe in Windows Bridge; no guest state creation. QA pending.
