@@ -568,6 +568,23 @@ class QtSmoke(unittest.TestCase):
                     self.assertIsNone(w.proton_dir)
                     self.assertFalse(w.run_button.isEnabled())
         finally:w.cleanup_exe_stage();w.close()
+    def test_file_manager_entry_only_reviews_exe(self):
+        from test_pe_inspect import fixture
+        from review_entry import review_argument
+        from PyQt6.QtCore import QProcess
+        w=RuntimeWindow()
+        try:
+            with tempfile.TemporaryDirectory() as d:
+                p=Path(d)/"sample ; name.exe";p.write_bytes(fixture())
+                with patch("runtime_window.shutil.which",side_effect=lambda name: "/usr/bin/"+name if name in ("virsh","wine") else None),patch.object(QProcess,"start") as start:
+                    w.show_report(review_argument(["--review-exe",str(p)]))
+                    self.assertEqual(w.selected,str(p))
+                    self.assertFalse(w.exe_trust.isChecked())
+                    self.assertFalse(w.run_button.isEnabled())
+                    self.assertIn("SHA256:",w.details.toPlainText())
+                    self.assertIsNone(w.process)
+                    start.assert_not_called()
+        finally:w.close()
     def test_exe_routing_ui_trust_and_consent(self):
         from test_pe_inspect import fixture
         w=RuntimeWindow()
