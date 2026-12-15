@@ -6,6 +6,7 @@ from exe_identity import identify,require_same
 from exe_stage import stage_exe
 from exe_scan import require_scan
 from exe_vm_media import export_media
+from proton_engine import proton_plan,proton_environment,review_proton
 from wine_prefix import prefix_for
 from PyQt6.QtWidgets import QApplication,QWidget,QVBoxLayout,QLabel,QPushButton,QFileDialog,QPlainTextEdit,QMessageBox,QCheckBox
 from runtime_probe import inspect
@@ -21,10 +22,11 @@ class RuntimeWindow(QWidget):
         layout=QVBoxLayout(self);layout.addWidget(QLabel("Inspect a package before running it. No file is executed automatically."))
         choose=QPushButton("Choose application");choose.clicked.connect(self.choose);layout.addWidget(choose)
         self.details=QPlainTextEdit();self.details.setReadOnly(True);self.details.document().setMaximumBlockCount(300);layout.addWidget(self.details)
-        self.selected=None;self.process=None;self.exe_identity=None;self.exe_stage=None
+        self.selected=None;self.process=None;self.exe_identity=None;self.exe_stage=None;self.proton_dir=None
         self.exe_trust=QCheckBox('I trust this EXE source (not a malware scan)');self.exe_trust.setEnabled(False);layout.addWidget(self.exe_trust)
         self.exe_game=QCheckBox('This EXE is a game');self.exe_game.setEnabled(False);layout.addWidget(self.exe_game)
         self.exe_trust.toggled.connect(self.refresh_exe_review);self.exe_game.toggled.connect(self.refresh_exe_review)
+        self.proton_button=QPushButton('Choose trusted installed Proton');self.proton_button.setEnabled(False);self.proton_button.clicked.connect(self.choose_proton);layout.addWidget(self.proton_button)
         self.stop_button=QPushButton('Stop running application');self.stop_button.setEnabled(False);self.stop_button.clicked.connect(self.stop);layout.addWidget(self.stop_button)
         self.apk_button=QPushButton("Install APK in Waydroid");self.apk_button.setEnabled(False);self.apk_button.clicked.connect(self.install_apk);layout.addWidget(self.apk_button)
         self.android_desktop=QPushButton("Open Android desktop");self.android_desktop.clicked.connect(self.open_android_desktop);layout.addWidget(self.android_desktop)
@@ -37,13 +39,14 @@ class RuntimeWindow(QWidget):
     def show_report(self,path,reset_review=True):
         self.selected=path
         if reset_review:
-            self.exe_identity=None
+            self.exe_identity=None;self.proton_dir=None
             for control in (self.exe_trust,self.exe_game):
                 control.blockSignals(True);control.setChecked(False);control.blockSignals(False)
         for control in (self.exe_trust,self.exe_game):control.setEnabled(Path(path).suffix.lower()=='.exe')
         self.apk_button.setEnabled(False)
         self.export_apk_button.setEnabled(False)
         self.vm_media_button.setEnabled(False)
+        self.proton_button.setEnabled(False)
         report=inspect(path); lines=[report["kind"],report["note"],""]
         lines.extend(item["id"]+": "+("tool detected" if item["available"] else "not available") for item in report["candidates"])
         try:
@@ -54,6 +57,8 @@ class RuntimeWindow(QWidget):
                 lines.append('SHA256: '+self.exe_identity.sha256)
                 route=self.exe_recommendation(path)
                 lines.extend(['EXE recommendation: '+route.engine,route.reason])
+                self.proton_button.setEnabled(route.engine=='proton-review' and bool(shutil.which('umu-run')) and (self.process is None or self.process.state()==QProcess.ProcessState.NotRunning))
+                if self.proton_dir:lines.append('Selected Proton: '+str(self.proton_dir))
                 self.vm_media_button.setEnabled(route.engine=='windows-vm-review' and bool(shutil.which('xorriso')) and (self.process is None or self.process.state()==QProcess.ProcessState.NotRunning))
             p=self.reviewed_plan(path)
             available=bool(shutil.which(p.executable))
@@ -84,11 +89,24 @@ class RuntimeWindow(QWidget):
         if self.selected and Path(self.selected).suffix.lower()=='.exe':self.show_report(self.selected,reset_review=False)
     def exe_recommendation(self,path):
         return recommend(path,trusted=self.exe_trust.isChecked(),game=self.exe_game.isChecked(),which=shutil.which)
+    def choose_proton(self):
+        if not self.proton_button.isEnabled() or not self.selected:return False
+        target=QFileDialog.getExistingDirectory(self,"Select a trusted installed Proton directory")
+        if not target:return False
+        try:
+            _,root=review_proton(target,finder=shutil.which)
+            self.proton_dir=root
+            self.refresh_exe_review()
+            return True
+        except (OSError,ValueError) as exc:
+            self.proton_dir=None;self.refresh_exe_review()
+            QMessageBox.warning(self,"Proton not available",str(exc));return False
     def reviewed_plan(self,path):
         if Path(path).suffix.lower()=='.exe':
             require_same(path,self.exe_identity)
             route=self.exe_recommendation(path)
-            if route.engine!='wine-review':raise ValueError(route.reason+' VM/Proton execution is not integrated here yet.')
+            if route.engine=='proton-review':return proton_plan(path,self.proton_dir,finder=shutil.which)
+            if route.engine!='wine-review':raise ValueError(route.reason+' Use the VM transfer route where available.')
         return plan(path)
     def prepare_vm_media(self):
         if not self.selected or not self.vm_media_button.isEnabled() or (self.process is not None and self.process.state()!=QProcess.ProcessState.NotRunning):return False
@@ -145,11 +163,14 @@ class RuntimeWindow(QWidget):
         if not self.selected or (self.process is not None and self.process.state()!=QProcess.ProcessState.NotRunning):return
         try:
             selected=self.selected
-            approved_identity=self.exe_identity
+            approved_identity=self.exe_identity;approved_proton=self.proton_dir
             p=self.reviewed_plan(selected)
+            is_proton=p.kind.startswith('Proton game: ')
             if not shutil.which(p.executable):raise ValueError("Runtime is not installed: "+p.executable)
-            if QMessageBox.question(self,"Confirm application execution","Run this trusted file with "+p.executable+"? Programs can access your user files. This is not a security sandbox.")!=QMessageBox.StandardButton.Yes:return
-            if self.selected!=selected or self.exe_identity!=approved_identity or self.reviewed_plan(selected)!=p:raise ValueError('Selection or runtime changed; review again.')
+            prompt="Run this trusted file with "+p.executable+"? Programs can access your user files. This is not a security sandbox."
+            if is_proton:prompt+="\nUse the selected trusted Proton installation. UMU may need to download an initial runtime. No anti-cheat bypass. Only a single EXE is staged; adjacent files are not included."
+            if QMessageBox.question(self,"Confirm application execution",prompt)!=QMessageBox.StandardButton.Yes:return
+            if self.selected!=selected or self.exe_identity!=approved_identity or self.proton_dir!=approved_proton or self.reviewed_plan(selected)!=p:raise ValueError('Selection or runtime changed; review again.')
             args=list(p.args)
             self.cleanup_exe_stage()
             if Path(selected).suffix.lower()=='.exe':
@@ -162,6 +183,11 @@ class RuntimeWindow(QWidget):
             self.process=QProcess(self)
             env=QProcessEnvironment.systemEnvironment()
             if p.executable=="wine":env.insert("WINEPREFIX",str(prefix_for(self.selected)))
+            if is_proton:
+                values=proton_environment(selected,approved_proton,{k:env.value(k) for k in env.keys()},finder=shutil.which)
+                env=QProcessEnvironment()
+                for key,value in values.items():env.insert(key,value)
+                if proton_plan(selected,approved_proton,finder=shutil.which)!=p:raise ValueError("Proton engine changed; review again")
             self.process.setProcessEnvironment(env)
             self.process.setProgram(p.executable);self.process.setArguments(args)
             self.process.errorOccurred.connect(self.process_error)
@@ -183,11 +209,14 @@ class RuntimeWindow(QWidget):
     def process_state_changed(self,state):
         active=state!=QProcess.ProcessState.NotRunning
         self.stop_button.setEnabled(active)
+        self.proton_button.setEnabled(False)
         self.vm_media_button.setEnabled(False)
         if not active and self.selected and Path(self.selected).suffix.lower()=='.exe':
             try:
                 require_same(self.selected,self.exe_identity)
-                self.vm_media_button.setEnabled(self.exe_recommendation(self.selected).engine=='windows-vm-review' and bool(shutil.which('xorriso')))
+                route=self.exe_recommendation(self.selected)
+                self.vm_media_button.setEnabled(route.engine=='windows-vm-review' and bool(shutil.which('xorriso')))
+                self.proton_button.setEnabled(route.engine=='proton-review' and bool(shutil.which('umu-run')))
             except (OSError,ValueError):pass
         self.export_apk_button.setEnabled(False)
         self.apk_button.setEnabled(False)
