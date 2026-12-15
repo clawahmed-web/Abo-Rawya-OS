@@ -1,19 +1,24 @@
 import sys,subprocess
 from PyQt6.QtWidgets import QApplication,QWidget,QVBoxLayout,QLabel,QComboBox,QListWidget,QListWidgetItem,QPushButton,QMessageBox
 from PyQt6.QtCore import Qt,QProcess
+from vm_readiness import inspect_host,describe
 from windows_vm import URIS,guests,start_guest,shutdown_guest,console_plan
 class WindowsBridge(QWidget):
-    def __init__(self,provider=guests,starter=start_guest,stopper=shutdown_guest,viewer=console_plan,launcher=None):
-        super().__init__();self.provider=provider;self.starter=starter;self.stopper=stopper;self.viewer=viewer;self.launcher=launcher or QProcess.startDetached
+    def __init__(self,provider=guests,starter=start_guest,stopper=shutdown_guest,viewer=console_plan,launcher=None,readiness=inspect_host):
+        super().__init__();self.provider=provider;self.starter=starter;self.stopper=stopper;self.viewer=viewer;self.readiness=readiness;self.launcher=launcher or QProcess.startDetached
         self.setWindowTitle("Rawya — Windows Bridge");self.resize(570,430)
         layout=QVBoxLayout(self)
         notice=QLabel("Select an existing, licensed Windows VM. Rawya does not install or bundle Windows. Other guests may appear; verify your selection.");notice.setWordWrap(True);layout.addWidget(notice)
+        self.host_status=QLabel('Host readiness has not been checked.');self.host_status.setWordWrap(True);layout.addWidget(self.host_status)
+        check=QPushButton('Check host readiness');check.clicked.connect(self.check_host);layout.addWidget(check)
         self.connection=QComboBox();self.connection.addItems(URIS);layout.addWidget(self.connection)
         self.items=QListWidget();layout.addWidget(self.items)
         self.connection.currentIndexChanged.connect(lambda _:self.items.clear())
         for label,callback in (("Refresh local guests",self.refresh),("Start selected guest",lambda:self.action("start")),("Request graceful shutdown",lambda:self.action("stop")),("Open guest display",self.open_console)):
             button=QPushButton(label);button.clicked.connect(callback);layout.addWidget(button)
         self.status=QLabel("No guest queried. Windows must already be configured.");self.status.setWordWrap(True);layout.addWidget(self.status)
+    def check_host(self):
+        self.host_status.setText(describe(self.readiness()))
     def refresh(self):
         self.items.clear()
         try:

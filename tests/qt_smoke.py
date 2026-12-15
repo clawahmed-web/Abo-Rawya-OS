@@ -563,4 +563,13 @@ class QtSmoke(unittest.TestCase):
             self.assertEqual(calls,[("virt-viewer",["--connect","qemu:///session",key])])
             w.connection.setCurrentIndex(1);self.assertFalse(w.open_console())
         finally:w.close()
+    def test_windows_bridge_readiness_panel(self):
+        from windows_bridge import WindowsBridge
+        from vm_readiness import Readiness
+        w=WindowsBridge(readiness=lambda:Readiness((("virsh",True),),True,False,16384,100))
+        try:
+            w.check_host()
+            self.assertIn("KVM: not accessible",w.host_status.text())
+            self.assertIn("16384 MiB",w.host_status.text())
+        finally:w.close()
 if __name__=="__main__":unittest.main()

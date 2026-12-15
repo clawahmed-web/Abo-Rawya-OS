@@ -137,3 +137,4 @@
 - 092 candidate: open selected running local VM graphical console with virt-viewer. Independent QA pending.
 
 - 093 candidate: bundle VM console clients and exercise real libvirt test-driver discovery. Independent QA pending.
+- 094 candidate: read-only VM host readiness and GUI. Independent QA pending.

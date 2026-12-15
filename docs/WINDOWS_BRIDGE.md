@@ -8,3 +8,5 @@ Evidence: 089 actual Android emulator fixture success, not Waydroid. 090 actual 
 092: an explicit console action opens virt-viewer for a running selected local guest only. This is a full VM display, not seamless RemoteApp integration; tests mock the viewer launch.
 
 093: client packages are in the next ISO recipe; regression includes real virsh discovery against the libvirt test driver and a viewer version check. Not a Windows VM boot. The host hypervisor and a licensed guest still need configuration.
+
+094: read-only local host readiness panel for client/hypervisor tools, KVM device access, RAM and free space. Home filesystem free space is not necessarily the guest storage pool; GPU and guest compatibility are not verified.
