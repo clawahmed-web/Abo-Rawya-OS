@@ -31,15 +31,20 @@ def validate_ppm(data):
 def verify_transitions(out):
     names = ('before-next.ppm', 'after-next.ppm', 'setup-options.ppm')
     hashes = {}
+    pixel_hashes = set()
     for name in names:
         data = (out / name).read_bytes()
         try:
-            validate_ppm(data)
+            width, height = validate_ppm(data)
         except ValueError as exc:
             raise ValueError('Invalid screenshot: ' + name) from exc
+        # Compare canonical geometry and RGB data, not mutable header spacing.
+        pixels = data.split(b'\n', 3)[3]
+        digest = hashlib.sha256(f'{width} {height}\n'.encode() + pixels).hexdigest()
+        if digest in pixel_hashes:
+            raise ValueError('Installer transition screenshots have identical pixels')
+        pixel_hashes.add(digest)
         hashes[name] = hashlib.sha256(data).hexdigest()
-    if len(set(hashes.values())) != len(names):
-        raise ValueError('Installer transition screenshots are identical')
     return hashes
 
 def capture(sock, out):
