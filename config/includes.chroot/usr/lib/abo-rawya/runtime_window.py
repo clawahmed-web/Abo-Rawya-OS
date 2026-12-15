@@ -5,6 +5,7 @@ from exe_route import recommend
 from exe_identity import identify,require_same
 from exe_stage import stage_exe
 from exe_scan import require_scan
+from exe_vm_media import export_media
 from wine_prefix import prefix_for
 from PyQt6.QtWidgets import QApplication,QWidget,QVBoxLayout,QLabel,QPushButton,QFileDialog,QPlainTextEdit,QMessageBox,QCheckBox
 from runtime_probe import inspect
@@ -28,6 +29,7 @@ class RuntimeWindow(QWidget):
         self.apk_button=QPushButton("Install APK in Waydroid");self.apk_button.setEnabled(False);self.apk_button.clicked.connect(self.install_apk);layout.addWidget(self.apk_button)
         self.android_desktop=QPushButton("Open Android desktop");self.android_desktop.clicked.connect(self.open_android_desktop);layout.addWidget(self.android_desktop)
         self.export_apk_button=QPushButton("Export standalone APK");self.export_apk_button.setEnabled(False);self.export_apk_button.clicked.connect(self.export_apk);layout.addWidget(self.export_apk_button)
+        self.vm_media_button=QPushButton('Prepare Windows VM transfer ISO');self.vm_media_button.setEnabled(False);self.vm_media_button.clicked.connect(self.prepare_vm_media);layout.addWidget(self.vm_media_button)
         self.run_button=QPushButton('Run selected file');self.run_button.setEnabled(False);self.run_button.clicked.connect(self.launch);layout.addWidget(self.run_button)
     def choose(self):
         path,_=QFileDialog.getOpenFileName(self,"Choose application")
@@ -41,6 +43,7 @@ class RuntimeWindow(QWidget):
         for control in (self.exe_trust,self.exe_game):control.setEnabled(Path(path).suffix.lower()=='.exe')
         self.apk_button.setEnabled(False)
         self.export_apk_button.setEnabled(False)
+        self.vm_media_button.setEnabled(False)
         report=inspect(path); lines=[report["kind"],report["note"],""]
         lines.extend(item["id"]+": "+("tool detected" if item["available"] else "not available") for item in report["candidates"])
         try:
@@ -51,6 +54,7 @@ class RuntimeWindow(QWidget):
                 lines.append('SHA256: '+self.exe_identity.sha256)
                 route=self.exe_recommendation(path)
                 lines.extend(['EXE recommendation: '+route.engine,route.reason])
+                self.vm_media_button.setEnabled(route.engine=='windows-vm-review' and bool(shutil.which('xorriso')) and (self.process is None or self.process.state()==QProcess.ProcessState.NotRunning))
             p=self.reviewed_plan(path)
             available=bool(shutil.which(p.executable))
             lines.append("Ready for confirmation" if available else "Runtime missing: "+p.executable)
@@ -86,6 +90,21 @@ class RuntimeWindow(QWidget):
             route=self.exe_recommendation(path)
             if route.engine!='wine-review':raise ValueError(route.reason+' VM/Proton execution is not integrated here yet.')
         return plan(path)
+    def prepare_vm_media(self):
+        if not self.selected or not self.vm_media_button.isEnabled() or (self.process is not None and self.process.state()!=QProcess.ProcessState.NotRunning):return False
+        selected=self.selected;approved=self.exe_identity
+        try:
+            require_same(selected,approved)
+            if self.exe_recommendation(selected).engine!='windows-vm-review':raise ValueError("VM review route required")
+            target,_=QFileDialog.getSaveFileName(self,"Save NEW Windows VM transfer ISO","","ISO (*.iso)")
+            if not target:return False
+            if QMessageBox.question(self,"Confirm VM transfer","Scan this EXE and create read-only transfer media? Use a licensed disposable Windows guest with networking, host shares and clipboard disabled. Attach ISO read-only manually; no automatic guest launch.")!=QMessageBox.StandardButton.Yes:return False
+            if self.selected!=selected or self.exe_identity!=approved or self.exe_recommendation(selected).engine!='windows-vm-review':raise ValueError("Selection or route changed; review again")
+            result=export_media(selected,approved,target)
+            self.details.appendPlainText("Verified VM transfer ISO: "+str(result)+"\nAttach read-only in Windows Bridge/VM manager and run APP.EXE manually in the isolated guest. Guest isolation is not verified by this export.")
+            return True
+        except (OSError,ValueError,TimeoutExpired) as exc:
+            QMessageBox.warning(self,"VM transfer not created",str(exc));return False
     def export_apk(self):
         if not self.selected or not self.export_apk_button.isEnabled():return False
         target,_=QFileDialog.getSaveFileName(self,"Export standalone APK",str(Path(self.selected).with_suffix(".apk")),"Android APK (*.apk)")
@@ -164,6 +183,12 @@ class RuntimeWindow(QWidget):
     def process_state_changed(self,state):
         active=state!=QProcess.ProcessState.NotRunning
         self.stop_button.setEnabled(active)
+        self.vm_media_button.setEnabled(False)
+        if not active and self.selected and Path(self.selected).suffix.lower()=='.exe':
+            try:
+                require_same(self.selected,self.exe_identity)
+                self.vm_media_button.setEnabled(self.exe_recommendation(self.selected).engine=='windows-vm-review' and bool(shutil.which('xorriso')))
+            except (OSError,ValueError):pass
         self.export_apk_button.setEnabled(False)
         self.apk_button.setEnabled(False)
         if not active and self.selected and Path(self.selected).suffix.lower()=='.apk':
