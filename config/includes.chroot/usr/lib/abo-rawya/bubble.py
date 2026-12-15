@@ -2,6 +2,7 @@ import sys
 from pathlib import Path
 from PyQt6.QtCore import Qt, QTimer, QDateTime, QProcess
 from preferences import load,save
+from file_manager import launch_plan as file_manager_plan
 from theme_store import all_themes
 from themes import AURORA
 from system_status import read_status,label
@@ -32,6 +33,7 @@ class Bubble(QWidget):
         self.shortcut_buttons={}
         for title,module in (("Mascot Studio","mascot_studio.py"),("Runtime","runtime_window.py"),("Design","settings.py")):
             b=QPushButton(title);b.clicked.connect(lambda _=False,m=module:self.open_component(m));extra.addWidget(b);self.shortcut_buttons[title]=b
+        files=QPushButton('Files');files.clicked.connect(self.open_files);extra.addWidget(files);self.shortcut_buttons['Files']=files
         self.system_label=QLabel();panel.addWidget(self.system_label);self.system_label.hide()
         self.opacity_controls=QWidget();controls=QHBoxLayout(self.opacity_controls);panel.addWidget(self.opacity_controls)
         controls.addWidget(QLabel('Opacity'));self.opacity=QSlider(Qt.Orientation.Horizontal);self.opacity.setRange(35,100);self.opacity.setValue(load()['bubble_opacity']);controls.addWidget(self.opacity)
@@ -39,6 +41,14 @@ class Bubble(QWidget):
         self.shortcuts.hide()
         self.timer=QTimer(self); self.timer.timeout.connect(self.tick); self.timer.start(1000); self.tick()
         self.adjustSize()
+    def open_files(self):
+        try:
+            program,args=file_manager_plan(load()['file_manager'])
+            ok,_=self.launcher(program,list(args))
+            self.shortcut_buttons['Files'].setToolTip("File manager opened" if ok else "Selected file manager unavailable")
+            return bool(ok)
+        except (OSError,RuntimeError,ValueError) as exc:
+            self.shortcut_buttons['Files'].setToolTip(str(exc));return False
     def open_component(self,module):
         if module not in ("hub.py","mascot_studio.py","runtime_window.py","settings.py"):return False
         try:ok,_=self.launcher("/usr/bin/python3",[str(Path(__file__).with_name(module))]);return bool(ok)
