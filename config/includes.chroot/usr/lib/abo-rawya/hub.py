@@ -7,6 +7,7 @@ from PyQt6.QtGui import QIcon
 from themes import PRESETS,AURORA
 from theme_store import all_themes,read_theme,install_theme,write_theme
 from preferences import load,save
+from file_manager import launch_plan as file_manager_plan
 from favorites import validate_favorites
 
 ROOT = Path(__file__).resolve().parent
@@ -146,8 +147,9 @@ class Hub(QWidget):
 
     def launch(self, label, program, arguments=()):
         try:
+            if label=='Files':program,arguments=file_manager_plan(load()['file_manager'])
             ok, _pid = self.launcher(program, list(arguments))
-        except (OSError, RuntimeError) as error:
+        except (OSError, RuntimeError, ValueError) as error:
             self.status.setText(f"Could not open {label}: {error}")
             return False
         self.status.setText("Opened " + label if ok else "Application unavailable: " + label)
