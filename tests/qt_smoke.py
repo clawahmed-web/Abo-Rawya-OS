@@ -673,4 +673,29 @@ class QtSmoke(unittest.TestCase):
                 self.assertFalse(w.auto_media);self.assertFalse(w.media_timer.isActive())
             self.assertEqual(w.current_reaction().mode,"incognito")
         finally:w.close()
+    def test_media_real_subprocess_status_and_disable(self):
+        from PyQt6.QtCore import QProcess
+        w=Mascot()
+        try:
+            w.timer.stop()
+            with tempfile.TemporaryDirectory() as d:
+                tool=Path(d)/"playerctl"
+                tool.write_text("#!/bin/sh\n[ \"$1\" = --all-players ] && [ \"$2\" = status ] || exit 1\nprintf 'Playing\\n'\n")
+                tool.chmod(0o700)
+                with patch("mascot.shutil.which",return_value=str(tool)):
+                    w.toggle_auto_media(True)
+                    if w.media_process.state()!=QProcess.ProcessState.NotRunning:
+                        self.assertTrue(w.media_process.waitForFinished(3000))
+                    app.processEvents()
+                    self.assertEqual(w.current_reaction().mode,"music")
+                    w.toggle_auto_media(False)
+                    self.assertEqual(w.current_reaction().mode,"normal")
+                    self.assertFalse(w.media_timer.isActive())
+                with patch("mascot.shutil.which",return_value=None):
+                    w.toggle_auto_media(True)
+                    self.assertEqual(w.current_reaction().mode,"normal")
+                    w.select_activity("private")
+                    self.assertFalse(w.auto_media)
+                    self.assertEqual(w.current_reaction().mode,"incognito")
+        finally:w.close()
 if __name__=="__main__":unittest.main()

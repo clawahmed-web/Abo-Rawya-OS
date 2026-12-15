@@ -16,3 +16,5 @@ Owner update: visual direction is the rounded digital-face animal mascot referen
 100: manual music mode now renders species-specific procedural dance loops; manual movie/music modes stop wandering. No real beat sync, cursor orbit, automatic player detection, or video-edge positioning yet.
 
 102: opt-in MPRIS PlaybackStatus polling via playerctl, no titles, file paths, audio or metadata. Every detected playing session is treated as music because the status alone cannot distinguish video. Manual mode selection disables polling. Not tested with a real media player yet; package included in next ISO recipe.
+
+103: disabling auto playback clears its music state; missing/failing probe resets it, and a real subprocess fixture verifies status delivery and privacy override. This fixture is not a real player or an MPRIS integration test.

@@ -56,6 +56,7 @@ class Mascot(QWidget):
         self.auto_media=False
         self.media_process=QProcess(self)
         self.media_process.finished.connect(self.media_finished)
+        self.media_process.errorOccurred.connect(self.media_error)
         self.media_timeout=QTimer(self);self.media_timeout.setSingleShot(True);self.media_timeout.timeout.connect(self.media_process.kill)
         self.media_timer=QTimer(self);self.media_timer.setInterval(3000);self.media_timer.timeout.connect(self.poll_media)
         self.setToolTip("Abshdy — right-click for controls")
@@ -93,17 +94,22 @@ class Mascot(QWidget):
         self.update()
         return True
     def toggle_auto_media(self,enabled):
+        was_enabled=self.auto_media
         self.auto_media=bool(enabled)
         if enabled:self.media_timer.start();self.poll_media()
         else:
             self.media_timer.stop();self.media_timeout.stop()
             if self.media_process.state()!=QProcess.ProcessState.NotRunning:self.media_process.kill()
+            if was_enabled and not (self.activity.private or self.activity.gaming or self.activity.video):self.set_activity(Activity())
     def poll_media(self):
         if not self.auto_media or self.activity.private or self.activity.gaming or self.activity.video:return
         if self.media_process.state()!=QProcess.ProcessState.NotRunning:return
         tool=shutil.which('playerctl')
-        if not tool:return
-        self.media_process.start(tool,['--all-players','status']);self.media_timeout.start(2000)
+        if not tool:self.set_activity(Activity());return
+        self.media_timeout.start(2000);self.media_process.start(tool,['--all-players','status'])
+    def media_error(self,error):
+        self.media_timeout.stop()
+        if self.auto_media and not (self.activity.private or self.activity.gaming or self.activity.video):self.set_activity(Activity())
     def media_finished(self,code,status):
         self.media_timeout.stop()
         data=bytes(self.media_process.readAllStandardOutput()).decode('utf-8','replace')
