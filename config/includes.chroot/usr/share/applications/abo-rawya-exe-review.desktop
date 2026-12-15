@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Review EXE with Rawya
+Name[ar]=مراجعة ملف EXE باستخدام أبو راوية
+Comment=Inspect a Windows executable before explicit approval
+Comment[ar]=افحص الملف التنفيذي قبل الموافقة على تشغيله
+Exec=/usr/bin/python3 /usr/lib/abo-rawya/runtime_window.py --review-exe %f
+TryExec=/usr/bin/python3
+Icon=abo-rawya
+Terminal=false
+NoDisplay=true
+StartupNotify=true
+MimeType=application/x-msdownload;application/vnd.microsoft.portable-executable;application/x-dosexec;
