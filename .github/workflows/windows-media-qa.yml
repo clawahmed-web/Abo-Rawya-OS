@@ -1,0 +1,10 @@
+name: Windows media validation
+on:
+  push:
+    branches: ['qa/patch-125*']
+jobs:
+  media:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m unittest discover -s tests -p test_windows_boot_media.py
