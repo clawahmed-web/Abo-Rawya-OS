@@ -585,6 +585,25 @@ class QtSmoke(unittest.TestCase):
                     self.assertIsNone(w.proton_dir)
                     self.assertFalse(w.run_button.isEnabled())
         finally:w.cleanup_exe_stage();w.close()
+    def test_file_manager_previews_do_not_change_default(self):
+        from file_manager_setup import FileManagerSetup
+        before=load();calls=[]
+        w=FileManagerSetup(checker=lambda name:True,
+            apply_default=lambda name:self.fail("Preview must not change default"),
+            launcher=lambda program,args:(calls.append((program,args)) or True,1))
+        try:
+            w.show();app.processEvents()
+            for name,args in (("dolphin",[str(Path.home())]),("nemo",["--no-desktop",str(Path.home())])):
+                preview=w.previews[name]
+                self.assertFalse(preview.grab().isNull())
+                self.assertTrue(preview.open_preview())
+                self.assertEqual(calls[-1],(name,args))
+            self.assertEqual(load(),before)
+            self.assertNotEqual(w.previews["dolphin"].grab().toImage(),w.previews["nemo"].grab().toImage())
+        finally:w.close()
+        w=FileManagerSetup(checker=lambda name:False,launcher=lambda *args:self.fail("Unavailable preview launched"))
+        try:self.assertFalse(w.previews["nemo"].open_preview())
+        finally:w.close()
     def test_first_workspace_file_manager_setup(self):
         from file_manager_setup import FileManagerSetup
         from PyQt6.QtWidgets import QDialog
