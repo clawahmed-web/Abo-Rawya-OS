@@ -15,3 +15,8 @@ apksigner
 libvirt-clients
 virt-viewer
 playerctl
+qemu-system-x86
+qemu-utils
+libvirt-daemon-system
+libvirt-daemon-driver-qemu
+ovmf

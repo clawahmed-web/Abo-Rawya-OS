@@ -2,8 +2,8 @@
 Canonical repository: https://github.com/clawahmed-web/Abo-Rawya-OS
 Authoritative development branch: main. Always read its HEAD before changing files. A QA branch is a candidate, not an approved release.
 Read AGENTS.md (requirements), PROGRESS.md (patch history and blockers), docs/QA_POLICY.md (three review gates), and this handover.
-Owner wants 50 real, separately committed patches per batch. Current batch is 059–108; total plan is 800. Do not inflate counts.
-Last verified baseline: Patch 103, bedbc487e33f4ded86a0c379414872bfcf6a38d4. Continue batch 059–108.
+Owner wants 50 real, separately committed patches per batch. Current batch is 109–158; total plan is 800. Do not inflate counts.
+Last verified baseline: Patch 108, a7bb0230da401c1003509cf32ed68da48dd69274. Continue batch 109–158. ISO 108 build 49488923132 pending.
 Full source link for any patch: https://github.com/clawahmed-web/Abo-Rawya-OS/tree/<verified SHA>
 Commit changes link: https://github.com/clawahmed-web/Abo-Rawya-OS/commit/<verified SHA>
 Always report exact immutable source link, CI evidence, and unresolved limitations. Never count a pending candidate.
@@ -14,7 +14,7 @@ Always report exact immutable source link, CI evidence, and unresolved limitatio
 4. Maintain PROGRESS.md, this handover when necessary, and actual test evidence. Keep full source in GitHub, not solely in a chat.
 5. Request full ISO builds at checkpoints and check the QEMU userspace, graphical and firmware evidence; verify actual screenshots and real hardware separately. Do not promise all Windows or Android apps work.
 ## Next feature order
-059 onward: strengthen theme editor, desktop layout and customization; developer tools and runtime integration; mascot polish, real desktop compatibility; checkpoint 108.
+109 onward: local VM engine, bounded resource planning, licensed guest provisioning and actual boot evidence; Android and Windows compatibility, desktop and mascot improvements; checkpoint 158.
 ## Current gaps
 Checkpoint 045 ISO build, userspace, KDE and BIOS/UEFI tests passed; later patches and individual application compatibility still require validation. Earlier boot and Qt runner tests succeeded; no claim of verified current ISO, NVIDIA hardware compatibility, real KDE icon collisions, Abshdy AI backend, 100 complete templates or universal app compatibility. Do not install on the owner's disk without separate approval and backup.
 
@@ -24,4 +24,4 @@ Patch 089 candidate: read docs/GAME_COMPATIBILITY.md and inspect exact SHA tripl
 
 091 candidate: Windows Bridge local VM controls; check exact SHA triple QA before promotion. See docs/WINDOWS_BRIDGE.md. No actual licensed Windows guest yet.
 
-Candidate chain 104–108: verify exact SHAs and three jobs in order. On promotion of 108 check ISO build and all downstream boot tests separately. Final mascot assets and real Windows guest pending.
+Candidate chain 109–109: verify exact SHAs and all three jobs before sequential promotion. No Windows guest or commercial game test claim.

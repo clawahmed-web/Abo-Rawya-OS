@@ -22,16 +22,17 @@ jobs:
       - run: bash tests/qa-functional.sh
   regression:
     name: Review 3 - fresh regression and runtime fixtures
-    timeout-minutes: 10
+    timeout-minutes: 15
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - run: bash tests/qa-functional.sh
-      - run: sudo apt-get update && sudo apt-get install -y python3-pyqt6 apksigner libvirt-clients virt-viewer
+      - run: sudo apt-get update && sudo apt-get install -y python3-pyqt6 apksigner libvirt-clients virt-viewer qemu-system-x86 qemu-utils
       - run: QT_QPA_PLATFORM=offscreen /usr/bin/python3 tests/qt_smoke.py
       - run: bash tests/qa-java.sh
       - run: python3 tests/qa_apk_signature.py
       - run: python3 tests/qa_libvirt.py
+      - run: python3 tests/qa_qemu_engine.py
       - run: QT_QPA_PLATFORM=offscreen /usr/bin/python3 tests/capture_ui.py
       - uses: actions/upload-artifact@v4
         with:

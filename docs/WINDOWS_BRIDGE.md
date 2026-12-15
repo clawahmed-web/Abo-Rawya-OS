@@ -10,3 +10,5 @@ Evidence: 089 actual Android emulator fixture success, not Waydroid. 090 actual 
 093: client packages are in the next ISO recipe; regression includes real virsh discovery against the libvirt test driver and a viewer version check. Not a Windows VM boot. The host hypervisor and a licensed guest still need configuration.
 
 094: read-only local host readiness panel for client/hypervisor tools, KVM device access, RAM and free space. Home filesystem free space is not necessarily the guest storage pool; GPU and guest compatibility are not verified.
+
+109: adds the local hypervisor and UEFI package recipe. Regression boots an actual tiny self-authored BIOS guest under QEMU TCG and creates a QCOW2 fixture. Does not provision Windows, configure host permissions, verify KVM acceleration, or change physical disks. Packages will be in a subsequent ISO, not checkpoint 108.
