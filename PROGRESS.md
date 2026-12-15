@@ -234,3 +234,6 @@
 
 - 129/130 evidence: 130 promoted at b484b36f89659f59f7214ac7bac7784bb1580e8b; triple QA 49576513840 and Windows runtime 49576513899 passed. Artifact 16899985003 archive SHA256 matches metadata; all three 1280x800 screenshots match QMP hashes; visual review confirms language, keyboard, and setup selection with deletion consent unchecked. No installation completed.
 - 131 candidate: reject duplicate pixel content even with different valid P6 header spacing; retain raw file hashes, add negative fixture and runtime gate. QA pending. Owner app/security/gaming requirements tracked in issue #1.
+
+- 131 verified and promoted at ca43598a7d850554991c2def509bfdad657cb643; triple QA 49581209566 passed after transient apt 403 retry, runtime 49581209587 passed. Artifact 16900666624 archive digest and all QMP screenshot hashes verified; 1280x800 visual evidence confirms the three installer pages, deletion consent unchecked.
+- 132 candidate: begin Issue #1 EXE launch routing with bounded read-only PE architecture and executable-kind inspection. Reject malformed, unsupported, truncated and nonregular files; no execution or malware-safety claim. Unit and regression QA pending. UI and routing remain subsequent work.
