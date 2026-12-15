@@ -4,13 +4,13 @@ from pathlib import Path
 from behavior_rules import Behavior
 from favorites import validate_favorites,DEFAULT_FAVORITES
 from mascot_catalog import SPECIES, FORMS, DEFAULT_SPECIES, DEFAULT_FORM
-DEFAULTS={"mascot_enabled":True,"reduced_motion":False,"mascot_size":96,"mascot_speed":1.0,"bubble_enabled":True,"theme":"aurora","mascot_species":DEFAULT_SPECIES,"mascot_form":DEFAULT_FORM,"home_width":50,"cursor_reactions":True,"auto_sleep":True,"behavior":Behavior().as_dict(),"favorites":list(DEFAULT_FAVORITES),"bubble_opacity":100,"file_manager":"dolphin"}
+DEFAULTS={"mascot_enabled":True,"reduced_motion":False,"mascot_size":96,"mascot_speed":1.0,"bubble_enabled":True,"theme":"aurora","mascot_species":DEFAULT_SPECIES,"mascot_form":DEFAULT_FORM,"home_width":50,"cursor_reactions":True,"auto_sleep":True,"behavior":Behavior().as_dict(),"favorites":list(DEFAULT_FAVORITES),"bubble_opacity":100,"file_manager":"dolphin","file_manager_setup_done":False}
 def config_path():
     return Path(os.environ.get("XDG_CONFIG_HOME",Path.home()/".config"))/"abo-rawya"/"preferences.json"
 def validate(raw):
     out=deepcopy(DEFAULTS)
     if not isinstance(raw,dict):return out
-    for key in ("mascot_enabled","reduced_motion","bubble_enabled","cursor_reactions","auto_sleep"):
+    for key in ("mascot_enabled","reduced_motion","bubble_enabled","cursor_reactions","auto_sleep","file_manager_setup_done"):
         if type(raw.get(key)) is bool:out[key]=raw[key]
     size=raw.get("mascot_size")
     if type(size) is int and 48<=size<=180:out["mascot_size"]=size
