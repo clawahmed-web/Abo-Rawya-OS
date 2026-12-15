@@ -163,3 +163,4 @@
 
 - 105 candidate: validated local reference-sheet storage for each existing mascot and appearance. Independent QA pending.
 - 106 candidate: reference import and preview UI; QA pending.
+- 107 candidate: support JPEG reference sheets and explicit confirmed replacement. Independent QA pending.

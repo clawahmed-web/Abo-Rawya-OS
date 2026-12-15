@@ -2,7 +2,7 @@
 import sys,time
 from PyQt6.QtCore import Qt,QRectF,QTimer
 from PyQt6.QtGui import QPainter,QColor,QPen,QPixmap
-from PyQt6.QtWidgets import QApplication,QWidget,QVBoxLayout,QHBoxLayout,QFormLayout,QComboBox,QLabel,QPushButton,QFileDialog
+from PyQt6.QtWidgets import QApplication,QWidget,QVBoxLayout,QHBoxLayout,QFormLayout,QComboBox,QLabel,QPushButton,QFileDialog,QMessageBox
 from mascot_catalog import SPECIES,FORMS,MascotSelection
 from mascot_art import draw_body
 from preferences import load,save
@@ -51,7 +51,7 @@ class MascotStudio(QWidget):
         self.motion_button=QPushButton('Preview signature motion');self.motion_button.clicked.connect(self.preview.start_motion);controls.addWidget(self.motion_button)
         self.reference_status=QLabel();self.reference_status.setWordWrap(True);controls.addWidget(self.reference_status)
         self.reference_preview=QLabel();self.reference_preview.setAlignment(Qt.AlignmentFlag.AlignCenter);self.reference_preview.setFixedHeight(100);controls.addWidget(self.reference_preview)
-        ref_button=QPushButton('Import PNG reference sheet');ref_button.clicked.connect(self.choose_reference);controls.addWidget(ref_button)
+        ref_button=QPushButton('Import reference sheet');ref_button.clicked.connect(self.choose_reference);controls.addWidget(ref_button)
         self.apply_button=QPushButton("Save companion");self.apply_button.clicked.connect(self.apply);controls.addWidget(self.apply_button)
         reset=QPushButton("Revert unsaved selection");reset.clicked.connect(self.revert);controls.addWidget(reset)
         self.status=QLabel("Restart the mascot to apply the saved appearance.");self.status.setWordWrap(True);outer.addWidget(self.status)
@@ -73,9 +73,14 @@ class MascotStudio(QWidget):
             self.reference_preview.setPixmap(pix.scaled(240,100,Qt.AspectRatioMode.KeepAspectRatio,Qt.TransformationMode.SmoothTransformation))
             self.reference_status.setText("Reference stored — not a rendered model")
     def choose_reference(self):
-        path,_=QFileDialog.getOpenFileName(self,"Select a reference sheet","","PNG (*.png)")
+        path,_=QFileDialog.getOpenFileName(self,"Select a reference sheet","","Images (*.png *.jpg *.jpeg)")
         if not path:return False
-        try:import_reference(self.selected(),path)
+        target=reference_path(self.selected())
+        replace=False
+        if target.exists() or target.is_symlink():
+            if QMessageBox.question(self,'Replace reference?','Replace the reference for the selected mascot and appearance?')!=QMessageBox.StandardButton.Yes:return False
+            replace=True
+        try:import_reference(self.selected(),path,replace=replace)
         except (ValueError,OSError) as e:self.status.setText(str(e));return False
         self.refresh_reference();self.status.setText("Reference imported; no model conversion performed");return True
     def revert(self):

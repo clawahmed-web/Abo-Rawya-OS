@@ -745,9 +745,27 @@ class QtSmoke(unittest.TestCase):
                     self.assertTrue(w.choose_reference())
                     self.assertTrue(target.exists())
                     self.assertFalse(w.reference_preview.pixmap().isNull())
-                    self.assertFalse(w.choose_reference())
+                    with patch.object(QMessageBox,'question',return_value=QMessageBox.StandardButton.No):self.assertFalse(w.choose_reference())
                 w.form.setCurrentIndex(w.form.findData("normal"))
                 self.assertIn("No reference",w.reference_status.text())
                 target.unlink()
         finally:w.close()
+    def test_jpeg_reference_and_explicit_replacement(self):
+        from mascot_references import import_reference
+        from PyQt6.QtGui import QImage,QColor
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d);source=root/"sheet.jpg";store=root/"refs"
+            image=QImage(80,40,QImage.Format.Format_RGB32);image.fill(QColor("red"))
+            self.assertTrue(image.save(str(source),"JPEG"))
+            selection=MascotSelection("wolf","normal")
+            target=import_reference(selection,source,store);before=target.read_bytes()
+            image.fill(QColor("blue"));self.assertTrue(image.save(str(source),"JPEG"))
+            with self.assertRaises(FileExistsError):import_reference(selection,source,store)
+            self.assertEqual(target.read_bytes(),before)
+            self.assertEqual(import_reference(selection,source,store,replace=True),target)
+            self.assertNotEqual(target.read_bytes(),before)
+            self.assertEqual(QImage(str(target)).size(),image.size())
+            source.write_bytes(b"invalid");before=target.read_bytes()
+            with self.assertRaises(ValueError):import_reference(selection,source,store,replace=True)
+            self.assertEqual(target.read_bytes(),before)
 if __name__=="__main__":unittest.main()
