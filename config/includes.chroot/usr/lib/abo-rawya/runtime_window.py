@@ -1,8 +1,9 @@
 import sys,shutil
 from PyQt6.QtCore import QProcess,QProcessEnvironment
 from launch_plan import plan
+from exe_route import recommend
 from wine_prefix import prefix_for
-from PyQt6.QtWidgets import QApplication,QWidget,QVBoxLayout,QLabel,QPushButton,QFileDialog,QPlainTextEdit,QMessageBox
+from PyQt6.QtWidgets import QApplication,QWidget,QVBoxLayout,QLabel,QPushButton,QFileDialog,QPlainTextEdit,QMessageBox,QCheckBox
 from runtime_probe import inspect
 from deb_inspect import inspect_deb
 from apk_signature import verify as verify_signature
@@ -17,6 +18,9 @@ class RuntimeWindow(QWidget):
         choose=QPushButton("Choose application");choose.clicked.connect(self.choose);layout.addWidget(choose)
         self.details=QPlainTextEdit();self.details.setReadOnly(True);self.details.document().setMaximumBlockCount(300);layout.addWidget(self.details)
         self.selected=None;self.process=None
+        self.exe_trust=QCheckBox('I trust this EXE source (not a malware scan)');self.exe_trust.setEnabled(False);layout.addWidget(self.exe_trust)
+        self.exe_game=QCheckBox('This EXE is a game');self.exe_game.setEnabled(False);layout.addWidget(self.exe_game)
+        self.exe_trust.toggled.connect(self.refresh_exe_review);self.exe_game.toggled.connect(self.refresh_exe_review)
         self.stop_button=QPushButton('Stop running application');self.stop_button.setEnabled(False);self.stop_button.clicked.connect(self.stop);layout.addWidget(self.stop_button)
         self.apk_button=QPushButton("Install APK in Waydroid");self.apk_button.setEnabled(False);self.apk_button.clicked.connect(self.install_apk);layout.addWidget(self.apk_button)
         self.android_desktop=QPushButton("Open Android desktop");self.android_desktop.clicked.connect(self.open_android_desktop);layout.addWidget(self.android_desktop)
@@ -25,14 +29,21 @@ class RuntimeWindow(QWidget):
     def choose(self):
         path,_=QFileDialog.getOpenFileName(self,"Choose application")
         if path:self.show_report(path)
-    def show_report(self,path):
+    def show_report(self,path,reset_review=True):
         self.selected=path
+        if reset_review:
+            for control in (self.exe_trust,self.exe_game):
+                control.blockSignals(True);control.setChecked(False);control.blockSignals(False)
+        for control in (self.exe_trust,self.exe_game):control.setEnabled(Path(path).suffix.lower()=='.exe')
         self.apk_button.setEnabled(False)
         self.export_apk_button.setEnabled(False)
         report=inspect(path); lines=[report["kind"],report["note"],""]
         lines.extend(item["id"]+": "+("tool detected" if item["available"] else "not available") for item in report["candidates"])
         try:
-            p=plan(path)
+            if Path(path).suffix.lower()=='.exe':
+                route=self.exe_recommendation(path)
+                lines.extend(['EXE recommendation: '+route.engine,route.reason])
+            p=self.reviewed_plan(path)
             available=bool(shutil.which(p.executable))
             lines.append("Ready for confirmation" if available else "Runtime missing: "+p.executable)
         except (OSError,ValueError) as exc:
@@ -57,6 +68,15 @@ class RuntimeWindow(QWidget):
                 try:review_apk(path);self.apk_button.setEnabled(self.process is None or self.process.state()==QProcess.ProcessState.NotRunning)
                 except (OSError,ValueError):pass
         self.details.setPlainText("\n".join(lines))
+    def refresh_exe_review(self):
+        if self.selected and Path(self.selected).suffix.lower()=='.exe':self.show_report(self.selected,reset_review=False)
+    def exe_recommendation(self,path):
+        return recommend(path,trusted=self.exe_trust.isChecked(),game=self.exe_game.isChecked(),which=shutil.which)
+    def reviewed_plan(self,path):
+        if Path(path).suffix.lower()=='.exe':
+            route=self.exe_recommendation(path)
+            if route.engine!='wine-review':raise ValueError(route.reason+' VM/Proton execution is not integrated here yet.')
+        return plan(path)
     def export_apk(self):
         if not self.selected or not self.export_apk_button.isEnabled():return False
         target,_=QFileDialog.getSaveFileName(self,"Export standalone APK",str(Path(self.selected).with_suffix(".apk")),"Android APK (*.apk)")
@@ -96,9 +116,11 @@ class RuntimeWindow(QWidget):
     def launch(self):
         if not self.selected or (self.process is not None and self.process.state()!=QProcess.ProcessState.NotRunning):return
         try:
-            p=plan(self.selected)
+            selected=self.selected
+            p=self.reviewed_plan(selected)
             if not shutil.which(p.executable):raise ValueError("Runtime is not installed: "+p.executable)
             if QMessageBox.question(self,"Confirm application execution","Run this trusted file with "+p.executable+"? Programs can access your user files. This is not a security sandbox.")!=QMessageBox.StandardButton.Yes:return
+            if self.selected!=selected or self.reviewed_plan(selected)!=p:raise ValueError('Selection or runtime changed; review again.')
             if self.process is not None:self.process.deleteLater()
             self.process=QProcess(self)
             env=QProcessEnvironment.systemEnvironment()
@@ -122,7 +144,7 @@ class RuntimeWindow(QWidget):
             except (OSError,ValueError):pass
         self.run_button.setEnabled(False)
         if not active and self.selected:
-            try:self.run_button.setEnabled(bool(shutil.which(plan(self.selected).executable)))
+            try:self.run_button.setEnabled(bool(shutil.which(self.reviewed_plan(self.selected).executable)))
             except (OSError,ValueError):pass
     def read_output(self):
         if self.process is None:return
