@@ -1,0 +1,31 @@
+name: Windows installer runtime
+on:
+  workflow_dispatch:
+    inputs:
+      iso_url:
+        description: Official Microsoft direct ISO URL
+        required: true
+      sha256:
+        description: Publisher SHA256
+        required: true
+jobs:
+  boot:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y qemu-system-x86 qemu-utils ovmf swtpm xorriso
+      - name: Download and verify official media
+        env:
+          ISO_URL: ${{ inputs.iso_url }}
+          ISO_SHA: ${{ inputs.sha256 }}
+        run: |
+          python3 -c 'import os,urllib.parse as u; p=u.urlsplit(os.environ["ISO_URL"]); assert p.scheme=="https" and p.hostname and (p.hostname=="microsoft.com" or p.hostname.endswith(".microsoft.com")) and not p.username and not p.password'
+          curl --fail --proto '=https' --max-time 1200 --output /tmp/windows.iso "$ISO_URL"
+          python3 tests/windows_boot_media.py /tmp/windows.iso "$ISO_SHA"
+      - run: bash tests/windows_boot_runtime.sh /tmp/windows.iso
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: windows-boot-evidence
+          path: windows-boot-evidence/
