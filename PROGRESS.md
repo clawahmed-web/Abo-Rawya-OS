@@ -202,3 +202,6 @@
 - 122 candidate: explicit consent to define new local libvirt guest, UUID verification and duplicate name rejection; mocked functional tests. Actual libvirt/QEMU Secure Boot and TPM boot evidence pending.
 
 - 122 retry: serialize same-user Rawya guest creation using flock; external libvirt clients remain outside this lock. Original triple QA passed 49495434196. Retry QA pending.
+
+- 122 retry verified and promoted; triple QA 49495682858.
+- 123 candidate: real QEMU TCG + OVMF Secure Boot firmware + swtpm 2.0 smoke workflow with QMP and screenshot evidence. Signature enforcement and Windows boot not covered. Results pending.
