@@ -21,6 +21,10 @@ class TransitionTests(unittest.TestCase):
             (out / names[2]).write_bytes((out / names[1]).read_bytes())
             with self.assertRaises(ValueError):
                 verify_transitions(out)
+            # A header-only change must not make an identical screen pass.
+            (out / names[2]).write_bytes((out / names[1]).read_bytes().replace(b'20 20', b'20  20', 1))
+            with self.assertRaisesRegex(ValueError, 'identical pixels'):
+                verify_transitions(out)
             (out / names[2]).write_bytes(b'bad')
             with self.assertRaises(ValueError):
                 verify_transitions(out)
