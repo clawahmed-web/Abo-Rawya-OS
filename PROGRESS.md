@@ -229,3 +229,5 @@
 - 128 candidate: quick 180-second capture profile for interaction testing, full 900-second default retained for stability; schedule unit tests and visual gate pending.
 - 128 promoted: triple QA 49543726153 and runtime 49543726142 succeeded; artifact 16882026448. Automated success alone does not establish screen semantics.
 - 129 candidate: reject missing, malformed or identical transition screenshots; record SHA256 evidence. Human visual review still required. QA pending.
+
+- 130 candidate: validate QEMU P6 header, bounded dimensions and exact raster length; negative fixtures and runtime QA pending.
