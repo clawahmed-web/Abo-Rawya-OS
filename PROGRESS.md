@@ -185,3 +185,6 @@
 
 - 116 candidate: read-only standalone QCOW2 inspection with backing and external data rejection. Independent QA pending.
 - 117 candidate: virtual disk selection and read-only review UI. QA pending.
+
+- 115–117 verified and promoted; QA runs 49493183288, 49493203112, 49493312704.
+- 118 candidate: read-only matching OVMF firmware discovery in Windows Bridge readiness; tests for missing and mismatched pairs. QA pending; no VM definition or boot.
