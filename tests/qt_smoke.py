@@ -568,6 +568,23 @@ class QtSmoke(unittest.TestCase):
                     self.assertIsNone(w.proton_dir)
                     self.assertFalse(w.run_button.isEnabled())
         finally:w.cleanup_exe_stage();w.close()
+    def test_default_file_manager_settings_confirmation(self):
+        before=load();w=Settings()
+        try:
+            w.file_manager.setCurrentIndex(w.file_manager.findData("nemo"))
+            with patch("settings.available",return_value=True),patch("settings.set_default",return_value="nemo") as apply:
+                with patch.object(QMessageBox,"question",return_value=QMessageBox.StandardButton.No):
+                    self.assertFalse(w.apply_file_manager())
+                apply.assert_not_called()
+                self.assertEqual(load()["file_manager"],before["file_manager"])
+                with patch.object(QMessageBox,"question",return_value=QMessageBox.StandardButton.Yes):
+                    self.assertTrue(w.apply_file_manager())
+                apply.assert_called_once_with("nemo")
+                self.assertEqual(load()["file_manager"],"nemo")
+            w2=Settings()
+            try:self.assertEqual(w2.file_manager.currentData(),"nemo")
+            finally:w2.close()
+        finally:w.close();save(before)
     def test_file_manager_entry_only_reviews_exe(self):
         from test_pe_inspect import fixture
         from review_entry import review_argument
