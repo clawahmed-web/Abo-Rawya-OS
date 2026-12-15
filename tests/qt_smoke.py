@@ -631,4 +631,16 @@ class QtSmoke(unittest.TestCase):
             w.set_activity(Activity());self.assertTrue(w.start_signature())
             w.toggle_sleep();self.assertIsNone(w.signature_start)
         finally:w.close()
+    def test_manual_private_mode_changes_actual_render(self):
+        w=Mascot()
+        try:
+            w.timer.stop();w.state.reduced_motion=True;w.show();app.processEvents()
+            before=w.grab().toImage()
+            self.assertEqual(w.select_activity("private").mode,"incognito")
+            app.processEvents();after=w.grab().toImage()
+            self.assertNotEqual(before,after)
+            self.assertEqual(w.select_activity("normal").mode,"normal")
+            app.processEvents();self.assertEqual(before,w.grab().toImage())
+            with self.assertRaises(ValueError):w.select_activity("invalid")
+        finally:w.close()
 if __name__=="__main__":unittest.main()
