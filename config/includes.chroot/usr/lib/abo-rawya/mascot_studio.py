@@ -1,20 +1,33 @@
 """Choose a real rendered companion and persist its identity."""
-import sys
-from PyQt6.QtCore import Qt,QRectF
+import sys,time
+from PyQt6.QtCore import Qt,QRectF,QTimer
 from PyQt6.QtGui import QPainter,QColor,QPen
 from PyQt6.QtWidgets import QApplication,QWidget,QVBoxLayout,QHBoxLayout,QFormLayout,QComboBox,QLabel,QPushButton
 from mascot_catalog import SPECIES,FORMS,MascotSelection
 from mascot_art import draw_body
 from preferences import load,save
+from signature_motion import PROFILES,sample
 
 class Preview(QWidget):
     def __init__(self,selection):
-        super().__init__();self.selection=selection;self.setMinimumSize(200,210)
+        super().__init__();self.selection=selection;self.setMinimumSize(200,210);self.started=None;self.timer=QTimer(self);self.timer.setInterval(40);self.timer.timeout.connect(self.advance)
+    def start_motion(self):
+        if load()['reduced_motion']:return False
+        self.started=time.monotonic();self.timer.start();self.update();return True
+    def stop_motion(self):
+        self.started=None;self.timer.stop();self.update()
+    def advance(self):
+        if self.started is None or load()['reduced_motion'] or time.monotonic()-self.started>=PROFILES[self.selection.species].duration:self.stop_motion()
+        else:self.update()
+    def hideEvent(self,event):
+        self.stop_motion();super().hideEvent(event)
     def paintEvent(self,event):
         p=QPainter(self);p.setRenderHint(QPainter.RenderHint.Antialiasing)
         p.fillRect(self.rect(),QColor("#19233f"))
         scale=min(self.width(),self.height())/105
         p.translate((self.width()-96*scale)/2,(self.height()-96*scale)/2);p.scale(scale,scale)
+        if self.started is not None:
+            pose=sample(self.selection.species,time.monotonic()-self.started,load()['reduced_motion']);p.translate(48,78-pose.lift);p.rotate(pose.angle);p.scale(pose.scale_x,pose.scale_y);p.translate(-48,-78)
         mouth=draw_body(p,self.selection);p.setPen(QPen(QColor(mouth),2))
         p.drawArc(QRectF(39,47,18,12),180*16,180*16)
         p.end()
@@ -34,6 +47,7 @@ class MascotStudio(QWidget):
         for entry in FORMS.values():self.form.addItem(entry.name+" / "+entry.arabic,entry.id)
         form.addRow("Animal",self.species);form.addRow("Appearance",self.form)
         self.description=QLabel();self.description.setWordWrap(True);controls.addWidget(self.description)
+        self.motion_button=QPushButton('Preview signature motion');self.motion_button.clicked.connect(self.preview.start_motion);controls.addWidget(self.motion_button)
         self.apply_button=QPushButton("Save companion");self.apply_button.clicked.connect(self.apply);controls.addWidget(self.apply_button)
         reset=QPushButton("Revert unsaved selection");reset.clicked.connect(self.revert);controls.addWidget(reset)
         self.status=QLabel("Restart the mascot to apply the saved appearance.");self.status.setWordWrap(True);outer.addWidget(self.status)
@@ -42,8 +56,8 @@ class MascotStudio(QWidget):
     def selected(self):
         return MascotSelection(self.species.currentData(),self.form.currentData())
     def refresh(self,*_):
-        choice=self.selected();self.preview.selection=choice;self.preview.update()
-        self.description.setText(choice.character.name+" — "+choice.appearance.name+"\n"+choice.appearance.purpose)
+        choice=self.selected();self.preview.stop_motion();self.preview.selection=choice;self.preview.update()
+        self.description.setText(choice.character.name+" — "+choice.appearance.name+"\n"+choice.appearance.purpose+"\nSignature: "+PROFILES[choice.species].name)
     def revert(self):
         self.species.setCurrentIndex(self.species.findData(self.initial.species))
         self.form.setCurrentIndex(self.form.findData(self.initial.form));self.refresh()

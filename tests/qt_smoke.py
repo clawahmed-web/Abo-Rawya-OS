@@ -587,4 +587,18 @@ class QtSmoke(unittest.TestCase):
             w.show_feedback("reading","test")
             self.assertIsNone(w.signature_start);self.assertFalse(w.start_signature())
         finally:w.close()
+    def test_signature_preview_changes_with_species(self):
+        from mascot_studio import MascotStudio
+        from signature_motion import PROFILES
+        w=MascotStudio()
+        try:
+            with patch("mascot_studio.load",return_value={"reduced_motion":False}):
+                self.assertTrue(w.preview.start_motion())
+                self.assertTrue(w.preview.timer.isActive())
+                w.species.setCurrentIndex((w.species.currentIndex()+1)%w.species.count())
+                self.assertFalse(w.preview.timer.isActive())
+                self.assertIn(PROFILES[w.selected().species].name,w.description.text())
+            with patch("mascot_studio.load",return_value={"reduced_motion":True}):
+                self.assertFalse(w.preview.start_motion())
+        finally:w.close()
 if __name__=="__main__":unittest.main()
