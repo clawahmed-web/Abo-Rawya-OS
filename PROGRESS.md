@@ -248,3 +248,5 @@
 
 - 134 verified and promoted at 6dde0033cada9d181d58043cdd3eb45b0a2cdda4; all three QA jobs passed in 49585635818.
 - 135 candidate: bound EXE review to SHA256 and file metadata, refuse changed content before/after consent and immediately before process start; 512 MiB review limit, reject nonregular files and symlinks. Unit tests and Qt confirmation-change regression added. Hashing is synchronous; pathname execution still has a residual race and no sandbox is provided. Fresh triple QA pending.
+
+- 135 retry1: QA 49587191628 passed source/functional and failed Qt regression because policy denial cleared unchanged file identity. Preserve identity only when fresh verification succeeds; invalidate identity and clear trust when the file changed or is unreadable. Existing regression tests retained. Fresh triple QA pending.
