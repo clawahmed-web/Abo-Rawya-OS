@@ -780,4 +780,17 @@ class QtSmoke(unittest.TestCase):
             self.assertIsNone(w.estimate_resources())
             self.assertIn("Insufficient",w.plan_status.text())
         finally:w.close()
+    def test_windows_bridge_disk_creation_consent(self):
+        from windows_bridge import WindowsBridge
+        from vm_readiness import Readiness
+        from PyQt6.QtWidgets import QFileDialog
+        calls=[]
+        w=WindowsBridge(cpu_count=lambda:8,disk_creator=lambda p,s:(calls.append((p,s)) or p))
+        try:
+            with patch.object(QFileDialog,"getSaveFileName",return_value=("/tmp/new.qcow2","")),patch("windows_bridge.inspect_host",return_value=Readiness((),True,True,16384,100)):
+                with patch.object(QMessageBox,"question",return_value=QMessageBox.StandardButton.No):self.assertFalse(w.create_virtual_disk())
+                self.assertFalse(calls)
+                with patch.object(QMessageBox,"question",return_value=QMessageBox.StandardButton.Yes):self.assertTrue(w.create_virtual_disk())
+                self.assertEqual(calls,[("/tmp/new.qcow2",68)])
+        finally:w.close()
 if __name__=="__main__":unittest.main()

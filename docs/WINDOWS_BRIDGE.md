@@ -18,3 +18,5 @@ Evidence: 089 actual Android emulator fixture success, not Waydroid. 090 actual 
 111: resource estimate exposed in Windows Bridge using host RAM, logical CPU count and free space on the home filesystem. This is only a recommendation and allocates no VM resources.
 
 112: new standalone sparse QCOW2 creation with no backing image, 64–512 GiB virtual capacity, 32 GiB host reserve at creation time and atomic no-overwrite publication. Capacity check is not an ongoing space reservation. CI uses real qemu-img and simulated capacity in a temporary directory. No physical disk or Windows install.
+
+113: Windows Bridge explicitly selects a new QCOW2 destination, checks resources on the chosen destination filesystem, and asks for confirmation before creating an empty image. UI test uses injected creator; real disk creation is tested in 112. Windows installation still separate.

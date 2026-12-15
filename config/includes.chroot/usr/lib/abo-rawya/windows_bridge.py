@@ -1,12 +1,14 @@
 import sys,subprocess,os
-from PyQt6.QtWidgets import QApplication,QWidget,QVBoxLayout,QLabel,QComboBox,QListWidget,QListWidgetItem,QPushButton,QMessageBox
+from pathlib import Path
+from PyQt6.QtWidgets import QApplication,QWidget,QVBoxLayout,QLabel,QComboBox,QListWidget,QListWidgetItem,QPushButton,QMessageBox,QFileDialog
 from PyQt6.QtCore import Qt,QProcess
 from vm_readiness import inspect_host,describe
 from vm_resources import recommend,validate
+from vm_disk import create_disk
 from windows_vm import URIS,guests,start_guest,shutdown_guest,console_plan
 class WindowsBridge(QWidget):
-    def __init__(self,provider=guests,starter=start_guest,stopper=shutdown_guest,viewer=console_plan,launcher=None,readiness=inspect_host,cpu_count=os.cpu_count):
-        super().__init__();self.provider=provider;self.starter=starter;self.stopper=stopper;self.viewer=viewer;self.readiness=readiness;self.cpu_count=cpu_count;self.launcher=launcher or QProcess.startDetached
+    def __init__(self,provider=guests,starter=start_guest,stopper=shutdown_guest,viewer=console_plan,launcher=None,readiness=inspect_host,cpu_count=os.cpu_count,disk_creator=create_disk):
+        super().__init__();self.provider=provider;self.starter=starter;self.stopper=stopper;self.viewer=viewer;self.readiness=readiness;self.cpu_count=cpu_count;self.disk_creator=disk_creator;self.launcher=launcher or QProcess.startDetached
         self.setWindowTitle("Rawya — Windows Bridge");self.resize(570,430)
         layout=QVBoxLayout(self)
         notice=QLabel("Select an existing, licensed Windows VM. Rawya does not install or bundle Windows. Other guests may appear; verify your selection.");notice.setWordWrap(True);layout.addWidget(notice)
@@ -14,6 +16,7 @@ class WindowsBridge(QWidget):
         check=QPushButton('Check host readiness');check.clicked.connect(self.check_host);layout.addWidget(check)
         self.plan_status=QLabel("Guest resource estimate not calculated.");self.plan_status.setWordWrap(True);layout.addWidget(self.plan_status)
         plan_button=QPushButton("Estimate Windows guest resources");plan_button.clicked.connect(self.estimate_resources);layout.addWidget(plan_button)
+        disk_button=QPushButton('Create new virtual disk');disk_button.clicked.connect(self.create_virtual_disk);layout.addWidget(disk_button)
         self.connection=QComboBox();self.connection.addItems(URIS);layout.addWidget(self.connection)
         self.items=QListWidget();layout.addWidget(self.items)
         self.connection.currentIndexChanged.connect(lambda _:self.items.clear())
@@ -30,6 +33,16 @@ class WindowsBridge(QWidget):
             return plan
         except (ValueError,OSError) as e:
             self.plan_status.setText(str(e));return None
+    def create_virtual_disk(self):
+        target,_=QFileDialog.getSaveFileName(self,"Choose a NEW virtual disk","","QCOW2 (*.qcow2)")
+        if not target:return False
+        try:
+            info=inspect_host(storage=Path(target).absolute().parent);cpu=self.cpu_count()
+            plan=validate(recommend(info.ram_mib,cpu,info.free_gib),info.ram_mib,cpu,info.free_gib)
+            if QMessageBox.question(self,"Create virtual disk?",f"Create a new {plan.disk_gib} GiB sparse virtual disk at {target}? No Windows installation or physical disk changes.")!=QMessageBox.StandardButton.Yes:return False
+            path=self.disk_creator(target,plan.disk_gib)
+            self.status.setText("New empty virtual disk created: "+str(path));return True
+        except (ValueError,OSError,subprocess.SubprocessError) as e:self.status.setText(str(e));return False
     def refresh(self):
         self.items.clear()
         try:

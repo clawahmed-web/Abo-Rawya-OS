@@ -176,3 +176,5 @@
 - 109–111 retry1 verified and promoted, runs 49491547851, 49491565189, 49491582713. ISO 108 build and KDE passed; other boot evidence pending.
 
 - 112 candidate: create new standalone QCOW2 disk with space reserve and atomic no-overwrite. Independent QA pending.
+
+- 113 candidate: consent-gated new virtual disk creation from Windows Bridge. Independent QA pending.
