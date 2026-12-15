@@ -77,7 +77,8 @@ class Mascot(QWidget):
         self.update()
     def update_rest(self,pos,dt):
         was=self.rest.sleeping
-        asleep=self.rest.update(dt,(pos.x(),pos.y()),bool(self.feedback_until),
+        media_active=(self.current_reaction().mode in ('movie','music') and not self.manual_sleep)
+        asleep=self.rest.update(dt,(pos.x(),pos.y()),bool(self.feedback_until) or media_active,
                                 self.auto_sleep or self.manual_sleep)
         if asleep and not was:self.play.reset();self.proximity.reset();self.signature_start=None
         if asleep:self.state.set_mood("sleeping")
@@ -100,12 +101,12 @@ class Mascot(QWidget):
         else:
             self.media_timer.stop();self.media_timeout.stop()
             if self.media_process.state()!=QProcess.ProcessState.NotRunning:self.media_process.kill()
-            if was_enabled and not (self.activity.private or self.activity.gaming or self.activity.video):self.set_activity(Activity())
+            if was_enabled and not (self.activity.private or self.activity.gaming or self.activity.video):self.apply_media_playing(False)
     def poll_media(self):
         if not self.auto_media or self.activity.private or self.activity.gaming or self.activity.video:return
         if self.media_process.state()!=QProcess.ProcessState.NotRunning:return
         tool=shutil.which('playerctl')
-        if not tool:self.set_activity(Activity());return
+        if not tool:self.apply_media_playing(False);return
         self.media_timeout.start(2000);self.media_process.start(tool,['--all-players','status'])
     def media_error(self,error):
         self.media_timeout.stop()
@@ -114,7 +115,10 @@ class Mascot(QWidget):
         self.media_timeout.stop()
         data=bytes(self.media_process.readAllStandardOutput()).decode('utf-8','replace')
         if self.auto_media and not (self.activity.private or self.activity.gaming or self.activity.video):
-            self.set_activity(Activity(music=code==0 and status==QProcess.ExitStatus.NormalExit and parse_status(data)))
+            self.apply_media_playing(code==0 and status==QProcess.ExitStatus.NormalExit and parse_status(data))
+    def apply_media_playing(self,playing):
+        from dataclasses import replace
+        return self.set_activity(replace(self.activity,music=bool(playing)))
     def select_activity(self,mode):
         if mode not in ('normal','gaming','private','video','music'):raise ValueError('Unknown activity mode')
         self.toggle_auto_media(False)

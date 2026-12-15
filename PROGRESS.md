@@ -157,3 +157,6 @@
 
 - 102 candidate: explicit opt-in asynchronous MPRIS playback detection without content capture. Independent QA pending.
 - 103 candidate: auto-media cleanup/error handling and real subprocess fixture; QA pending.
+- 101–103 verified and promoted, QA 49487609456, 49487629824, 49487823668.
+
+- 104 candidate: keep companion awake during media unless manually asleep and retain activity safety flags. Independent QA pending.

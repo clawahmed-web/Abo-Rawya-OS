@@ -698,4 +698,19 @@ class QtSmoke(unittest.TestCase):
                     self.assertFalse(w.auto_media)
                     self.assertEqual(w.current_reaction().mode,"incognito")
         finally:w.close()
+    def test_media_awake_and_manual_sleep_priority(self):
+        from companion_events import Activity
+        w=Mascot()
+        try:
+            w.timer.stop();w.rest.threshold=.1
+            w.select_activity("music")
+            for _ in range(5):self.assertFalse(w.update_rest(QPoint(0,0),.1))
+            self.assertTrue(w.toggle_sleep())
+            self.assertTrue(w.update_rest(QPoint(0,0),.1))
+            self.assertTrue(w.toggle_sleep())
+            w.set_activity(Activity(paused=True,reduced_motion=True))
+            w.apply_media_playing(True)
+            self.assertTrue(w.activity.paused);self.assertTrue(w.activity.reduced_motion)
+            self.assertFalse(w.current_reaction().animated)
+        finally:w.close()
 if __name__=="__main__":unittest.main()
