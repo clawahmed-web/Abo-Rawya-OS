@@ -37,6 +37,20 @@ jobs:
       - run: python3 tests/qa_qemu_engine.py
       - run: python3 tests/qa_vm_disk.py
       - run: QT_QPA_PLATFORM=offscreen /usr/bin/python3 tests/capture_ui.py
+      - name: Native file manager runtime dependencies
+        run: sudo apt-get install -y dolphin nemo xvfb xauth dbus-x11 xdotool x11-utils imagemagick
+      - name: Native Dolphin and Nemo graphical smoke
+        run: |
+          mkdir -p native-file-manager-evidence
+          for manager in dolphin nemo; do
+            timeout 90s xvfb-run -a -s "-screen 0 1280x800x24" dbus-run-session -- python3 tests/qa_file_managers.py "$manager" native-file-manager-evidence
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rawya-native-file-manager-evidence
+          path: native-file-manager-evidence/
+          if-no-files-found: warn
       - uses: actions/upload-artifact@v4
         with:
           name: rawya-qt-ui-evidence
