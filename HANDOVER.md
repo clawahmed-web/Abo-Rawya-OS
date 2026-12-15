@@ -3,7 +3,7 @@ Canonical repository: https://github.com/clawahmed-web/Abo-Rawya-OS
 Authoritative development branch: main. Always read its HEAD before changing files. A QA branch is a candidate, not an approved release.
 Read AGENTS.md (requirements), PROGRESS.md (patch history and blockers), docs/QA_POLICY.md (three review gates), and this handover.
 Owner wants 50 real, separately committed patches per batch. Current batch is 059–108; total plan is 800. Do not inflate counts.
-Last verified baseline: Patch 094, 1cad61ab037075573a3b5e3abbc11b6c032753a4. Continue batch 059–108.
+Last verified baseline: Patch 097, cf5ce6a1e53732c8de736fd1e50bd40a9023e903. Continue batch 059–108.
 Full source link for any patch: https://github.com/clawahmed-web/Abo-Rawya-OS/tree/<verified SHA>
 Commit changes link: https://github.com/clawahmed-web/Abo-Rawya-OS/commit/<verified SHA>
 Always report exact immutable source link, CI evidence, and unresolved limitations. Never count a pending candidate.
@@ -24,4 +24,4 @@ Patch 089 candidate: read docs/GAME_COMPATIBILITY.md and inspect exact SHA tripl
 
 091 candidate: Windows Bridge local VM controls; check exact SHA triple QA before promotion. See docs/WINDOWS_BRIDGE.md. No actual licensed Windows guest yet.
 
-Candidate chain 095–097: verify exact SHA and all three jobs before sequential promotion. Final mascot assets pending.
+Candidate chain 098–098: verify exact SHA and all three jobs before sequential promotion. Final mascot assets pending.

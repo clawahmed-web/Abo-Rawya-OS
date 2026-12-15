@@ -144,3 +144,6 @@
 - 096 candidate: animate species-specific signature preview in Mascot Studio. Independent QA pending.
 
 - 097 candidate: distinct non-destructive system event policy for movie music privacy and gaming. Independent QA pending.
+- 095–097 verified, promoted; exact QA runs 49480632383, 49480812765, 49480827465. Earlier connector error resolved.
+
+- 098 candidate: fix frozen-mode movement, cursor reactions and idle painting. Independent QA pending.

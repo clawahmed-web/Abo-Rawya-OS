@@ -69,7 +69,7 @@ class Mascot(QWidget):
         was=self.rest.sleeping
         asleep=self.rest.update(dt,(pos.x(),pos.y()),bool(self.feedback_until),
                                 self.auto_sleep or self.manual_sleep)
-        if asleep and not was:self.play.reset();self.proximity.reset()
+        if asleep and not was:self.play.reset();self.proximity.reset();self.signature_start=None
         if asleep:self.state.set_mood("sleeping")
         elif was:
             self.manual_sleep=False
@@ -80,7 +80,7 @@ class Mascot(QWidget):
         if self.rest.sleeping:
             self.rest.wake();self.manual_sleep=False;self.state.set_mood("happy")
         else:
-            self.rest.sleep();self.manual_sleep=True;self.play.reset();self.proximity.reset();self.state.set_mood("sleeping")
+            self.signature_start=None;self.rest.sleep();self.manual_sleep=True;self.play.reset();self.proximity.reset();self.state.set_mood("sleeping")
         self.update()
         return True
     def set_activity(self,activity):
@@ -94,10 +94,12 @@ class Mascot(QWidget):
         if self.rest.sleeping or self.feedback_until or not self.current_reaction().animated:return False
         self.play.reset();self.signature_start=time.monotonic();self.update();return True
     def advance_play(self,g,pos,dt):
-        if self.current_reaction().mode in ('incognito','gaming'):
-            self.play.reset();self.signature_start=None;return self.play.mode
+        if not self.current_reaction().animated:
+            self.play.reset();self.proximity.reset();self.signature_start=None
+            if self.state.mood=="surprised":self.state.set_mood("happy")
+            return self.play.mode
         if self.rest.sleeping:
-            self.play.reset();return self.play.mode
+            self.play.reset();self.signature_start=None;return self.play.mode
         if self.signature_start is not None:
             if self.state.paused or self.state.reduced_motion or self.feedback_until or time.monotonic()-self.signature_start>=PROFILES[self.selection.species].duration:
                 self.signature_start=None
@@ -119,7 +121,7 @@ class Mascot(QWidget):
     def observe_cursor(self,pos):
         # Coordinates are read locally; never move or capture the real cursor.
         center=self.mapToGlobal(self.rect().center())
-        enabled=self.cursor_reactions and not self.state.reduced_motion and not self.feedback_until
+        enabled=self.cursor_reactions and self.current_reaction().animated and not self.feedback_until
         near=self.proximity.update(center.x(),center.y(),pos.x(),pos.y(),self.width(),enabled)
         if self.state.mood in ("happy","surprised"):
             self.state.set_mood("surprised" if near else "happy")
@@ -135,18 +137,18 @@ class Mascot(QWidget):
             p.translate(48,48);p.scale(.88,1.10);p.translate(-48,-48)
         elif mode=="grab":
             p.translate(48,48);p.scale(1.10,.90);p.translate(-48,-48)
-        breathing,blink=idle_pose(time.monotonic(),self.state.reduced_motion or not self.behavior.idle_animation,self.rest.sleeping)
+        breathing,blink=idle_pose(time.monotonic(),not self.current_reaction().animated or not self.behavior.idle_animation,self.rest.sleeping)
         if mode=="idle" and self.state.mood in ("happy","sleeping"):
             p.translate(48,83);p.scale(1,breathing);p.translate(-48,-83)
         if mode=="idle" and self.state.mood=="surprised":
-            scale,dx,dy=depth_pose(self.proximity.dx,self.proximity.dy,self.proximity.near,self.state.reduced_motion)
+            scale,dx,dy=depth_pose(self.proximity.dx,self.proximity.dy,self.proximity.near,not self.current_reaction().animated)
             p.translate(48+dx,48+dy);p.scale(scale,scale);p.translate(-48,-48)
         if self.signature_start is not None and not self.state.paused and not self.rest.sleeping and not self.feedback_until:
             sig=signature_pose(self.selection.species,time.monotonic()-self.signature_start,self.state.reduced_motion)
             p.translate(48,78-sig.lift);p.rotate(sig.angle);p.scale(sig.scale_x,sig.scale_y);p.translate(-48,-78)
         pose=None
         if self.state.mood=="eating":
-            pose=sample(time.monotonic()-self.feedback_start,self.state.reduced_motion)
+            pose=sample(time.monotonic()-self.feedback_start,not self.current_reaction().animated)
             p.translate(48,48);p.scale(pose.sx,pose.sy);p.translate(-48,-48)
         mouth=draw_body(p,self.selection,look=(self.proximity.dx,self.proximity.dy),sleeping=(self.rest.sleeping or (blink and self.state.mood=='happy')))
         p.setPen(QPen(QColor(mouth),2))
@@ -170,7 +172,7 @@ class Mascot(QWidget):
                     p.setPen(QPen(QColor("#805634"),1))
                     p.drawLine(int(pose.food_x-s/4),int(pose.food_y),int(pose.food_x+s/4),int(pose.food_y))
         elif self.state.mood=="restoring":
-            q=1 if self.state.reduced_motion else max(0,min(1,(time.monotonic()-self.feedback_start)/1.8))
+            q=1 if not self.current_reaction().animated else max(0,min(1,(time.monotonic()-self.feedback_start)/1.8))
             p.setPen(Qt.PenStyle.NoPen);p.setBrush(QColor(mouth));p.drawEllipse(QRectF(38,48,20,17))
             s=18*min(1,q*2);x=48+24*q;y=56+20*q
             p.setBrush(QColor("#fff0b7"));p.drawRoundedRect(QRectF(x-s/2,y-s/2,s,s),2,2)

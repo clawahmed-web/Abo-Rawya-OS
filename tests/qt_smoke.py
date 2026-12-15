@@ -614,4 +614,21 @@ class QtSmoke(unittest.TestCase):
             w.set_activity(Activity())
             self.assertTrue(w.start_signature())
         finally:w.close()
+    def test_activity_freeze_does_not_move_or_react_to_cursor(self):
+        from companion_events import Activity
+        from PyQt6.QtCore import QRect,QPoint
+        w=Mascot()
+        try:
+            w.timer.stop()
+            for activity in (Activity(private=True),Activity(gaming=True),Activity(paused=True),Activity(reduced_motion=True)):
+                w.set_activity(activity);w.state.set_mood("surprised")
+                before=(w.state.x,w.state.y)
+                w.advance_play(QRect(0,0,800,600),QPoint(20,20),.05)
+                self.assertEqual(before,(w.state.x,w.state.y))
+                self.assertFalse(w.proximity.near)
+                self.assertEqual(w.state.mood,"happy")
+                self.assertFalse(w.observe_cursor(w.mapToGlobal(w.rect().center())))
+            w.set_activity(Activity());self.assertTrue(w.start_signature())
+            w.toggle_sleep();self.assertIsNone(w.signature_start)
+        finally:w.close()
 if __name__=="__main__":unittest.main()
