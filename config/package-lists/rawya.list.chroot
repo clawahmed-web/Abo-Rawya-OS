@@ -14,3 +14,4 @@ default-jre
 apksigner
 libvirt-clients
 virt-viewer
+playerctl

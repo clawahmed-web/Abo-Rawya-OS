@@ -1,8 +1,9 @@
 import sys
 import time
 import math
+import shutil
 from pathlib import Path
-from PyQt6.QtCore import Qt, QTimer, QRectF
+from PyQt6.QtCore import Qt, QTimer, QRectF, QProcess
 from PyQt6.QtGui import QColor, QPainter, QPen, QCursor
 from PyQt6.QtWidgets import QApplication, QWidget, QMenu, QMessageBox
 from mascot_state import MascotState
@@ -23,6 +24,7 @@ from behavior_rules import Behavior
 from signature_motion import PROFILES,sample as signature_pose
 from companion_events import Activity,decide
 from media_motion import dance_pose
+from media_status import parse_status
 
 class Mascot(QWidget):
     def __init__(self):
@@ -51,6 +53,11 @@ class Mascot(QWidget):
         self.signature_start=None
         self.activity=Activity()
         self.activity_started=time.monotonic()
+        self.auto_media=False
+        self.media_process=QProcess(self)
+        self.media_process.finished.connect(self.media_finished)
+        self.media_timeout=QTimer(self);self.media_timeout.setSingleShot(True);self.media_timeout.timeout.connect(self.media_process.kill)
+        self.media_timer=QTimer(self);self.media_timer.setInterval(3000);self.media_timer.timeout.connect(self.poll_media)
         self.setToolTip("Abshdy — right-click for controls")
     def tick(self):
         screen=QApplication.primaryScreen()
@@ -85,8 +92,26 @@ class Mascot(QWidget):
             self.signature_start=None;self.rest.sleep();self.manual_sleep=True;self.play.reset();self.proximity.reset();self.state.set_mood("sleeping")
         self.update()
         return True
+    def toggle_auto_media(self,enabled):
+        self.auto_media=bool(enabled)
+        if enabled:self.media_timer.start();self.poll_media()
+        else:
+            self.media_timer.stop();self.media_timeout.stop()
+            if self.media_process.state()!=QProcess.ProcessState.NotRunning:self.media_process.kill()
+    def poll_media(self):
+        if not self.auto_media or self.activity.private or self.activity.gaming or self.activity.video:return
+        if self.media_process.state()!=QProcess.ProcessState.NotRunning:return
+        tool=shutil.which('playerctl')
+        if not tool:return
+        self.media_process.start(tool,['--all-players','status']);self.media_timeout.start(2000)
+    def media_finished(self,code,status):
+        self.media_timeout.stop()
+        data=bytes(self.media_process.readAllStandardOutput()).decode('utf-8','replace')
+        if self.auto_media and not (self.activity.private or self.activity.gaming or self.activity.video):
+            self.set_activity(Activity(music=code==0 and status==QProcess.ExitStatus.NormalExit and parse_status(data)))
     def select_activity(self,mode):
         if mode not in ('normal','gaming','private','video','music'):raise ValueError('Unknown activity mode')
+        self.toggle_auto_media(False)
         return self.set_activity(Activity(**({mode:True} if mode!='normal' else {})))
     def set_activity(self,activity):
         if activity!=self.activity:self.activity_started=time.monotonic()
@@ -266,6 +291,8 @@ class Mascot(QWidget):
         if self.home is None:self.home=MascotHome(self)
         self.home.show();self.home.place();self.home.recall()
     def closeEvent(self,event):
+        self.toggle_auto_media(False)
+        if self.media_process.state()!=QProcess.ProcessState.NotRunning:self.media_process.waitForFinished(500)
         if self.home is not None:self.home.close()
         super().closeEvent(event)
     def contextMenuEvent(self,event):
@@ -278,6 +305,7 @@ class Mascot(QWidget):
         modes=menu.addMenu("Activity mode");mode_actions={}
         for key,label in (("normal","Normal"),("gaming","Gaming"),("private","Incognito"),("video","Movie"),("music","Music")):
             act=modes.addAction(label);act.setCheckable(True);act.setChecked(key==("private" if self.activity.private else "gaming" if self.activity.gaming else "video" if self.activity.video else "music" if self.activity.music else "normal"));mode_actions[act]=key
+        auto_media=menu.addAction("Auto media reaction (treat playback as music)");auto_media.setCheckable(True);auto_media.setChecked(self.auto_media)
         signature=menu.addAction(PROFILES[self.selection.species].name)
         home=menu.addAction("Open mascot home")
         close=menu.addAction("Hide mascot")
@@ -293,6 +321,7 @@ class Mascot(QWidget):
         elif selected==nap:self.toggle_sleep()
         elif selected==auto:
             self.auto_sleep=auto.isChecked();prefs=load();prefs["auto_sleep"]=self.auto_sleep;save(prefs)
+        elif selected==auto_media:self.toggle_auto_media(auto_media.isChecked())
         elif selected in mode_actions:self.select_activity(mode_actions[selected])
         elif selected==signature:self.start_signature()
         elif selected==home:self.open_home()

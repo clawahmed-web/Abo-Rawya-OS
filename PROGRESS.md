@@ -154,3 +154,5 @@
 - 098 retry1–100 verified and promoted; QA 49483023467, 49483039037, 49483162036.
 
 - 101 candidate: fix independent preference defaults and invalid UTF-8 recovery. Independent QA pending.
+
+- 102 candidate: explicit opt-in asynchronous MPRIS playback detection without content capture. Independent QA pending.

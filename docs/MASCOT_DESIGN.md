@@ -14,3 +14,5 @@ Owner update: visual direction is the rounded digital-face animal mascot referen
 098 corrects motion suppression, including cursor observation and idle breathing. 099 exposes session-only manual activity selection and a dark procedural incognito palette. This is not browser privacy detection, nor an OS privacy feature. Movie/music automatic integration is pending.
 
 100: manual music mode now renders species-specific procedural dance loops; manual movie/music modes stop wandering. No real beat sync, cursor orbit, automatic player detection, or video-edge positioning yet.
+
+102: opt-in MPRIS PlaybackStatus polling via playerctl, no titles, file paths, audio or metadata. Every detected playing session is treated as music because the status alone cannot distinguish video. Manual mode selection disables polling. Not tested with a real media player yet; package included in next ISO recipe.

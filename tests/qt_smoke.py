@@ -662,4 +662,15 @@ class QtSmoke(unittest.TestCase):
             w.advance_play(QRect(0,0,800,600),QPoint(20,20),.05)
             self.assertEqual(before,(w.state.x,w.state.y))
         finally:w.close()
+    def test_opt_in_media_poll_and_manual_override(self):
+        w=Mascot()
+        try:
+            w.timer.stop()
+            with patch("mascot.shutil.which",return_value=None):
+                self.assertFalse(w.auto_media);w.toggle_auto_media(True)
+                self.assertTrue(w.media_timer.isActive())
+                w.select_activity("private")
+                self.assertFalse(w.auto_media);self.assertFalse(w.media_timer.isActive())
+            self.assertEqual(w.current_reaction().mode,"incognito")
+        finally:w.close()
 if __name__=="__main__":unittest.main()
