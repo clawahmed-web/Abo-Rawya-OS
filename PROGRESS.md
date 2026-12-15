@@ -245,3 +245,6 @@
 
 - 133 verified and promoted at af64f68958eb65d22a81ca559a5407c5fd7b4c0d; all three QA jobs succeeded in 49584641338.
 - 134 candidate: integrate EXE engine recommendations into RuntimeWindow, explicit trust and game selection reset on each file selection, block direct execution unless Wine review is recommended, preserve confirmation and recheck route before launch. Qt tests cover unknown trust, declined consent, game recommendation and invalid replacement. VM/Proton launch remains unimplemented; Wine is not a sandbox; no file-content identity binding or OS-wide enforcement yet. Fresh triple QA pending.
+
+- 134 verified and promoted at 6dde0033cada9d181d58043cdd3eb45b0a2cdda4; all three QA jobs passed in 49585635818.
+- 135 candidate: bound EXE review to SHA256 and file metadata, refuse changed content before/after consent and immediately before process start; 512 MiB review limit, reject nonregular files and symlinks. Unit tests and Qt confirmation-change regression added. Hashing is synchronous; pathname execution still has a residual race and no sandbox is provided. Fresh triple QA pending.
