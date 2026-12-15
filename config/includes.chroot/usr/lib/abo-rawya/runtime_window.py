@@ -145,7 +145,11 @@ class RuntimeWindow(QWidget):
         except (ValueError,OSError) as exc:
             if self.selected and Path(self.selected).suffix.lower()=='.exe':
                 self.run_button.setEnabled(False)
-                self.exe_identity=None
+                try:
+                    require_same(self.selected,self.exe_identity)
+                except (ValueError,OSError):
+                    self.exe_identity=None
+                    self.exe_trust.blockSignals(True);self.exe_trust.setChecked(False);self.exe_trust.blockSignals(False)
             QMessageBox.warning(self,"Not launched",str(exc))
     def process_state_changed(self,state):
         active=state!=QProcess.ProcessState.NotRunning
