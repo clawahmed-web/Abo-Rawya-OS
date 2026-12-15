@@ -23,3 +23,4 @@ Retry5: use 7z UDF listing rather than ISO9660-only xorriso listing; install p7z
 Retry6: actual screenshot boot-5 from run 49517683443 shows CD boot prompt timeout. QMP running is not proof of installer boot. Send Enter during initial ten seconds and capture twelve frames. Review screenshots before promotion.
 
 Retry7: prefer accessible KVM, otherwise TCG; explicit standard VGA and 30 captures at 30-second intervals. Black screens in retry6 do not establish installer boot. Acceleration is recorded in evidence.
+Retry8 verified: KVM, all 30 frames show language settings. Patch 126 adds one Enter and before/after screenshots; human review must confirm actual page transition, not just QMP success.
