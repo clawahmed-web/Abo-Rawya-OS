@@ -9,7 +9,8 @@ from PyQt6.QtWidgets import QApplication, QWidget, QMenu, QMessageBox
 from mascot_state import MascotState
 from reader_window import ReaderWindow
 from trash_window import TrashWindow
-from preferences import load, save
+from preferences import load,save
+from file_manager import launch_plan as file_manager_plan
 from mascot_catalog import MascotSelection
 from mascot_art import draw_body
 from mascot_home import MascotHome
@@ -297,6 +298,14 @@ class Mascot(QWidget):
         finally:
             self.state.paused=previous
         event.acceptProposedAction()
+    def open_files(self,launcher=None):
+        try:
+            program,args=file_manager_plan(load()['file_manager'])
+            ok,_=(launcher or QProcess.startDetached)(program,list(args))
+            self.setToolTip("Opened "+program if ok else "Selected file manager unavailable")
+            return bool(ok)
+        except (OSError,RuntimeError,ValueError) as exc:
+            self.setToolTip(str(exc));return False
     def open_home(self):
         if self.home is None:self.home=MascotHome(self)
         self.home.show();self.home.place();self.home.recall()
@@ -317,6 +326,7 @@ class Mascot(QWidget):
             act=modes.addAction(label);act.setCheckable(True);act.setChecked(key==("private" if self.activity.private else "gaming" if self.activity.gaming else "video" if self.activity.video else "music" if self.activity.music else "normal"));mode_actions[act]=key
         auto_media=menu.addAction("Auto media reaction (treat playback as music)");auto_media.setCheckable(True);auto_media.setChecked(self.auto_media)
         signature=menu.addAction(PROFILES[self.selection.species].name)
+        files=menu.addAction("Open files")
         home=menu.addAction("Open mascot home")
         close=menu.addAction("Hide mascot")
         selected=menu.exec(event.globalPos())
@@ -334,6 +344,7 @@ class Mascot(QWidget):
         elif selected==auto_media:self.toggle_auto_media(auto_media.isChecked())
         elif selected in mode_actions:self.select_activity(mode_actions[selected])
         elif selected==signature:self.start_signature()
+        elif selected==files:self.open_files()
         elif selected==home:self.open_home()
         elif selected==close: self.close()
 def main():
