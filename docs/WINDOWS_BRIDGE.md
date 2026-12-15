@@ -24,3 +24,5 @@ Evidence: 089 actual Android emulator fixture success, not Waydroid. 090 actual 
 114: read-only ISO9660 primary descriptor inspection for user-supplied installer images; returns volume label and byte count. It does not authenticate Microsoft media, prove bootability, support UDF-only images, or mount/install anything. Windows licensing and source verification remain the owner's responsibility.
 
 115: explicit installer ISO selection and structural review in the bridge, with invalid selection clearing the prior media. No mounting, installation or publisher verification.
+
+116: read-only QCOW2 inspection checks a regular image header, rejects backing/external data files before qemu-img, and confirms standalone virtual capacity. Real qemu-img inspection added to disposable fixture. Does not check that a disk is unused or empty; no guest attachment yet.
