@@ -431,6 +431,28 @@ class QtSmoke(unittest.TestCase):
             try:self.assertEqual(other.opacity.value(),75)
             finally:other.close()
         finally:w.close();save(before)
+    def test_exe_identity_rechecked_after_consent(self):
+        from test_pe_inspect import fixture
+        w=RuntimeWindow()
+        try:
+            with tempfile.TemporaryDirectory() as d:
+                p=Path(d)/"sample.exe";p.write_bytes(fixture())
+                with patch("runtime_window.shutil.which",side_effect=lambda name: "/usr/bin/"+name if name=="wine" else None):
+                    w.show_report(str(p));w.exe_trust.setChecked(True)
+                    self.assertTrue(w.run_button.isEnabled())
+                    self.assertIn("SHA256:",w.details.toPlainText())
+                    def change_during_confirmation(*args):
+                        p.write_bytes(fixture()+b"changed")
+                        return QMessageBox.StandardButton.Yes
+                    with patch.object(QMessageBox,"question",side_effect=change_during_confirmation),patch.object(QMessageBox,"warning") as warn:
+                        w.launch()
+                        warn.assert_called_once()
+                    self.assertIsNone(w.process)
+                    self.assertFalse(w.run_button.isEnabled())
+                    self.assertIsNone(w.exe_identity)
+                    w.show_report(str(p))
+                    self.assertFalse(w.exe_trust.isChecked())
+        finally:w.close()
     def test_exe_routing_ui_trust_and_consent(self):
         from test_pe_inspect import fixture
         w=RuntimeWindow()
