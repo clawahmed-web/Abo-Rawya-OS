@@ -205,3 +205,8 @@
 
 - 122 retry verified and promoted; triple QA 49495682858.
 - 123 candidate: real QEMU TCG + OVMF Secure Boot firmware + swtpm 2.0 smoke workflow with QMP and screenshot evidence. Signature enforcement and Windows boot not covered. Results pending.
+
+- 123 verified and promoted: triple QA 49497280130; runtime 49497280363; artifact 16857288785.
+- 124 candidate: disposable test certificate, signed/unsigned identical EFI probe, firmware SecureBoot/SetupMode checks and QEMU debug-exit evidence. Negative timeout is not explicit rejection status. QA pending.
+
+- 124 retry: original smoke and triple QA passed (49497890857, 49497890623). Signed EFI loader calls firmware LoadImage on unsigned payload and emits distinct exit only for EFI_SECURITY_VIOLATION. Retry pending.
