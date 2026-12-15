@@ -643,4 +643,23 @@ class QtSmoke(unittest.TestCase):
             app.processEvents();self.assertEqual(before,w.grab().toImage())
             with self.assertRaises(ValueError):w.select_activity("invalid")
         finally:w.close()
+    def test_music_mode_render_and_stationary_media(self):
+        from PyQt6.QtCore import QRect,QPoint
+        import time
+        w=Mascot()
+        try:
+            w.timer.stop();w.show();w.state.reduced_motion=False
+            w.select_activity("music")
+            w.activity_started=time.monotonic()-.2
+            a=w.grab().toImage()
+            w.activity_started=time.monotonic()-1
+            b=w.grab().toImage()
+            self.assertNotEqual(a,b)
+            before=(w.state.x,w.state.y)
+            w.advance_play(QRect(0,0,800,600),QPoint(20,20),.05)
+            self.assertEqual(before,(w.state.x,w.state.y))
+            w.select_activity("video")
+            w.advance_play(QRect(0,0,800,600),QPoint(20,20),.05)
+            self.assertEqual(before,(w.state.x,w.state.y))
+        finally:w.close()
 if __name__=="__main__":unittest.main()

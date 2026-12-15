@@ -22,6 +22,7 @@ from depth_pose import depth_pose
 from behavior_rules import Behavior
 from signature_motion import PROFILES,sample as signature_pose
 from companion_events import Activity,decide
+from media_motion import dance_pose
 
 class Mascot(QWidget):
     def __init__(self):
@@ -49,6 +50,7 @@ class Mascot(QWidget):
         self.feedback_message=''
         self.signature_start=None
         self.activity=Activity()
+        self.activity_started=time.monotonic()
         self.setToolTip("Abshdy — right-click for controls")
     def tick(self):
         screen=QApplication.primaryScreen()
@@ -87,6 +89,7 @@ class Mascot(QWidget):
         if mode not in ('normal','gaming','private','video','music'):raise ValueError('Unknown activity mode')
         return self.set_activity(Activity(**({mode:True} if mode!='normal' else {})))
     def set_activity(self,activity):
+        if activity!=self.activity:self.activity_started=time.monotonic()
         self.activity=activity;reaction=self.current_reaction()
         if not reaction.animated:self.signature_start=None;self.play.reset()
         self.update();return reaction
@@ -107,6 +110,8 @@ class Mascot(QWidget):
             if self.state.paused or self.state.reduced_motion or self.feedback_until or time.monotonic()-self.signature_start>=PROFILES[self.selection.species].duration:
                 self.signature_start=None
             else:return self.play.mode
+        if self.current_reaction().mode in ('movie','music') and not self.feedback_until:
+            self.play.reset();self.proximity.reset();return self.play.mode
         near=self.observe_cursor(pos)
         enabled=(self.behavior.play_mode!="off" and self.cursor_reactions and not self.state.paused and not self.state.reduced_motion
                  and not self.feedback_until and self.state.mood in ("happy","surprised"))
@@ -149,6 +154,9 @@ class Mascot(QWidget):
         if self.signature_start is not None and not self.state.paused and not self.rest.sleeping and not self.feedback_until:
             sig=signature_pose(self.selection.species,time.monotonic()-self.signature_start,self.state.reduced_motion)
             p.translate(48,78-sig.lift);p.rotate(sig.angle);p.scale(sig.scale_x,sig.scale_y);p.translate(-48,-78)
+        if self.current_reaction().action=='dance' and not self.rest.sleeping and not self.feedback_until and self.signature_start is None:
+            dance=dance_pose(self.selection.species,time.monotonic()-self.activity_started)
+            p.translate(48,78-dance.lift);p.rotate(dance.angle);p.scale(dance.scale_x,dance.scale_y);p.translate(-48,-78)
         pose=None
         if self.state.mood=="eating":
             pose=sample(time.monotonic()-self.feedback_start,not self.current_reaction().animated)

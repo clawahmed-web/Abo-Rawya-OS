@@ -12,3 +12,5 @@ Owner update: visual direction is the rounded digital-face animal mascot referen
 097: event arbitration and live motion suppression for supplied privacy/gaming states; movie/music decisions exist but real player detection, choreography, and automatic mode switching remain separate implementation work.
 
 098 corrects motion suppression, including cursor observation and idle breathing. 099 exposes session-only manual activity selection and a dark procedural incognito palette. This is not browser privacy detection, nor an OS privacy feature. Movie/music automatic integration is pending.
+
+100: manual music mode now renders species-specific procedural dance loops; manual movie/music modes stop wandering. No real beat sync, cursor orbit, automatic player detection, or video-edge positioning yet.
