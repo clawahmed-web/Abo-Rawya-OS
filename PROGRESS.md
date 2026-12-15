@@ -242,3 +242,6 @@
 
 - 132 retry1 verified and promoted at 5e850210cd2eae27a9b9d5b88a8fcc17d1e98903; all three QA jobs passed in 49583925107.
 - 133 candidate: read-only EXE engine recommendation based on PE architecture, explicit trust/game flags and runtime tool availability; unknown trust defaults to VM review or block. No launch, sandbox verification or UI enforcement in this patch; existing launch path unchanged. New positive and negative tests. Fresh triple QA pending.
+
+- 133 verified and promoted at af64f68958eb65d22a81ca559a5407c5fd7b4c0d; all three QA jobs succeeded in 49584641338.
+- 134 candidate: integrate EXE engine recommendations into RuntimeWindow, explicit trust and game selection reset on each file selection, block direct execution unless Wine review is recommended, preserve confirmation and recheck route before launch. Qt tests cover unknown trust, declined consent, game recommendation and invalid replacement. VM/Proton launch remains unimplemented; Wine is not a sandbox; no file-content identity binding or OS-wide enforcement yet. Fresh triple QA pending.
