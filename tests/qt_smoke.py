@@ -431,6 +431,38 @@ class QtSmoke(unittest.TestCase):
             try:self.assertEqual(other.opacity.value(),75)
             finally:other.close()
         finally:w.close();save(before)
+    def test_exe_routing_ui_trust_and_consent(self):
+        from test_pe_inspect import fixture
+        w=RuntimeWindow()
+        try:
+            with tempfile.TemporaryDirectory() as d:
+                p=Path(d)/"sample.exe";p.write_bytes(fixture())
+                with patch("runtime_window.shutil.which",side_effect=lambda name: "/usr/bin/"+name if name in ("wine","virsh","steam") else None):
+                    w.show_report(str(p))
+                    self.assertFalse(w.run_button.isEnabled())
+                    self.assertIn("windows-vm-review",w.details.toPlainText())
+                    with patch.object(QMessageBox,"warning"):
+                        w.launch()
+                    self.assertIsNone(w.process)
+                    w.exe_trust.setChecked(True)
+                    self.assertTrue(w.run_button.isEnabled())
+                    self.assertIn("wine-review",w.details.toPlainText())
+                    with patch.object(QMessageBox,"question",return_value=QMessageBox.StandardButton.No):
+                        w.launch()
+                    self.assertIsNone(w.process)
+                    w.exe_game.setChecked(True)
+                    self.assertFalse(w.run_button.isEnabled())
+                    self.assertIn("proton-review",w.details.toPlainText())
+                    w.show_report(str(p))
+                    self.assertFalse(w.exe_trust.isChecked())
+                    self.assertFalse(w.exe_game.isChecked())
+                    self.assertFalse(w.run_button.isEnabled())
+                    w.exe_trust.setChecked(True)
+                    p.write_bytes(b"MZ")
+                    with patch.object(QMessageBox,"warning"):
+                        w.launch()
+                    self.assertIsNone(w.process)
+        finally:w.close()
     def test_runtime_readiness_rejects_invalid_and_missing(self):
         import zipfile
         w=RuntimeWindow()
