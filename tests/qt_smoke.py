@@ -526,6 +526,48 @@ class QtSmoke(unittest.TestCase):
                     w.exe_trust.setChecked(True)
                     self.assertFalse(w.vm_media_button.isEnabled())
         finally:w.close()
+    def test_proton_game_launch_requires_trust_engine_and_scan(self):
+        from test_pe_inspect import fixture
+        from PyQt6.QtWidgets import QFileDialog
+        from PyQt6.QtCore import QProcess
+        w=RuntimeWindow()
+        try:
+            with tempfile.TemporaryDirectory(dir=scratch.name) as d:
+                root=Path(d);game=root/"game.exe";game.write_bytes(fixture())
+                proton=root/"Proton";proton.mkdir()
+                (proton/"toolmanifest.vdf").write_text("fixture")
+                for tool in (proton/"proton",root/"umu-run"):
+                    tool.write_text("#!/bin/sh\nexit 0\n");tool.chmod(0o700)
+                launcher=str(root/"umu-run")
+                def finder(name):
+                    return launcher if name in ("umu-run",launcher) else ("/usr/bin/virsh" if name=="virsh" else None)
+                with patch("runtime_window.shutil.which",side_effect=finder):
+                    w.show_report(str(game));w.exe_game.setChecked(True)
+                    self.assertFalse(w.proton_button.isEnabled())
+                    self.assertFalse(w.run_button.isEnabled())
+                    w.exe_trust.setChecked(True)
+                    self.assertTrue(w.proton_button.isEnabled())
+                    self.assertFalse(w.run_button.isEnabled())
+                    with patch.object(QFileDialog,"getExistingDirectory",return_value=str(proton)):
+                        self.assertTrue(w.choose_proton())
+                    self.assertTrue(w.run_button.isEnabled())
+                    with patch.object(QMessageBox,"question",return_value=QMessageBox.StandardButton.No),patch("runtime_window.require_scan") as scan:
+                        w.launch();scan.assert_not_called()
+                    self.assertIsNone(w.process)
+                    with patch.object(QMessageBox,"question",return_value=QMessageBox.StandardButton.Yes),patch("runtime_window.require_scan",return_value="Fixture verdict") as scan,patch.object(QProcess,"start") as start:
+                        w.launch();start.assert_called_once()
+                    self.assertEqual(w.process.program(),launcher)
+                    target=Path(w.process.arguments()[0])
+                    self.assertNotEqual(target,game)
+                    self.assertEqual(target.read_bytes(),game.read_bytes())
+                    scan.assert_called_once_with(target,w.exe_identity.sha256)
+                    self.assertEqual(w.process.processEnvironment().value("PROTONPATH"),str(proton))
+                    self.assertEqual(w.process.processEnvironment().value("PROTONFIXES_DISABLE"),"1")
+                    w.cleanup_exe_stage()
+                    w.show_report(str(game))
+                    self.assertIsNone(w.proton_dir)
+                    self.assertFalse(w.run_button.isEnabled())
+        finally:w.cleanup_exe_stage();w.close()
     def test_exe_routing_ui_trust_and_consent(self):
         from test_pe_inspect import fixture
         w=RuntimeWindow()
