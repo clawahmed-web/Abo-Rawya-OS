@@ -239,3 +239,6 @@
 - 132 candidate: begin Issue #1 EXE launch routing with bounded read-only PE architecture and executable-kind inspection. Reject malformed, unsupported, truncated and nonregular files; no execution or malware-safety claim. Unit and regression QA pending. UI and routing remain subsequent work.
 
 - 132 retry1: initial QA 49583605753 failed on directory rejection because fdopen raised before fstat. Validate descriptor before fdopen, close it on rejection; keep all negative tests. Fresh triple QA required.
+
+- 132 retry1 verified and promoted at 5e850210cd2eae27a9b9d5b88a8fcc17d1e98903; all three QA jobs passed in 49583925107.
+- 133 candidate: read-only EXE engine recommendation based on PE architecture, explicit trust/game flags and runtime tool availability; unknown trust defaults to VM review or block. No launch, sandbox verification or UI enforcement in this patch; existing launch path unchanged. New positive and negative tests. Fresh triple QA pending.
