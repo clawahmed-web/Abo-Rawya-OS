@@ -322,6 +322,23 @@ class QtSmoke(unittest.TestCase):
             self.assertEqual(saved[0].radius,7)
             self.assertIn("#123456",w.styleSheet())
         finally:w.close()
+    def test_file_manager_choice_routes_live_across_surfaces(self):
+        before=load();calls=[]
+        launcher=lambda e,a:(calls.append((e,a)) or True,1)
+        w=Hub(launcher=launcher);b=Bubble(launcher=launcher);m=Mascot()
+        try:
+            m.timer.stop()
+            for name,args in (("nemo",["--no-desktop"]),("dolphin",[])):
+                save(dict(before,file_manager=name))
+                calls.clear()
+                w.buttons["Files"].click()
+                w.dock_buttons["Files"].click()
+                b.shortcut_buttons["Files"].click()
+                self.assertTrue(m.open_files(launcher=launcher))
+                self.assertEqual(calls,[(name,args)]*4)
+            self.assertFalse(m.open_files(launcher=lambda e,a:(False,0)))
+            self.assertIn("unavailable",m.toolTip())
+        finally:w.close();b.close();m.close();save(before)
     def test_workspace_dock_positions_and_launch(self):
         before=load();calls=[];w=Hub(launcher=lambda e,a:(calls.append((e,a)) or True,1))
         try:
