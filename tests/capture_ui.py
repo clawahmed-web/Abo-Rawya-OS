@@ -39,7 +39,7 @@ for cls,name in [(Hub,"workspace"),(WindowsBridge,"windows-bridge"),(AndroidMana
     w=cls();windows.append(w);capture(w,name)
 for theme in ("paper","arcade","aurora"):
     hub=windows[0];hub.theme_choice.setCurrentIndex(hub.theme_choice.findData(theme));capture(hub,"workspace-"+theme)
-m=Mascot();windows.append(m);m.timer.stop();m.state.paused=True
+m=Mascot();windows.append(m);m.timer.stop();m.state.paused=False
 m.setFixedSize(180,180)
 idle=capture(m,"mascot-idle")
 assert m.toggle_sleep();capture(m,"mascot-sleeping");assert m.toggle_sleep()
