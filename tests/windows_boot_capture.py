@@ -1,10 +1,20 @@
 import json
+import os
 import pathlib
 import socket
 import sys
 import time
 
+def capture_schedule(profile):
+    if profile == 'full':
+        return 30, 30
+    if profile == 'quick':
+        return 12, 15
+    raise ValueError('Unknown capture profile')
+
 def capture(sock, out):
+    profile = os.environ.get('RAWYA_BOOT_PROFILE', 'full')
+    count, interval = capture_schedule(profile)
     for _ in range(100):
         if pathlib.Path(sock).exists():
             break
@@ -31,8 +41,9 @@ def capture(sock, out):
                 command("send-key", keys=[{"type": "qcode", "data": "ret"}], **{"hold-time": 100})
                 time.sleep(.5)
             evidence["boot_key_sent"] = True
-            for i in range(30):
-                time.sleep(30)
+            evidence['profile'] = profile
+            for i in range(count):
+                time.sleep(interval)
                 command("screendump", filename=str(out / f"boot-{i}.ppm"))
             # Observe the next installer page without starting installation.
             command("screendump", filename=str(out / "before-next.ppm"))

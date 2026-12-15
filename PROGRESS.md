@@ -225,3 +225,5 @@
 - 126 candidate: capture before and after a single Enter on installer language screen, to verify guest input and next setup page. Visual and triple QA pending; no installation consent or disk selection.
 - 126 verified and promoted: triple QA 49529388878, runtime 49529389099, artifact 16877492104; visual before/after confirms language to keyboard settings transition.
 - 127 candidate: advance from keyboard settings to setup options and capture evidence without accepting terms or selecting a disk. Triple QA and visual runtime pending.
+- 127 verified: triple QA 49538626004 and runtime 49538626472; artifact 16879313919 visually confirms Select setup option, deletion consent unchecked. Promoted.
+- 128 candidate: quick 180-second capture profile for interaction testing, full 900-second default retained for stability; schedule unit tests and visual gate pending.
