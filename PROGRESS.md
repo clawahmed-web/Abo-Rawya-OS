@@ -179,3 +179,6 @@
 
 - 113 candidate: consent-gated new virtual disk creation from Windows Bridge. Independent QA pending.
 - 114 candidate: read-only ISO9660 installer-media structural inspection and negative cases; QA pending.
+- 112–114 verified and promoted, runs 49492220750, 49492237086, 49492432212. ISO 108 build, QEMU, KDE and BIOS/UEFI passed (49488923132, 49491226654, 49491226728, 49491226715).
+
+- 115 candidate: installer ISO selection and read-only review in Windows Bridge. Independent QA pending.

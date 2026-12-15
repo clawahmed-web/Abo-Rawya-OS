@@ -793,4 +793,23 @@ class QtSmoke(unittest.TestCase):
                 with patch.object(QMessageBox,"question",return_value=QMessageBox.StandardButton.Yes):self.assertTrue(w.create_virtual_disk())
                 self.assertEqual(calls,[("/tmp/new.qcow2",68)])
         finally:w.close()
+    def test_installer_iso_review_ui(self):
+        from windows_bridge import WindowsBridge
+        from PyQt6.QtWidgets import QFileDialog
+        w=WindowsBridge()
+        try:
+            with tempfile.TemporaryDirectory() as d:
+                path=Path(d)/"test.iso"
+                data=bytearray(20*2048);offset=16*2048
+                data[offset:offset+7]=b"\x01CD001\x01"
+                data[offset+40:offset+72]=b"FIXTURE".ljust(32,b" ")
+                path.write_bytes(data)
+                with patch.object(QFileDialog,"getOpenFileName",return_value=(str(path),"")):
+                    self.assertTrue(w.choose_install_media())
+                    self.assertIn("FIXTURE",w.media_status.text())
+                    self.assertEqual(w.install_media.path,path)
+                    path.write_bytes(b"bad")
+                    self.assertFalse(w.choose_install_media())
+                    self.assertIsNone(w.install_media)
+        finally:w.close()
 if __name__=="__main__":unittest.main()

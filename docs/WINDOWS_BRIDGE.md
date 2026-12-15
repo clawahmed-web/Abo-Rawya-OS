@@ -22,3 +22,5 @@ Evidence: 089 actual Android emulator fixture success, not Waydroid. 090 actual 
 113: Windows Bridge explicitly selects a new QCOW2 destination, checks resources on the chosen destination filesystem, and asks for confirmation before creating an empty image. UI test uses injected creator; real disk creation is tested in 112. Windows installation still separate.
 
 114: read-only ISO9660 primary descriptor inspection for user-supplied installer images; returns volume label and byte count. It does not authenticate Microsoft media, prove bootability, support UDF-only images, or mount/install anything. Windows licensing and source verification remain the owner's responsibility.
+
+115: explicit installer ISO selection and structural review in the bridge, with invalid selection clearing the prior media. No mounting, installation or publisher verification.
