@@ -23,3 +23,5 @@ ovmf
 clamav
 clamav-freshclam
 xorriso
+nemo
+desktop-file-utils
