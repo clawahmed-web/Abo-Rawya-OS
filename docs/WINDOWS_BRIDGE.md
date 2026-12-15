@@ -14,3 +14,5 @@ Evidence: 089 actual Android emulator fixture success, not Waydroid. 090 actual 
 109: adds the local hypervisor and UEFI package recipe. Regression boots an actual tiny self-authored BIOS guest under QEMU TCG and creates a QCOW2 fixture. Does not provision Windows, configure host permissions, verify KVM acceleration, or change physical disks. Packages will be in a subsequent ISO, not checkpoint 108.
 
 110: conservative resource planner reserves half host RAM and logical CPUs, plus 32 GiB of free storage. At 16 GiB RAM, 8 logical CPUs, 100 GiB free it recommends 8 GiB / 4 vCPUs / 68 GiB virtual disk. This is a planning minimum, not sufficient proof for Office, Adobe or games; no actual storage is allocated.
+
+111: resource estimate exposed in Windows Bridge using host RAM, logical CPU count and free space on the home filesystem. This is only a recommendation and allocates no VM resources.

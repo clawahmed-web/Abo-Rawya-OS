@@ -768,4 +768,16 @@ class QtSmoke(unittest.TestCase):
             source.write_bytes(b"invalid");before=target.read_bytes()
             with self.assertRaises(ValueError):import_reference(selection,source,store,replace=True)
             self.assertEqual(target.read_bytes(),before)
+    def test_vm_resource_estimate_ui(self):
+        from windows_bridge import WindowsBridge
+        from vm_readiness import Readiness
+        from vm_resources import Plan
+        w=WindowsBridge(readiness=lambda:Readiness((),True,True,16384,100),cpu_count=lambda:8)
+        try:
+            self.assertEqual(w.estimate_resources(),Plan(8192,4,68))
+            self.assertIn("8192 MiB RAM / 4 vCPUs / 68 GiB",w.plan_status.text())
+            w.readiness=lambda:Readiness((),True,True,4096,100)
+            self.assertIsNone(w.estimate_resources())
+            self.assertIn("Insufficient",w.plan_status.text())
+        finally:w.close()
 if __name__=="__main__":unittest.main()

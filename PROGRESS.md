@@ -171,4 +171,5 @@
 - 109 candidate: bundle local QEMU/libvirt engine and boot an actual disposable x86 guest in CI. Independent QA pending.
 
 - 110 candidate: bounded guest resource planning with host memory and storage reserve. Independent QA pending.
+- 111 candidate: resource estimate in Windows Bridge, negative UI cases; QA pending.
 - 109–111 retry: first QEMU fixture rejected read-only block node (49491197480); use writable disposable temporary boot image instead. No physical disk touched. ISO 108 build 49488923132 succeeded, artifact 16855203247; downstream tests pending. Retry does not increase patch count.
