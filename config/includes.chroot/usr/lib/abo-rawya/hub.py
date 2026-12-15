@@ -8,6 +8,7 @@ from themes import PRESETS,AURORA
 from theme_store import all_themes,read_theme,install_theme,write_theme
 from preferences import load,save
 from file_manager import launch_plan as file_manager_plan
+from file_manager_setup import FileManagerSetup
 from favorites import validate_favorites
 
 ROOT = Path(__file__).resolve().parent
@@ -160,6 +161,8 @@ def main():
     app.setWindowIcon(QIcon("/usr/share/pixmaps/abo-rawya.svg"))
     hub = Hub()
     hub.show()
+    if not load()['file_manager_setup_done']:
+        FileManagerSetup(hub).exec()
     return app.exec()
 
 if __name__ == "__main__":
