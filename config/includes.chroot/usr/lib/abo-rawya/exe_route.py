@@ -33,8 +33,8 @@ def recommend(path, *, trusted=False, game=False, which=shutil.which):
         if vm:
             return Recommendation("windows-vm-review", "Unknown trust: review a disposable isolated guest; no automatic host launch.")
         return Recommendation("blocked", "Unknown trust and no VM client detected.")
-    if game is True and which("steam"):
-        return Recommendation("proton-review", "Review Steam/Proton compatibility and configuration; not a launch command.")
+    if game is True and (which("umu-run") or which("steam")):
+        return Recommendation("proton-review", "Review installed Proton and umu-launcher; Steam presence alone is not sufficient.")
     if which("wine"):
         return Recommendation("wine-review", "Review Wine compatibility; a separate prefix is not a security sandbox.")
     if vm:
