@@ -1,9 +1,16 @@
 import pathlib
 import tempfile
 import unittest
-from windows_boot_capture import verify_transitions
+from windows_boot_capture import verify_transitions, validate_ppm
 
 class TransitionTests(unittest.TestCase):
+    def test_raster_validation(self):
+        valid = b'P6\n2 2\n255\n' + bytes(12)
+        self.assertEqual(validate_ppm(valid), (2, 2))
+        for bad in (valid[:-1], valid + b'x', b'P6\n0 2\n255\n', b'P6\n2 2\n254\n' + bytes(12), b'P6\n99999 2\n255\n'):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                validate_ppm(bad)
+
     def test_distinct_and_duplicate(self):
         with tempfile.TemporaryDirectory() as tmp:
             out = pathlib.Path(tmp)
