@@ -46,9 +46,12 @@ jobs:
           cp config/package-lists/rawya.list.chroot artifacts/requested-packages.txt
           cd artifacts
           sha256sum *.iso > SHA256SUMS
+          cd ..
+          python3 scripts/checkpoint_manifest.py artifacts "$GITHUB_SHA"
+          python3 scripts/checkpoint_manifest.py artifacts "$GITHUB_SHA" --verify
       - uses: actions/upload-artifact@v4
         with:
           name: abo-rawya-live-iso
           path: artifacts/
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 30
