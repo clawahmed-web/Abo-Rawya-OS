@@ -27,7 +27,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: bash tests/qa-functional.sh
-      - run: sudo apt-get update && sudo apt-get install -y python3-pyqt6 apksigner libvirt-clients virt-viewer qemu-system-x86 qemu-utils clamav xorriso squashfs-tools
+      - run: sudo apt-get update && sudo apt-get install -y python3-pyqt6 apksigner libvirt-clients virt-viewer qemu-system-x86 qemu-utils clamav xorriso squashfs-tools nasm
       - run: QT_QPA_PLATFORM=offscreen /usr/bin/python3 tests/qt_smoke.py
       - run: bash tests/qa-java.sh
       - run: python3 tests/qa_exe_scan.py
@@ -36,6 +36,7 @@ jobs:
       - run: python3 tests/qa_apk_signature.py
       - run: python3 tests/qa_libvirt.py
       - run: python3 tests/qa_qemu_engine.py
+      - run: python3 tests/qa_live_desktop_capture.py
       - run: python3 tests/qa_vm_disk.py
       - run: QT_QPA_PLATFORM=offscreen /usr/bin/python3 tests/capture_ui.py
       - name: Native file manager runtime dependencies
