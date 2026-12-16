@@ -1,0 +1,6 @@
+# Installation modes — Issue #2
+Patch 151 implements an immutable, bilingual profile catalog and multi-selection planner. Empty selection requests the protected core only. Combining modes deduplicates shared package names and distinguishes requested, known installed, and missing packages. Invalid selections are rejected. External/proprietary dependencies are labeled, not assumed installed.
+
+This is not an OS installer or a package transaction. The current ISO package list remains unchanged until optional dependencies and installation flows are actually validated. In particular, some runtime packages are already bundled in Checkpoint 150; deselection does not remove them. No external repository, privilege escalation, network call, automatic scanning or removal is performed. The Cybersecurity Lab catalog initially includes defensive audit, cryptography, malware scanning and integrity monitoring tools; the isolated lab interface and further authorized-use tools are subsequent work.
+
+Next: multi-select UI (152), trusted package inventory and transaction simulation (153), defensive lab interface (154), profile lifecycle (155), download/storage estimates (156), installed VM tests (157), integrated checkpoint (158). Package names are proposed Debian candidates; availability is not yet verified. Keep required system security and shared dependencies protected.
