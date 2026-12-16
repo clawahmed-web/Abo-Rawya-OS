@@ -6,7 +6,7 @@ import time
 from pathlib import Path
 from live_desktop_capture import capture
 
-# Set VGA 640x480 16-color mode, draw a swatch of each palette entry, signal
+# Set VGA 640x480 16-color mode, draw a 100-row swatch of each palette entry, signal
 # completion on debugcon, then idle. This contains no OS or third-party code.
 assembly = r"""
 bits 16
@@ -16,7 +16,7 @@ mov ds,ax
 mov ax,0x0012
 int 0x10
 xor cx,cx
-mov dx,40
+xor dx,dx
 paint:
 mov ax,cx
 and al,15
@@ -29,6 +29,10 @@ pop dx
 pop cx
 inc cx
 cmp cx,640
+jb paint
+xor cx,cx
+inc dx
+cmp dx,100
 jb paint
 mov dx,0xe9
 mov al,'R'
