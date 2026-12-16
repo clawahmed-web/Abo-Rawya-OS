@@ -8,17 +8,25 @@ shopt -s nullglob
 isos=("$source_dir"/*.iso)
 [[ ${#isos[@]} == 1 ]]
 tmp="$(mktemp -d)"
-trap 'rm -rf "$tmp"' EXIT
-xorriso -osirrox on -indev "${isos[0]}" -extract /live "$tmp/live" >"$tmp/extract.log" 2>&1
-kernels=("$tmp/live"/vmlinuz*)
-initrds=("$tmp/live"/initrd*)
-[[ ${#kernels[@]} == 1 && ${#initrds[@]} == 1 ]]
-cp "${kernels[0]}" "$out/vmlinuz"
-cp "${initrds[0]}" "$out/initrd.img"
+source tests/lib/cleanup.sh
+trap 'rawya_remove_temp "$tmp"' EXIT
+# This bundle is pinned to the exact verified Checkpoint 150 ISO. Its live
+# directory has both aliases and versioned files; extract the latter only.
+kernel_version="6.12.121+deb13-amd64"
+for name in "vmlinuz-$kernel_version" "initrd.img-$kernel_version"; do
+    xorriso -osirrox on -indev "${isos[0]}" -extract "/live/$name" "$tmp/$name"
+    [[ -f "$tmp/$name" && ! -L "$tmp/$name" && -s "$tmp/$name" ]]
+done
+cp "$tmp/vmlinuz-$kernel_version" "$out/vmlinuz"
+cp "$tmp/initrd.img-$kernel_version" "$out/initrd.img"
+echo "PASS: extracted exact checkpoint kernel and initrd without alias ambiguity"
 mkdir "$tmp/root"
 printf '/ union\n' >"$tmp/root/persistence.conf"
 truncate -s 12G "$tmp/fs"
 mkfs.ext4 -q -F -L persistence -d "$tmp/root" "$tmp/fs"
+e2fsck -fn "$tmp/fs"
+[[ "$(debugfs -R 'cat /persistence.conf' "$tmp/fs" 2>/dev/null)" == "/ union" ]]
+echo "PASS: persistence filesystem and configuration verified"
 truncate -s $((12*1024*1024*1024+2*1024*1024)) "$tmp/disk"
 printf 'label: dos\nstart=2048, size=25165824, type=83\n' | sfdisk "$tmp/disk"
 dd if="$tmp/fs" of="$tmp/disk" bs=1M seek=1 conv=notrunc,sparse status=none
