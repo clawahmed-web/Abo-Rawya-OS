@@ -2,9 +2,10 @@ import json,os,tempfile
 from copy import deepcopy
 from pathlib import Path
 from behavior_rules import Behavior
+from install_profiles import validate_selection
 from favorites import validate_favorites,DEFAULT_FAVORITES
 from mascot_catalog import SPECIES, FORMS, DEFAULT_SPECIES, DEFAULT_FORM
-DEFAULTS={"mascot_enabled":True,"reduced_motion":False,"mascot_size":96,"mascot_speed":1.0,"bubble_enabled":True,"theme":"aurora","mascot_species":DEFAULT_SPECIES,"mascot_form":DEFAULT_FORM,"home_width":50,"cursor_reactions":True,"auto_sleep":True,"behavior":Behavior().as_dict(),"favorites":list(DEFAULT_FAVORITES),"bubble_opacity":100,"file_manager":"dolphin","file_manager_setup_done":False}
+DEFAULTS={"mascot_enabled":True,"reduced_motion":False,"mascot_size":96,"mascot_speed":1.0,"bubble_enabled":True,"theme":"aurora","mascot_species":DEFAULT_SPECIES,"mascot_form":DEFAULT_FORM,"home_width":50,"cursor_reactions":True,"auto_sleep":True,"behavior":Behavior().as_dict(),"favorites":list(DEFAULT_FAVORITES),"bubble_opacity":100,"file_manager":"dolphin","file_manager_setup_done":False,"installation_modes":[],"installation_modes_language":"en"}
 def config_path():
     return Path(os.environ.get("XDG_CONFIG_HOME",Path.home()/".config"))/"abo-rawya"/"preferences.json"
 def validate(raw):
@@ -30,6 +31,9 @@ def validate(raw):
     opacity=raw.get('bubble_opacity')
     if type(opacity) is int and 35<=opacity<=100:out['bubble_opacity']=opacity
     if raw.get("file_manager") in ("dolphin","nemo"):out["file_manager"]=raw["file_manager"]
+    try:out["installation_modes"]=list(validate_selection(raw.get("installation_modes",[])))
+    except ValueError:pass
+    if raw.get("installation_modes_language") in ("en","ar"):out["installation_modes_language"]=raw["installation_modes_language"]
     return out
 def load(path=None):
     path=Path(path or config_path())
