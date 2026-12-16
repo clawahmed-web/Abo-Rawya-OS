@@ -2,10 +2,9 @@ name: Build and inspect live ISO
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, 'qa/patch-150']
     paths:
       - 'release/iso-build-request.txt'
-      - '.github/workflows/build-iso.yml'
 permissions:
   contents: read
 concurrency:
@@ -54,4 +53,52 @@ jobs:
           name: abo-rawya-live-iso
           path: artifacts/
           if-no-files-found: error
+          retention-days: 30
+  live-boot:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [userspace, desktop]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: abo-rawya-live-iso
+          path: artifacts
+      - run: sudo apt-get update && sudo apt-get install -y qemu-system-x86 xorriso
+      - run: python3 scripts/checkpoint_manifest.py artifacts "$GITHUB_SHA" --verify
+      - run: bash tests/qemu-live-smoke.sh artifacts "${{ matrix.mode }}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rawya-live-${{ matrix.mode }}-evidence
+          path: boot-evidence/
+          if-no-files-found: warn
+          retention-days: 30
+  firmware:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        firmware: [bios, uefi]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: abo-rawya-live-iso
+          path: artifacts
+      - run: sudo apt-get update && sudo apt-get install -y qemu-system-x86 ovmf
+      - run: python3 scripts/checkpoint_manifest.py artifacts "$GITHUB_SHA" --verify
+      - run: python3 tests/firmware_boot.py artifacts "${{ matrix.firmware }}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rawya-firmware-${{ matrix.firmware }}-evidence
+          path: firmware-evidence/
+          if-no-files-found: warn
           retention-days: 30
