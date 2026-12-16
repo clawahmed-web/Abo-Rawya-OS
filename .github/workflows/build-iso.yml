@@ -2,7 +2,7 @@ name: Build and inspect live ISO
 on:
   workflow_dispatch:
   push:
-    branches: [main, 'qa/patch-150']
+    branches: [main, 'qa/patch-150', 'qa/patch-150-retry*']
     paths:
       - 'release/iso-build-request.txt'
 permissions:
