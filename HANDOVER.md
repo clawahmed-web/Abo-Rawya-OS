@@ -3,7 +3,7 @@ Canonical repository: https://github.com/clawahmed-web/Abo-Rawya-OS
 Authoritative development branch: main. Always read its HEAD before changing files. A QA branch is a candidate, not an approved release.
 Read AGENTS.md (requirements), PROGRESS.md (patch history and blockers), docs/QA_POLICY.md (three review gates), and this handover.
 Owner wants 50 real, separately committed patches per batch. Current batch is 109–158; total plan is 800. Do not inflate counts.
-Last verified baseline: Patch 114, a3e8933f2eb6da0dac0f872613b11b82cf56b4f9. Continue batch 109–158. ISO 108 build, checksum, QEMU, KDE, BIOS and UEFI passed.
+Last verified baseline: Patch 148, 6cf9f9d7974a3f312ff64ba1ac68569bf1e1456e. Continue batch 109–158. ISO 108 build, checksum, QEMU, KDE, BIOS and UEFI passed.
 Full source link for any patch: https://github.com/clawahmed-web/Abo-Rawya-OS/tree/<verified SHA>
 Commit changes link: https://github.com/clawahmed-web/Abo-Rawya-OS/commit/<verified SHA>
 Always report exact immutable source link, CI evidence, and unresolved limitations. Never count a pending candidate.
@@ -25,3 +25,6 @@ Patch 089 candidate: read docs/GAME_COMPATIBILITY.md and inspect exact SHA tripl
 091 candidate: Windows Bridge local VM controls; check exact SHA triple QA before promotion. See docs/WINDOWS_BRIDGE.md. No actual licensed Windows guest yet.
 
 Candidate chain 115–117: verify exact SHAs and all three jobs before promotion. ISO 108 passed all boot checks; no Windows guest installed. Next build bounded UEFI/TPM VM configuration from explicitly selected media and new disk, verify actual libvirt integration before claiming guest creation.
+
+## Next checkpoint and installation profiles
+After Patch 149 triple QA passes, promote it, then prepare Patch 150 by updating release/iso-build-request.txt. Do not certify Checkpoint 150 until exact-source ISO build, payload/manifest, QEMU userspace, graphical desktop evidence and BIOS/UEFI gates pass. Review screenshots. No physical hardware or disk installation claim. After the checkpoint, implement [Issue #2](https://github.com/clawahmed-web/Abo-Rawya-OS/issues/2): optional multi-select installation profiles and authorized defensive Cybersecurity Lab. Preserve core security and show real package transaction status; no forced optional downloads or unsafe automation.
