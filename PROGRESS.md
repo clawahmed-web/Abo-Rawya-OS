@@ -306,3 +306,5 @@
 
 - 151 verified and promoted at 0d78095c7af38cc2e173666a4e85591ce3590f53, triple QA 49772533892 passed (152 unit, 68 Qt).
 - 152 candidate: bilingual English/Arabic RTL Qt multi-select profile planner accessible from Settings; required core stays checked, package/requirements preview updates, save and cancel preserve validated choices/language. Added Qt interaction and save-failure tests plus three actual widget screenshot captures. No installer integration or actual package transactions yet. Fresh triple QA and visual review pending.
+
+- 152 retry1: QA 49789067056 source and functional passed (152 unit tests); regression failed one of 70 Qt tests, with mouse clicks at checkbox centers selecting none of three modes. Likely Qt style hit region limited to indicator/text; full profile tile hitButton override fixes intended interaction rather than bypassing click test. Retain original test and add RTL toggle regression. Fresh exact-SHA QA and three real widget captures pending; no screenshots from failed run, no promotion or 153 until corrected UI passes and visual review.
