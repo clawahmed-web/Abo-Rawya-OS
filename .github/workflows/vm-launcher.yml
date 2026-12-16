@@ -44,13 +44,27 @@ jobs:
       - name: Copy portable QEMU runtime and package records
         shell: msys2 {0}
         run: |
-          set -euo pipefail
+          set -euxo pipefail
           mkdir -p bundle/qemu
-          cp -a /ucrt64/bin /ucrt64/share bundle/qemu/
-          if [ -d /ucrt64/lib ]; then cp -a /ucrt64/lib bundle/qemu/; fi
           pacman -Q > bundle/qemu-package-versions.txt
+          test -f /ucrt64/bin/qemu-system-x86_64.exe
+          /ucrt64/bin/qemu-system-x86_64.exe --version
+          for dir in bin share lib etc; do
+            if [ -d "/ucrt64/$dir" ]; then cp -rL "/ucrt64/$dir" bundle/qemu/; fi
+          done
           test -f bundle/qemu/bin/qemu-system-x86_64.exe
-          bundle/qemu/bin/qemu-system-x86_64.exe --version
+          find bundle/qemu/bin -maxdepth 1 -iname '*.dll' | wc -l
+      - name: Verify portable engine in native Windows outside MSYS2
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          New-Item -ItemType Directory -Force vm-evidence | Out-Null
+          $exe = (Resolve-Path bundle/qemu/bin/qemu-system-x86_64.exe).Path
+          $env:PATH = "$env:SystemRoot\\System32;$env:SystemRoot"
+          $p = Start-Process -FilePath $exe -ArgumentList '--version' -WorkingDirectory (Split-Path $exe) -RedirectStandardOutput vm-evidence/qemu-version.log -RedirectStandardError vm-evidence/qemu-loader.log -PassThru -Wait
+          Get-Content vm-evidence/qemu-version.log,vm-evidence/qemu-loader.log
+          Write-Host ("Portable engine exit: 0x{0:X8}" -f $p.ExitCode)
+          if ($p.ExitCode -ne 0) { throw 'Native Windows QEMU runtime failed' }
       - uses: actions/download-artifact@v4
         with:
           name: vm-assets-150
