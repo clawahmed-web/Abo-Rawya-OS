@@ -38,7 +38,7 @@ jobs:
       - run: python3 tests/qa_vm_disk.py
       - run: QT_QPA_PLATFORM=offscreen /usr/bin/python3 tests/capture_ui.py
       - name: Native file manager runtime dependencies
-        run: sudo apt-get install -y dolphin nemo xvfb xauth dbus-x11 xdotool x11-utils imagemagick
+        run: sudo apt-get install -y dolphin nemo xvfb xauth dbus-x11 xdotool x11-utils imagemagick xdg-utils breeze-icon-theme hicolor-icon-theme
       - name: Native Dolphin and Nemo graphical smoke
         run: |
           mkdir -p native-file-manager-evidence
