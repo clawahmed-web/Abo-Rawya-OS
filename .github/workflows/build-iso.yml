@@ -22,7 +22,7 @@ jobs:
       - name: Install build dependencies
         run: |
           apt-get update
-          apt-get install -y live-build debootstrap xorriso isolinux syslinux-common grub-pc-bin grub-efi-amd64-bin ca-certificates git
+          apt-get install -y live-build debootstrap xorriso isolinux syslinux-common grub-pc-bin grub-efi-amd64-bin ca-certificates git python3 squashfs-tools
       - uses: actions/checkout@v4
       - name: Static validation
         run: bash scripts/check-build.sh
@@ -39,6 +39,10 @@ jobs:
             grep -q 'filesystem.squashfs' artifacts/live-files.txt
           done
           printf '%s\n' "$GITHUB_SHA" > artifacts/source-commit.txt
+          payload="$(mktemp -d)"
+          trap 'rm -rf "$payload"' EXIT
+          xorriso -osirrox on -indev artifacts/*.iso -extract /live/filesystem.squashfs "$payload/root.squashfs"
+          python3 scripts/verify_live_payload.py "$payload/root.squashfs" --output artifacts/live-payload.json
           cp config/package-lists/rawya.list.chroot artifacts/requested-packages.txt
           cd artifacts
           sha256sum *.iso > SHA256SUMS
