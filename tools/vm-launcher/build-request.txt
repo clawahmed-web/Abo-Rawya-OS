@@ -1,1 +1,1 @@
-VM Launcher candidate 1 — bundle exact Checkpoint 150, verify assets, build Windows EXE, and boot both modes on a Windows runner. No main promotion or certified persistent roundtrip yet.
+VM Launcher candidate 2 — exact ISO 150; build bundled Windows executable; real temporary and persistent boot, plus guest file write/shutdown/restart/read and temporary discard tests. Candidate download only after successful automated gates; public redistribution and hardware review remain separate.
