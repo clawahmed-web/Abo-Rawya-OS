@@ -1,0 +1,97 @@
+name: Build Windows VM Launcher with ISO 150
+on:
+  workflow_dispatch:
+  push:
+    branches: ['qa/vm-launcher']
+    paths: ['.github/workflows/vm-launcher.yml','tools/vm-launcher/build-request.txt']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  assets:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: abo-rawya-live-iso
+          path: checkpoint
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          run-id: '49745994431'
+      - run: sudo apt-get update && sudo apt-get install -y xorriso qemu-utils e2fsprogs fdisk
+      - run: bash tools/vm-launcher/prepare_assets.sh checkpoint vm-assets
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vm-assets-150
+          path: vm-assets/
+          if-no-files-found: error
+          retention-days: 7
+  windows:
+    needs: assets
+    runs-on: windows-2025
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: mingw-w64-ucrt-x86_64-qemu
+      - name: Copy portable QEMU runtime and package records
+        shell: msys2 {0}
+        run: |
+          set -euo pipefail
+          mkdir -p bundle/qemu
+          cp -a /ucrt64/bin /ucrt64/share bundle/qemu/
+          if [ -d /ucrt64/lib ]; then cp -a /ucrt64/lib bundle/qemu/; fi
+          pacman -Q > bundle/qemu-package-versions.txt
+          test -f bundle/qemu/bin/qemu-system-x86_64.exe
+          bundle/qemu/bin/qemu-system-x86_64.exe --version
+      - uses: actions/download-artifact@v4
+        with:
+          name: vm-assets-150
+          path: bundle
+      - uses: actions/download-artifact@v4
+        with:
+          name: abo-rawya-live-iso
+          path: checkpoint
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          run-id: '49745994431'
+      - name: Assemble checkpoint and build EXE
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $isos = @(Get-ChildItem checkpoint -Filter *.iso)
+          if ($isos.Count -ne 1) { throw 'Expected exactly one ISO' }
+          Move-Item $isos[0].FullName bundle/rawya.iso
+          Copy-Item checkpoint/checkpoint-manifest.json bundle/
+          Copy-Item tools/vm-launcher/README.md bundle/
+          python -m pip install pyinstaller==6.12.0
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m PyInstaller --noconfirm --clean --onefile --windowed --name AboRawyaVM --distpath bundle tools/vm-launcher/launcher.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python tools/vm-launcher/test_launcher.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $p = Start-Process -FilePath (Resolve-Path bundle/AboRawyaVM.exe) -ArgumentList '--verify-bundle' -PassThru -Wait
+          if ($p.ExitCode -ne 0) { throw 'EXE asset verification failed' }
+      - name: Actual bundled QEMU boot on Windows
+        run: python tools/vm-launcher/test_windows_boot.py bundle
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rawya-vm-windows-evidence
+          path: |
+            vm-evidence/*.log
+            bundle/qemu-package-versions.txt
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AboRawyaVM-150-Windows-x64
+          path: bundle/
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 30
