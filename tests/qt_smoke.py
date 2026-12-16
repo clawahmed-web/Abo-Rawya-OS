@@ -1098,4 +1098,54 @@ class QtSmoke(unittest.TestCase):
                     self.assertIsNone(w.guest_disk)
                     self.assertIn("invalid image",w.disk_status.text())
         finally:w.close()
+    def test_installation_modes_bilingual_selection_and_persistence(self):
+        from install_profiles_ui import InstallationModes
+        from install_profiles import CORE,PROFILES
+        from PyQt6.QtWidgets import QDialog
+        with tempfile.TemporaryDirectory() as d:
+            path=Path(d)/"prefs.json"
+            reader=lambda:load(path)
+            writer=lambda values:save(values,path)
+            w=InstallationModes(reader=reader,writer=writer)
+            try:
+                w.show();app.processEvents()
+                self.assertEqual(set(w.choices),set(PROFILES))
+                self.assertTrue(w.core.isChecked())
+                self.assertFalse(w.core.isEnabled())
+                self.assertEqual(w.selected(),())
+                self.assertIn("clamav",w.preview.toPlainText())
+                for key in ("gaming","office","cybersecurity"):
+                    QTest.mouseClick(w.choices[key],Qt.MouseButton.LeftButton)
+                self.assertEqual(set(w.selected()),{"gaming","office","cybersecurity"})
+                self.assertIn("libreoffice",w.preview.toPlainText())
+                self.assertIn("3 modes selected",w.summary.text())
+                w.language.setCurrentIndex(w.language.findData("ar"))
+                app.processEvents()
+                self.assertEqual(w.layoutDirection(),Qt.LayoutDirection.RightToLeft)
+                self.assertEqual(w.choices["office"].text(),PROFILES["office"].title_ar)
+                self.assertFalse(w.grab().isNull())
+                QTest.mouseClick(w.save_button,Qt.MouseButton.LeftButton)
+                self.assertEqual(w.result(),QDialog.DialogCode.Accepted)
+                self.assertEqual(set(reader()["installation_modes"]),{"gaming","office","cybersecurity"})
+                self.assertEqual(reader()["installation_modes_language"],"ar")
+            finally:w.close()
+            reopened=InstallationModes(reader=reader,writer=writer)
+            try:
+                self.assertEqual(reopened.language.currentData(),"ar")
+                self.assertEqual(set(reopened.selected()),{"gaming","office","cybersecurity"})
+                reopened.choices["gaming"].setChecked(False)
+                reopened.reject()
+                self.assertIn("gaming",reader()["installation_modes"])
+            finally:reopened.close()
+    def test_installation_modes_save_failure(self):
+        from install_profiles_ui import InstallationModes
+        from preferences import DEFAULTS
+        def fail(_):
+            raise OSError("fixture")
+        w=InstallationModes(reader=lambda:dict(DEFAULTS),writer=fail)
+        try:
+            w.choices["creative"].setChecked(True)
+            self.assertFalse(w.save_choices())
+            self.assertIn("Could not save",w.status.text())
+        finally:w.close()
 if __name__=="__main__":unittest.main()
