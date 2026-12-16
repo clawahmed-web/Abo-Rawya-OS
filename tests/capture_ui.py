@@ -25,6 +25,7 @@ from reader_window import ReaderWindow
 from trash_window import TrashWindow
 from settings import Settings
 from file_manager_setup import FileManagerSetup
+from install_profiles_ui import InstallationModes
 from runtime_window import RuntimeWindow
 
 app=QApplication([])
@@ -42,6 +43,15 @@ chooser=FileManagerSetup(checker=lambda name:True);windows.append(chooser)
 capture(chooser,"file-manager-comparison-illustrative")
 chooser.choices["nemo"].setChecked(True)
 capture(chooser,"file-manager-comparison-nemo-selected")
+modes=InstallationModes();windows.append(modes)
+core_only=capture(modes,"installation-modes-en-core")
+for key in ("office","gaming","cybersecurity"):
+    modes.choices[key].setChecked(True)
+mixed=capture(modes,"installation-modes-en-mixed")
+modes.language.setCurrentIndex(modes.language.findData("ar"))
+arabic=capture(modes,"installation-modes-ar-mixed")
+assert core_only.toImage()!=mixed.toImage()
+assert mixed.toImage()!=arabic.toImage()
 for theme in ("paper","arcade","aurora"):
     hub=windows[0];hub.theme_choice.setCurrentIndex(hub.theme_choice.findData(theme));capture(hub,"workspace-"+theme)
 m=Mascot();windows.append(m);m.timer.stop();m.state.paused=False
