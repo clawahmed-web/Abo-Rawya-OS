@@ -12,7 +12,8 @@ import time
 from pathlib import Path
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"config/includes.chroot/usr/lib/abo-rawya"))
-from file_manager import available,launch_plan
+from file_manager import available,launch_plan,set_default,MANAGERS
+from preferences import save,load
 
 
 def command(args, **kwargs):
@@ -33,9 +34,23 @@ def main():
         for name in ("Photos","Projects","Music"):(folder/name).mkdir()
         env=dict(os.environ,HOME=str(root),XDG_CONFIG_HOME=str(root/"config"),
                  XDG_DATA_HOME=str(root/"data"),XDG_CACHE_HOME=str(root/"cache"),
-                 QT_QPA_PLATFORM="xcb",GDK_BACKEND="x11",LC_ALL="C.UTF-8")
+                 QT_QPA_PLATFORM="xcb",GDK_BACKEND="x11",LC_ALL="C.UTF-8",
+                 XDG_CURRENT_DESKTOP="RawyaTest",XDG_CONFIG_DIRS=str(root/"config"),
+                 XDG_DATA_DIRS="/usr/local/share:/usr/share")
         for key in ("XDG_CONFIG_HOME","XDG_DATA_HOME","XDG_CACHE_HOME"):Path(env[key]).mkdir()
-        program,args=launch_plan(manager,folder)
+        # Use real xdg-mime in a disposable per-user config. The runner injection
+        # only isolates environment; it does not simulate the command or output.
+        def isolated_runner(args,**kwargs):
+            return subprocess.run(args,env=env,**kwargs)
+        other="nemo" if manager=="dolphin" else "dolphin"
+        prefs=root/"config"/"abo-rawya"/"preferences.json"
+        for choice in (other,manager):
+            assert set_default(choice,runner=isolated_runner)==choice
+            assert command(["xdg-mime","query","default","inode/directory"],env=env)==MANAGERS[choice]
+            values=load(prefs);values["file_manager"]=choice;save(values,prefs)
+            assert load(prefs)["file_manager"]==choice
+        print("PASS: real xdg-mime switches both defaults; saved Rawya choice matches "+manager)
+        program,args=launch_plan(load(prefs)["file_manager"],folder)
         log=out/(manager+".log")
         with log.open("w") as stream:
             process=subprocess.Popen([program,*args],env=env,stdout=stream,stderr=subprocess.STDOUT,start_new_session=True)
