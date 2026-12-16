@@ -1,0 +1,198 @@
+name: Split verified ISO 150 for reliable download
+on:
+  workflow_dispatch:
+  push:
+    branches: ['qa/iso-150-download']
+    paths: ['.github/workflows/iso-150-download.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  split:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: abo-rawya-live-iso
+          path: checkpoint
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          run-id: '49745994431'
+      - name: Verify checkpoint and split exact ISO
+        run: |
+          python3 scripts/checkpoint_manifest.py checkpoint 4ecde86c8700ede0ee6fd8375daeea3700f95663 --verify
+          python3 scripts/split_iso_150.py checkpoint parts
+          cp scripts/join_iso_150.ps1 parts/
+          cp checkpoint/checkpoint-manifest.json parts/
+          cat parts/manifest.json
+          python3 -c 'import json; assert 1 <= len(json.load(open("parts/manifest.json"))["parts"]) <= 20'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AboRawya-150-assembly
+          path: |
+            parts/manifest.json
+            parts/join_iso_150.ps1
+            parts/checkpoint-manifest.json
+          if-no-files-found: error
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        if: ${{ hashFiles('parts/AboRawya-150.iso.part01') != '' }}
+        with:
+          name: AboRawya-150-part01
+          path: parts/AboRawya-150.iso.part01
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        if: ${{ hashFiles('parts/AboRawya-150.iso.part02') != '' }}
+        with:
+          name: AboRawya-150-part02
+          path: parts/AboRawya-150.iso.part02
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        if: ${{ hashFiles('parts/AboRawya-150.iso.part03') != '' }}
+        with:
+          name: AboRawya-150-part03
+          path: parts/AboRawya-150.iso.part03
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        if: ${{ hashFiles('parts/AboRawya-150.iso.part04') != '' }}
+        with:
+          name: AboRawya-150-part04
+          path: parts/AboRawya-150.iso.part04
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        if: ${{ hashFiles('parts/AboRawya-150.iso.part05') != '' }}
+        with:
+          name: AboRawya-150-part05
+          path: parts/AboRawya-150.iso.part05
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        if: ${{ hashFiles('parts/AboRawya-150.iso.part06') != '' }}
+        with:
+          name: AboRawya-150-part06
+          path: parts/AboRawya-150.iso.part06
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        if: ${{ hashFiles('parts/AboRawya-150.iso.part07') != '' }}
+        with:
+          name: AboRawya-150-part07
+          path: parts/AboRawya-150.iso.part07
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        if: ${{ hashFiles('parts/AboRawya-150.iso.part08') != '' }}
+        with:
+          name: AboRawya-150-part08
+          path: parts/AboRawya-150.iso.part08
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        if: ${{ hashFiles('parts/AboRawya-150.iso.part09') != '' }}
+        with:
+          name: AboRawya-150-part09
+          path: parts/AboRawya-150.iso.part09
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        if: ${{ hashFiles('parts/AboRawya-150.iso.part10') != '' }}
+        with:
+          name: AboRawya-150-part10
+          path: parts/AboRawya-150.iso.part10
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        if: ${{ hashFiles('parts/AboRawya-150.iso.part11') != '' }}
+        with:
+          name: AboRawya-150-part11
+          path: parts/AboRawya-150.iso.part11
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        if: ${{ hashFiles('parts/AboRawya-150.iso.part12') != '' }}
+        with:
+          name: AboRawya-150-part12
+          path: parts/AboRawya-150.iso.part12
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        if: ${{ hashFiles('parts/AboRawya-150.iso.part13') != '' }}
+        with:
+          name: AboRawya-150-part13
+          path: parts/AboRawya-150.iso.part13
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        if: ${{ hashFiles('parts/AboRawya-150.iso.part14') != '' }}
+        with:
+          name: AboRawya-150-part14
+          path: parts/AboRawya-150.iso.part14
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        if: ${{ hashFiles('parts/AboRawya-150.iso.part15') != '' }}
+        with:
+          name: AboRawya-150-part15
+          path: parts/AboRawya-150.iso.part15
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        if: ${{ hashFiles('parts/AboRawya-150.iso.part16') != '' }}
+        with:
+          name: AboRawya-150-part16
+          path: parts/AboRawya-150.iso.part16
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        if: ${{ hashFiles('parts/AboRawya-150.iso.part17') != '' }}
+        with:
+          name: AboRawya-150-part17
+          path: parts/AboRawya-150.iso.part17
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        if: ${{ hashFiles('parts/AboRawya-150.iso.part18') != '' }}
+        with:
+          name: AboRawya-150-part18
+          path: parts/AboRawya-150.iso.part18
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        if: ${{ hashFiles('parts/AboRawya-150.iso.part19') != '' }}
+        with:
+          name: AboRawya-150-part19
+          path: parts/AboRawya-150.iso.part19
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        if: ${{ hashFiles('parts/AboRawya-150.iso.part20') != '' }}
+        with:
+          name: AboRawya-150-part20
+          path: parts/AboRawya-150.iso.part20
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 30
