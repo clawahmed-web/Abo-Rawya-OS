@@ -1,1 +1,1 @@
-Checkpoint 108 — build integrated live ISO after the verified batch 059–108. Verify source SHA, checksum, QEMU userspace, KDE and BIOS/UEFI separately.
+Checkpoint 150 — experimental live ISO from exact candidate source. Require build manifest and payload verification, QEMU userspace and KDE readiness, BIOS and UEFI capture review, before promoting main. No physical hardware or disk installation certification.
