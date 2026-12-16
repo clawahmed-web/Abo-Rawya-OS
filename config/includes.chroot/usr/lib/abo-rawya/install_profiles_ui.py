@@ -23,6 +23,12 @@ EXTERNAL_AR={
     "cybersecurity":"تدريب دفاعي مصرح به فقط؛ المعمل المعزول قيد التخطيط.",
 }
 
+class ProfileCheckBox(QCheckBox):
+    """The entire visible profile tile is clickable, not only the indicator/text."""
+    def hitButton(self, pos):
+        return self.rect().contains(pos)
+
+
 class InstallationModes(QDialog):
     def __init__(self,parent=None,*,reader=load,writer=save):
         super().__init__(parent)
@@ -39,7 +45,7 @@ class InstallationModes(QDialog):
         self.choices={}
         current=reader()
         for i,key in enumerate(PROFILES):
-            check=QCheckBox();check.setChecked(key in current["installation_modes"])
+            check=ProfileCheckBox();check.setChecked(key in current["installation_modes"])
             grid.addWidget(check,i//2,i%2);self.choices[key]=check
             check.toggled.connect(self.refresh)
         self.summary=QLabel();self.summary.setWordWrap(True);outer.addWidget(self.summary)
