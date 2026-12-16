@@ -1,0 +1,82 @@
+"""Verify the actual live root filesystem, not just the requested package list."""
+import argparse
+import hashlib
+import json
+import re
+import subprocess
+from pathlib import Path
+
+CRITICAL = (
+    "usr/lib/abo-rawya/runtime_window.py",
+    "usr/lib/abo-rawya/exe_scan.py",
+    "usr/lib/abo-rawya/exe_vm_media.py",
+    "usr/lib/abo-rawya/proton_engine.py",
+    "usr/lib/abo-rawya/file_manager.py",
+    "usr/lib/abo-rawya/file_manager_setup.py",
+    "usr/lib/abo-rawya/file_manager_preview.py",
+    "usr/lib/abo-rawya/hub.py",
+    "usr/lib/abo-rawya/bubble.py",
+    "usr/lib/abo-rawya/mascot.py",
+    "usr/share/applications/abo-rawya-exe-review.desktop",
+)
+
+
+def installed_packages(status):
+    packages = set()
+    for block in status.split("\n\n"):
+        fields = {}
+        for line in block.splitlines():
+            if line and not line[0].isspace() and ":" in line:
+                key,value = line.split(":",1)
+                fields[key] = value.strip()
+        if fields.get("Status") == "install ok installed" and fields.get("Package"):
+            packages.add(fields["Package"])
+    return packages
+
+
+def requested_packages(text):
+    result = set()
+    for line in text.splitlines():
+        line = line.partition("#")[0].strip()
+        if not line:
+            continue
+        if not re.fullmatch(r"[a-z0-9][a-z0-9+.-]+",line):
+            raise ValueError("Unsupported package-list syntax: "+line)
+        result.add(line)
+    if not result:
+        raise ValueError("Empty package list")
+    return result
+
+
+def verify(root, read):
+    root = Path(root)
+    requested = requested_packages((root/"config/package-lists/rawya.list.chroot").read_text())
+    installed = installed_packages(read("var/lib/dpkg/status").decode("utf-8"))
+    missing = requested-installed
+    if missing:
+        raise ValueError("Missing installed packages: "+", ".join(sorted(missing)))
+    hashes = {}
+    for name in CRITICAL:
+        expected = (root/"config/includes.chroot"/name).read_bytes()
+        actual = read(name)
+        if not actual or actual != expected:
+            raise ValueError("Live payload differs from source: "+name)
+        hashes[name] = hashlib.sha256(actual).hexdigest()
+    return {"requested_installed":sorted(requested),"installed_package_count":len(installed),"verified_files":hashes}
+
+
+def main():
+    parser=argparse.ArgumentParser()
+    parser.add_argument("squashfs",type=Path)
+    parser.add_argument("--root",type=Path,default=Path(__file__).resolve().parents[1])
+    parser.add_argument("--output",type=Path,required=True)
+    args=parser.parse_args()
+    def read(name):
+        return subprocess.run(["unsquashfs","-cat",str(args.squashfs.absolute()),name],
+                              capture_output=True,check=True,timeout=60).stdout
+    report=verify(args.root,read)
+    args.output.write_text(json.dumps(report,indent=2,sort_keys=True)+"\n")
+    print("PASS: live root contains all requested installed packages and exact critical source files")
+
+
+if __name__=="__main__":main()
