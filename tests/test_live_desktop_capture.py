@@ -14,6 +14,7 @@ class DesktopCaptureTests(unittest.TestCase):
             self.assertEqual((report["width"],report["height"]),(640,480))
             self.assertEqual(len(report["sha256"]),64)
             for invalid in (b"P6\n640 480\n255\n"+bytes(640*480*3),
+                            b"P6\n640 480\n255\n"+bytes(48)+pixels[:48]+bytes(640*480*3-96),
                             b"P6\n640 480\n255\n"+pixels[:-1],
                             b"P6\n320 240\n255\n"+bytes(320*240*3)):
                 path.write_bytes(invalid)
