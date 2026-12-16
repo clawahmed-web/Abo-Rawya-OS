@@ -27,11 +27,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: bash tests/qa-functional.sh
-      - run: sudo apt-get update && sudo apt-get install -y python3-pyqt6 apksigner libvirt-clients virt-viewer qemu-system-x86 qemu-utils clamav xorriso
+      - run: sudo apt-get update && sudo apt-get install -y python3-pyqt6 apksigner libvirt-clients virt-viewer qemu-system-x86 qemu-utils clamav xorriso squashfs-tools
       - run: QT_QPA_PLATFORM=offscreen /usr/bin/python3 tests/qt_smoke.py
       - run: bash tests/qa-java.sh
       - run: python3 tests/qa_exe_scan.py
       - run: python3 tests/qa_exe_vm_media.py
+      - run: python3 tests/qa_live_payload.py
       - run: python3 tests/qa_apk_signature.py
       - run: python3 tests/qa_libvirt.py
       - run: python3 tests/qa_qemu_engine.py
