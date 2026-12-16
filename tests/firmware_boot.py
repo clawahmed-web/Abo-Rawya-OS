@@ -87,14 +87,17 @@ def run(root, firmware):
                             raise RuntimeError("Missing QMP greeting")
                         qmp(stream, "qmp_capabilities")
                         started = time.monotonic()
-                        for seconds in (15, 60, 150, 240):
+                        for seconds in (30, 90, 180, 300, 420):
                             time.sleep(max(0, started + seconds - time.monotonic()))
                             status = qmp(stream, "query-status")
                             if not status.get("running"):
                                 raise RuntimeError(f"Guest stopped: {status}")
                             qmp(stream, "screendump", {"filename": str(out / f"{firmware}-{seconds}s.ppm")})
+                            if seconds == 30:
+                                # Select the default Live system entry; no disks attached.
+                                qmp(stream, "send-key", {"keys":[{"type":"qcode","data":"ret"}],"hold-time":100})
                         (out / "result.json").write_text(json.dumps({
-                            "firmware": firmware, "capture": "success",
+                            "firmware": firmware, "capture": "success", "default_entry_enter_sent": True,
                             "bootloader_verified": False, "desktop_verified": False,
                             "review": "Inspect captures; a running VM alone is not proof of boot."
                         }, indent=2))
