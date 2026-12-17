@@ -111,6 +111,28 @@ jobs:
           if-no-files-found: warn
       - uses: actions/upload-artifact@v4
         with:
+          name: AboRawyaVM-150-EXE
+          path: bundle/AboRawyaVM.exe
+          if-no-files-found: error
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AboRawyaVM-150-runtime-without-ISO
+          path: |
+            bundle/AboRawyaVM.exe
+            bundle/qemu/
+            bundle/qemu-package-versions.txt
+            bundle/vmlinuz
+            bundle/initrd.img
+            bundle/persistence-template.qcow2
+            bundle/vm-assets.json
+            bundle/checkpoint-manifest.json
+            bundle/README.md
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        with:
           name: AboRawyaVM-150-Windows-x64
           path: bundle/
           compression-level: 0
