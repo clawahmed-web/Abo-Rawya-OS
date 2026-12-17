@@ -1,0 +1,59 @@
+name: Split tested Candidate 8 runtime for chat delivery
+on:
+  push:
+    branches: ['qa/vm-launcher']
+    paths: ['.github/workflows/vm-runtime-delivery.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  split:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Download exact successful runtime archive and verify digest
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 3 --header "Authorization: Bearer $GH_TOKEN" --header 'Accept: application/vnd.github+json' "https://api.github.com/repos/clawahmed-web/Abo-Rawya-OS/actions/artifacts/17111763708/zip" -o runtime.zip
+          echo '10ebf317fd6a8af85e425475e45a9ce959cb5ed67f4f0f7be5952b5c8083f24d  runtime.zip' | sha256sum -c -
+          mkdir parts
+          split -b 200M -d -a 2 --numeric-suffixes=1 runtime.zip parts/AboRawyaVM-runtime.zip.part
+          cat parts/AboRawyaVM-runtime.zip.part* | sha256sum | grep '^10ebf317fd6a8af85e425475e45a9ce959cb5ed67f4f0f7be5952b5c8083f24d '
+          test "$(find parts -type f | wc -l)" = 4
+          (cd parts && sha256sum * > SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AboRawyaVM-runtime-checksums
+          path: parts/SHA256SUMS
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AboRawyaVM-runtime-part01
+          path: parts/AboRawyaVM-runtime.zip.part01
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AboRawyaVM-runtime-part02
+          path: parts/AboRawyaVM-runtime.zip.part02
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AboRawyaVM-runtime-part03
+          path: parts/AboRawyaVM-runtime.zip.part03
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AboRawyaVM-runtime-part04
+          path: parts/AboRawyaVM-runtime.zip.part04
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 30
