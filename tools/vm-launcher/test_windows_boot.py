@@ -1,5 +1,6 @@
 """Actual Windows QEMU boot smoke; verifies readiness, not persistence roundtrip."""
-import re,subprocess,sys,time
+import subprocess,sys,time
+from boot_readiness import desktop_ready
 from pathlib import Path
 from launcher import command,persistent_disk,verify_bundle
 
@@ -20,7 +21,7 @@ for name,drive in (("temporary",None),("persistent",disk)):
                 if proc.poll() is not None:raise RuntimeError(name+" QEMU exited")
                 if serial.exists():
                     data=serial.read_bytes()
-                    if re.search(rb"(?m)^RAWYA_GUI_READY session=[^\s]+ type=(wayland|x11)(?:\s|$)",data.replace(b"\r",b"")):
+                    if desktop_ready(data):
                         print("PASS: Windows QEMU "+name+" KDE desktop session readiness",flush=True)
                         break
                 time.sleep(5)
