@@ -40,7 +40,7 @@ jobs:
         with:
           msystem: UCRT64
           update: true
-          install: mingw-w64-ucrt-x86_64-qemu mingw-w64-ucrt-x86_64-ntldd
+          install: mingw-w64-ucrt-x86_64-qemu mingw-w64-ucrt-x86_64-ntldd mingw-w64-ucrt-x86_64-ncurses
       - name: Copy portable QEMU runtime and package records
         shell: msys2 {0}
         run: |
@@ -48,6 +48,8 @@ jobs:
           mkdir -p bundle/qemu
           pacman -Q > bundle/qemu-package-versions.txt
           test -f /ucrt64/bin/qemu-system-x86_64.exe
+          test -f /ucrt64/bin/libncursesw6.dll
+          pacman -Qo /ucrt64/bin/libncursesw6.dll
           # Native Windows probe below records the actual loader status.
           for dir in bin share lib etc; do
             if [ -d "/ucrt64/$dir" ]; then cp -rL "/ucrt64/$dir" bundle/qemu/; fi
