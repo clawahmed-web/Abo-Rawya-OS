@@ -2,9 +2,18 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+from boot_readiness import desktop_ready
 from launcher import ASSETS,SOURCE,command,verify_bundle,sha256
 
 class LauncherTests(unittest.TestCase):
+    def test_desktop_readiness(self):
+        # Exact observed Candidate 7 guest journal line.
+        self.assertTrue(desktop_ready(b"[  118.617998] rawya-gui-probe[1034]: RAWYA_GUI_READY session=1 type=wayland\r\n"))
+        self.assertTrue(desktop_ready(b"RAWYA_GUI_READY session=2 type=x11\n"))
+        self.assertFalse(desktop_ready(b"kernel command line: RAWYA_GUI_READY session=1 type=wayland\n"))
+        self.assertFalse(desktop_ready(b"[  118.617998] other-service[1034]: RAWYA_GUI_READY session=1 type=wayland\n"))
+        self.assertFalse(desktop_ready(b"RAWYA_GUI_READY session=1 type=invalid\n"))
+        self.assertFalse(desktop_ready(b"debian login:"))
     def test_modes_and_integrity(self):
         with tempfile.TemporaryDirectory() as d:
             root=Path(d)
