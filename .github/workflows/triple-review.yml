@@ -28,6 +28,7 @@ jobs:
       - uses: actions/checkout@v4
       - run: bash tests/qa-functional.sh
       - run: sudo apt-get update && sudo apt-get install -y python3-pyqt6 apksigner libvirt-clients virt-viewer qemu-system-x86 qemu-utils clamav xorriso squashfs-tools nasm
+      - run: python3 tests/qa_package_inventory.py
       - run: QT_QPA_PLATFORM=offscreen /usr/bin/python3 tests/qt_smoke.py
       - run: bash tests/qa-java.sh
       - run: python3 tests/qa_exe_scan.py

@@ -1,5 +1,8 @@
 """Bilingual profile planning dialog; saves a preference, not an installation."""
-from PyQt6.QtCore import Qt
+import json
+import sys
+from pathlib import Path
+from PyQt6.QtCore import Qt, QProcess
 from PyQt6.QtWidgets import (QDialog,QVBoxLayout,QHBoxLayout,QGridLayout,QLabel,
                              QComboBox,QCheckBox,QPushButton,QPlainTextEdit)
 from install_profiles import PROFILES,plan
@@ -30,9 +33,14 @@ class ProfileCheckBox(QCheckBox):
 
 
 class InstallationModes(QDialog):
-    def __init__(self,parent=None,*,reader=load,writer=save):
+    def __init__(self,parent=None,*,reader=load,writer=save,review_command=None):
         super().__init__(parent)
         self.reader=reader;self.writer=writer
+        self.review_command = review_command or (sys.executable, str(Path(__file__).with_name('package_inventory.py')))
+        self.review_selection = None
+        self.review_process = QProcess(self)
+        self.review_process.finished.connect(self.finish_review)
+        self.review_process.errorOccurred.connect(self.review_error)
         self.resize(700,580)
         outer=QVBoxLayout(self)
         row=QHBoxLayout();outer.addLayout(row)
@@ -51,6 +59,10 @@ class InstallationModes(QDialog):
         self.summary=QLabel();self.summary.setWordWrap(True);outer.addWidget(self.summary)
         self.preview_label=QLabel();outer.addWidget(self.preview_label)
         self.preview=QPlainTextEdit();self.preview.setReadOnly(True);outer.addWidget(self.preview,1)
+        self.review_button=QPushButton();outer.addWidget(self.review_button)
+        self.review_button.clicked.connect(self.start_review)
+        self.review_result=QPlainTextEdit();self.review_result.setReadOnly(True)
+        self.review_result.setMaximumHeight(160);self.review_result.hide();outer.addWidget(self.review_result)
         self.status=QLabel();self.status.setWordWrap(True);outer.addWidget(self.status)
         buttons=QHBoxLayout();outer.addLayout(buttons)
         self.save_button=QPushButton();self.cancel_button=QPushButton()
@@ -82,6 +94,63 @@ class InstallationModes(QDialog):
         self.preview.setPlainText("\n".join(lines))
         self.preview.setLayoutDirection(Qt.LayoutDirection.LeftToRight)
         self.status.clear()
+        self.review_button.setText("Check installed packages / simulate APT" if lang=="en" else "فحص الحزم المثبتة / محاكاة APT")
+        self.review_result.hide()
+        self.review_result.clear()
+
+    def start_review(self):
+        if self.review_process.state()!=QProcess.ProcessState.NotRunning:
+            return
+        self.review_selection=self.selected()
+        self.review_button.setEnabled(False)
+        self.review_result.setPlainText("Reading local status; no software will be installed." if self.language.currentData()=="en" else "جارٍ قراءة الحالة المحلية؛ لن يتم تثبيت برامج.")
+        self.review_result.show()
+        program,*args=self.review_command
+        self.review_process.start(program,[*args,*self.review_selection])
+
+    def review_error(self,error):
+        if error==QProcess.ProcessError.FailedToStart:
+            self.review_button.setEnabled(True)
+            if self.selected()==self.review_selection:
+                self.review_result.setPlainText("Package review unavailable." if self.language.currentData()=="en" else "فحص الحزم غير متاح.")
+                self.review_result.show()
+
+    def finish_review(self,exit_code,exit_status):
+        self.review_button.setEnabled(True)
+        raw=bytes(self.review_process.readAllStandardOutput())
+        self.review_process.readAllStandardError()
+        if self.selected()!=self.review_selection:
+            return
+        ar=self.language.currentData()=="ar"
+        try:
+            if exit_code!=0 or exit_status!=QProcess.ExitStatus.NormalExit:
+                raise ValueError("Local status not available")
+            data=json.loads(raw)
+            if tuple(data["profiles"])!=self.review_selection:
+                raise ValueError("Selection changed")
+            simulation=data["simulation"]
+            headings=("مثبتة فعليًا","غير مثبتة بالكامل","نتيجة المحاكاة") if ar else ("Actually installed","Not fully installed","Simulation outcome")
+            outcomes={"no-missing":("No missing packages","لا توجد حزم مفقودة"),
+                      "simulated":("Simulation completed; nothing installed","اكتملت المحاكاة؛ لم يتم تثبيت شيء"),
+                      "blocked":("Blocked; nothing installed","تم الإيقاف؛ لم يتم تثبيت شيء")}
+            outcome=outcomes[simulation["status"]][int(ar)]
+            lines=[headings[0]+": "+", ".join(data["already_installed"]),
+                   headings[1]+": "+", ".join(data["missing"]),
+                   headings[2]+": "+outcome]
+            lines.extend(simulation["changes"])
+            if simulation["detail"]:
+                lines.append(simulation["detail"])
+            self.review_result.setPlainText("\n".join(lines))
+        except (ValueError, KeyError, TypeError):
+            self.review_result.setPlainText("Package review unavailable; installed status unknown." if not ar else "فحص الحزم غير متاح؛ حالة التثبيت غير معروفة.")
+        self.review_result.show()
+
+    def done(self,result):
+        if self.review_process.state()!=QProcess.ProcessState.NotRunning:
+            self.review_selection=None
+            self.review_process.kill()
+            self.review_process.waitForFinished(1000)
+        super().done(result)
 
     def save_choices(self):
         try:

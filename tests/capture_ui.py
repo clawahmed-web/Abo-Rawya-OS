@@ -9,7 +9,8 @@ os.environ["XDG_DATA_HOME"]=scratch.name
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"config/includes.chroot/usr/lib/abo-rawya"))
 from PyQt6.QtWidgets import QApplication,QMessageBox
 from PyQt6.QtGui import QImage,QPainter,QColor,QFont
-from PyQt6.QtCore import Qt,QRect,QPoint
+from PyQt6.QtCore import Qt,QRect,QPoint,QProcess
+from PyQt6.QtTest import QTest
 from hub import Hub
 from windows_bridge import WindowsBridge
 from android_manager import AndroidManager
@@ -52,6 +53,19 @@ modes.language.setCurrentIndex(modes.language.findData("ar"))
 arabic=capture(modes,"installation-modes-ar-mixed")
 assert core_only.toImage()!=mixed.toImage()
 assert mixed.toImage()!=arabic.toImage()
+# Actual local package review, not mocked; a blocked dependency simulation is
+# an honest valid result on the Ubuntu runner, not Debian availability evidence.
+modes.language.setCurrentIndex(modes.language.findData("en"))
+modes.review_button.click()
+deadline=time.monotonic()+55
+while modes.review_process.state()!=QProcess.ProcessState.NotRunning and time.monotonic()<deadline:
+    QTest.qWait(50)
+assert modes.review_process.state()==QProcess.ProcessState.NotRunning
+app.processEvents()
+assert "Actually installed:" in modes.review_result.toPlainText()
+assert "python3-pyqt6" in modes.review_result.toPlainText()
+assert "Simulation outcome:" in modes.review_result.toPlainText()
+capture(modes,"installation-modes-package-review")
 for theme in ("paper","arcade","aurora"):
     hub=windows[0];hub.theme_choice.setCurrentIndex(hub.theme_choice.findData(theme));capture(hub,"workspace-"+theme)
 m=Mascot();windows.append(m);m.timer.stop();m.state.paused=False

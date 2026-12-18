@@ -1152,4 +1152,55 @@ class QtSmoke(unittest.TestCase):
             self.assertFalse(w.save_choices())
             self.assertIn("Could not save",w.status.text())
         finally:w.close()
+    def test_installation_modes_async_package_review(self):
+        from install_profiles_ui import InstallationModes
+        from preferences import DEFAULTS
+        from PyQt6.QtCore import QProcess
+        import json
+        import time
+        report={"profiles":["office"],"already_installed":["clamav"],
+                "missing":["libreoffice"],"simulation":{"status":"simulated",
+                "changes":["Inst libreoffice (fixture)"],"detail":""}}
+        code="import time;time.sleep(0.15);print("+repr(json.dumps(report))+")"
+        w=InstallationModes(reader=lambda:dict(DEFAULTS),
+                            review_command=(sys.executable,"-c",code))
+        def wait_for_review():
+            deadline=time.monotonic()+5
+            while w.review_process.state()!=QProcess.ProcessState.NotRunning and time.monotonic()<deadline:
+                QTest.qWait(25)
+            self.assertEqual(w.review_process.state(),QProcess.ProcessState.NotRunning)
+            app.processEvents()
+        try:
+            w.show();app.processEvents()
+            w.choices["office"].setChecked(True)
+            QTest.mouseClick(w.review_button,Qt.MouseButton.LeftButton)
+            self.assertFalse(w.review_button.isEnabled())
+            wait_for_review()
+            self.assertIn("Actually installed: clamav",w.review_result.toPlainText())
+            self.assertIn("Not fully installed: libreoffice",w.review_result.toPlainText())
+            self.assertIn("nothing installed",w.review_result.toPlainText())
+            QTest.mouseClick(w.review_button,Qt.MouseButton.LeftButton)
+            w.choices["gaming"].setChecked(True)
+            wait_for_review()
+            self.assertTrue(w.review_result.isHidden())
+            self.assertEqual(w.review_result.toPlainText(),"")
+        finally:w.close()
+
+    def test_installation_modes_failed_package_review_unknown(self):
+        from install_profiles_ui import InstallationModes
+        from preferences import DEFAULTS
+        from PyQt6.QtCore import QProcess
+        w=InstallationModes(reader=lambda:dict(DEFAULTS),
+                            review_command=(sys.executable,"-c","raise SystemExit(1)"))
+        try:
+            w.show();app.processEvents()
+            QTest.mouseClick(w.review_button,Qt.MouseButton.LeftButton)
+            for _ in range(200):
+                if w.review_process.state()==QProcess.ProcessState.NotRunning:break
+                QTest.qWait(25)
+            app.processEvents()
+            self.assertTrue(w.review_button.isEnabled())
+            self.assertIn("installed status unknown",w.review_result.toPlainText())
+        finally:w.close()
+
 if __name__=="__main__":unittest.main()
