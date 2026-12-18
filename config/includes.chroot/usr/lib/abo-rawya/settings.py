@@ -4,10 +4,11 @@ from preferences import load,save,DEFAULTS
 from file_manager import set_default,available
 from file_manager_setup import FileManagerSetup
 from install_profiles_ui import InstallationModes
+from defense_lab_ui import DefensiveLab
 from subprocess import TimeoutExpired
 class Settings(QWidget):
     def __init__(self):
-        super().__init__();self.setWindowTitle("Rawya Design Studio — Controls");self.resize(440,340)
+        super().__init__();self.setWindowTitle("Rawya Design Studio — Controls");self.resize(440,380)
         outer=QVBoxLayout(self);outer.addWidget(QLabel("Personalize your interactive workspace"))
         form=QFormLayout();outer.addLayout(form)
         self.mascot=QCheckBox();self.bubble=QCheckBox();self.motion=QCheckBox()
@@ -20,6 +21,7 @@ class Settings(QWidget):
         change=QPushButton("Apply file manager default");change.clicked.connect(self.apply_file_manager);outer.addWidget(change)
         compare=QPushButton("Compare file managers");compare.clicked.connect(self.compare_file_managers);outer.addWidget(compare)
         modes=QPushButton("Installation modes | مودات التثبيت");modes.clicked.connect(self.open_installation_modes);outer.addWidget(modes)
+        self.lab_button=QPushButton("Cybersecurity Lab | معمل الأمن السيبراني");self.lab_button.clicked.connect(self.open_defensive_lab);outer.addWidget(self.lab_button)
         apply=QPushButton("Save settings");apply.clicked.connect(self.apply);outer.addWidget(apply)
         reset=QPushButton("Reset controls");reset.clicked.connect(lambda:self.fill(DEFAULTS));outer.addWidget(reset)
         self.status=QLabel("Restart the mascot and bubble to apply changes.");outer.addWidget(self.status)
@@ -30,6 +32,8 @@ class Settings(QWidget):
         self.file_manager.setCurrentIndex(self.file_manager.findData(p["file_manager"]))
     def open_installation_modes(self):
         InstallationModes(self).exec()
+    def open_defensive_lab(self):
+        DefensiveLab(self).exec()
     def compare_file_managers(self):
         FileManagerSetup(self).exec()
         self.file_manager.setCurrentIndex(self.file_manager.findData(load()['file_manager']))

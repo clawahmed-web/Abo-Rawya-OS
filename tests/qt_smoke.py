@@ -1203,4 +1203,74 @@ class QtSmoke(unittest.TestCase):
             self.assertIn("installed status unknown",w.review_result.toPlainText())
         finally:w.close()
 
+    def test_defensive_lab_settings_entry(self):
+        w=Settings()
+        try:
+            w.show();app.processEvents()
+            with patch("settings.DefensiveLab") as dialog:
+                QTest.mouseClick(w.lab_button,Qt.MouseButton.LeftButton)
+                dialog.assert_called_once_with(w)
+                dialog.return_value.exec.assert_called_once()
+        finally:w.close()
+
+    def test_defensive_lab_real_inventory_integrity_and_rtl(self):
+        from defense_lab_ui import DefensiveLab
+        from defense_lab import LAB_PACKAGES
+        from preferences import DEFAULTS
+        from PyQt6.QtWidgets import QFileDialog
+        import hashlib
+        import time
+        w=DefensiveLab(reader=lambda:dict(DEFAULTS,installation_modes=["cybersecurity"]))
+        def wait():
+            deadline=time.monotonic()+25
+            while w.pending is not None and time.monotonic()<deadline:
+                QTest.qWait(25)
+            self.assertIsNone(w.pending)
+            app.processEvents()
+        try:
+            w.show();app.processEvents()
+            self.assertIn("requested",w.profile.text())
+            self.assertEqual(set(w.inventory.values()),{"unknown"})
+            self.assertEqual(w.table.rowCount(),len(LAB_PACKAGES))
+            self.assertFalse(w.check_button.isEnabled())
+            QTest.mouseClick(w.inventory_button,Qt.MouseButton.LeftButton)
+            wait()
+            self.assertEqual(w.inventory["clamav"],"installed")
+            with tempfile.TemporaryDirectory() as directory:
+                path=Path(directory)/"sample.txt"
+                path.write_bytes(b"defensive lab fixture")
+                expected=hashlib.sha256(path.read_bytes()).hexdigest()
+                with patch.object(QFileDialog,"getOpenFileName",return_value=(str(path),"")):
+                    QTest.mouseClick(w.choose_button,Qt.MouseButton.LeftButton)
+                self.assertEqual(w.path,str(path))
+                self.assertFalse(w.check_button.isEnabled())
+                QTest.mouseClick(w.consent,Qt.MouseButton.LeftButton,pos=QPoint(7,w.consent.height()//2))
+                self.assertTrue(w.check_button.isEnabled())
+                w.expected.setText("bad")
+                QTest.mouseClick(w.check_button,Qt.MouseButton.LeftButton)
+                self.assertIn("64 hexadecimal",w.result_label.text())
+                self.assertIsNone(w.pending)
+                w.expected.setText(expected)
+                QTest.mouseClick(w.check_button,Qt.MouseButton.LeftButton)
+                wait()
+                self.assertEqual(w.digest.text(),expected)
+                self.assertIn("Matches",w.result_label.text())
+                w.expected.setText("0"*64)
+                self.assertEqual(w.digest.text(),"")
+                QTest.mouseClick(w.check_button,Qt.MouseButton.LeftButton)
+                wait()
+                self.assertIn("Does not match",w.result_label.text())
+                self.assertEqual(path.read_bytes(),b"defensive lab fixture")
+                w.language.setCurrentIndex(w.language.findData("ar"))
+                app.processEvents()
+                self.assertEqual(w.layoutDirection(),Qt.LayoutDirection.RightToLeft)
+                self.assertIn("لا يطابق",w.result_label.text())
+                self.assertFalse(w.grab().isNull())
+                with patch.object(QFileDialog,"getOpenFileName",return_value=(str(path),"")):
+                    QTest.mouseClick(w.choose_button,Qt.MouseButton.LeftButton)
+                self.assertFalse(w.consent.isChecked())
+                self.assertFalse(w.check_button.isEnabled())
+                self.assertEqual(w.digest.text(),"")
+        finally:w.close()
+
 if __name__=="__main__":unittest.main()

@@ -27,6 +27,9 @@ from trash_window import TrashWindow
 from settings import Settings
 from file_manager_setup import FileManagerSetup
 from install_profiles_ui import InstallationModes
+from defense_lab_ui import DefensiveLab
+from PyQt6.QtWidgets import QFileDialog
+import hashlib
 from runtime_window import RuntimeWindow
 
 app=QApplication([])
@@ -66,6 +69,32 @@ assert "Actually installed:" in modes.review_result.toPlainText()
 assert "python3-pyqt6" in modes.review_result.toPlainText()
 assert "Simulation outcome:" in modes.review_result.toPlainText()
 capture(modes,"installation-modes-package-review")
+lab=DefensiveLab();windows.append(lab)
+lab.show();app.processEvents()
+def wait_lab():
+    deadline=time.monotonic()+25
+    while lab.pending is not None and time.monotonic()<deadline:
+        QTest.qWait(25)
+    assert lab.pending is None
+    app.processEvents()
+lab.inventory_button.click();wait_lab()
+assert lab.inventory["clamav"]=="installed"
+lab_fixture=Path(scratch.name)/"integrity-fixture.txt"
+lab_fixture.write_bytes(b"Rawya defensive integrity exercise")
+with patch.object(QFileDialog,"getOpenFileName",return_value=(str(lab_fixture),"")):
+    lab.choose_button.click()
+lab.consent.setChecked(True)
+lab.expected.setText(hashlib.sha256(lab_fixture.read_bytes()).hexdigest())
+lab.check_button.click();wait_lab()
+assert lab.result["outcome"]=="match"
+en_lab=capture(lab,"defensive-lab-en-match")
+lab.language.setCurrentIndex(lab.language.findData("ar"))
+ar_lab=capture(lab,"defensive-lab-ar-match")
+assert en_lab.toImage()!=ar_lab.toImage()
+lab.expected.setText("0"*64)
+lab.check_button.click();wait_lab()
+assert lab.result["outcome"]=="mismatch"
+capture(lab,"defensive-lab-ar-mismatch")
 for theme in ("paper","arcade","aurora"):
     hub=windows[0];hub.theme_choice.setCurrentIndex(hub.theme_choice.findData(theme));capture(hub,"workspace-"+theme)
 m=Mascot();windows.append(m);m.timer.stop();m.state.paused=False

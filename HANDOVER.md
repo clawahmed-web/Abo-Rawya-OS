@@ -3,7 +3,7 @@ Canonical repository: https://github.com/clawahmed-web/Abo-Rawya-OS
 Authoritative development branch: main. Always read its HEAD before changing files. A QA branch is a candidate, not an approved release.
 Read AGENTS.md (requirements), PROGRESS.md (patch history and blockers), docs/QA_POLICY.md (three review gates), and this handover.
 Owner wants 50 real, separately committed patches per batch. Current batch is 109–158; total plan is 800. Do not inflate counts.
-Last verified baseline: Patch 152, 6cb284b07aef6eee204ff12cefb97c0ba5c5d4e1. Triple QA 49825728623 passed and three real Qt profile screenshots were visually verified. Checkpoint ISO 150 verified in QEMU with KDE, BIOS and UEFI; no physical device/install certification.
+Last verified baseline: Patch 153, 6e22cd6e15d4e198e6807955c5966ec4c7d2404c. Triple QA 50321806970 passed and actual package review screenshot was visually verified. Checkpoint ISO 150 verified in QEMU with KDE, BIOS and UEFI; no physical device/install certification.
 Full source link for any patch: https://github.com/clawahmed-web/Abo-Rawya-OS/tree/<verified SHA>
 Commit changes link: https://github.com/clawahmed-web/Abo-Rawya-OS/commit/<verified SHA>
 Always report exact immutable source link, CI evidence, and unresolved limitations. Never count a pending candidate.
@@ -31,3 +31,5 @@ After Patch 149 triple QA passes, promote it, then prepare Patch 150 by updating
 
 ## Owner-approved roadmap (2026-12-18)
 Read docs/ROADMAP_800.md. Targets and benchmark protocol are mandatory planning criteria, not claimed measurements. Maintain the existing sequence, not a restart. Patch 153 candidate implements trusted local inventory and read-only APT simulation. Review all gates and actual package-review screenshot at exact SHA before promotion; then 154 defensive lab interface; 155 profile lifecycle; 156 storage estimates; 157 installed VM; 158 integrated checkpoint. Keep VM launcher QA separate and preserve all previous branches and artifacts. Patch 200 is reference hardware alpha, subject to owner approval and backup before any physical disk modification.
+
+Patch 153 is verified and promoted. Patch 154 candidate provides Settings defensive lab inventory and consent-gated bounded local file integrity verification; see docs/DEFENSIVE_LAB.md. Validate exact-SHA triple QA and all three actual UI screenshots before promotion. Next 155 profile lifecycle; never claim an isolated lab or actual package install from this patch.
