@@ -1,11 +1,13 @@
-import json,os,tempfile
+import json,os,tempfile,fcntl
+from contextlib import contextmanager
 from copy import deepcopy
 from pathlib import Path
 from behavior_rules import Behavior
 from install_profiles import validate_selection
+from profile_lifecycle import FIELDS, read_state, change_state, ProfileStateError
 from favorites import validate_favorites,DEFAULT_FAVORITES
 from mascot_catalog import SPECIES, FORMS, DEFAULT_SPECIES, DEFAULT_FORM
-DEFAULTS={"mascot_enabled":True,"reduced_motion":False,"mascot_size":96,"mascot_speed":1.0,"bubble_enabled":True,"theme":"aurora","mascot_species":DEFAULT_SPECIES,"mascot_form":DEFAULT_FORM,"home_width":50,"cursor_reactions":True,"auto_sleep":True,"behavior":Behavior().as_dict(),"favorites":list(DEFAULT_FAVORITES),"bubble_opacity":100,"file_manager":"dolphin","file_manager_setup_done":False,"installation_modes":[],"installation_modes_language":"en"}
+DEFAULTS={"mascot_enabled":True,"reduced_motion":False,"mascot_size":96,"mascot_speed":1.0,"bubble_enabled":True,"theme":"aurora","mascot_species":DEFAULT_SPECIES,"mascot_form":DEFAULT_FORM,"home_width":50,"cursor_reactions":True,"auto_sleep":True,"behavior":Behavior().as_dict(),"favorites":list(DEFAULT_FAVORITES),"bubble_opacity":100,"file_manager":"dolphin","file_manager_setup_done":False,"installation_modes":[],"installation_modes_language":"en","profile_revision":0,"profile_history":[]}
 def config_path():
     return Path(os.environ.get("XDG_CONFIG_HOME",Path.home()/".config"))/"abo-rawya"/"preferences.json"
 def validate(raw):
@@ -34,17 +36,67 @@ def validate(raw):
     try:out["installation_modes"]=list(validate_selection(raw.get("installation_modes",[])))
     except ValueError:pass
     if raw.get("installation_modes_language") in ("en","ar"):out["installation_modes_language"]=raw["installation_modes_language"]
+    try:out.update(read_state(raw))
+    except ProfileStateError:pass
     return out
 def load(path=None):
     path=Path(path or config_path())
     try:return validate(json.loads(path.read_text(encoding="utf-8")))
     except (OSError,ValueError):return deepcopy(DEFAULTS)
-def save(values,path=None):
-    path=Path(path or config_path());path.parent.mkdir(parents=True,exist_ok=True,mode=0o700)
+@contextmanager
+def _locked(path):
+    """Cooperating preference writers serialize with a per-file advisory lock."""
+    path.parent.mkdir(parents=True,exist_ok=True,mode=0o700)
+    fd=os.open(str(path)+".lock",os.O_CREAT|os.O_WRONLY|os.O_NOFOLLOW|os.O_CLOEXEC,0o600)
+    try:
+        fcntl.flock(fd,fcntl.LOCK_EX|fcntl.LOCK_NB)
+        yield
+    finally:
+        os.close(fd)
+
+def _read_for_write(path):
+    # Unlike tolerant load(), never overwrite an unreadable/corrupt existing file.
+    try:
+        raw=json.loads(path.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return deepcopy(DEFAULTS)
+    except (OSError,ValueError) as error:
+        raise ProfileStateError("Cannot safely read preferences") from error
+    if not isinstance(raw,dict):
+        raise ProfileStateError("Invalid preferences")
+    state=read_state(raw)
+    result=validate(raw)
+    result.update(state)
+    return result
+
+def _replace(values,path):
+    values=validate(values)
     fd,tmp=tempfile.mkstemp(prefix=".prefs-",dir=path.parent)
     try:
-        with os.fdopen(fd,"w",encoding="utf-8") as stream:json.dump(validate(values),stream,ensure_ascii=False,indent=2)
+        with os.fdopen(fd,"w",encoding="utf-8") as stream:
+            json.dump(values,stream,ensure_ascii=False,indent=2)
+            stream.flush()
+            os.fsync(stream.fileno())
         os.replace(tmp,path)
     finally:
         if os.path.exists(tmp):os.unlink(tmp)
-    return validate(values)
+    return values
+
+def save(values,path=None):
+    """Save general preferences; profile lifecycle fields use the dedicated commit."""
+    path=Path(path or config_path())
+    with _locked(path):
+        try:current=_read_for_write(path)
+        except ProfileStateError as error:raise OSError("Cannot safely save preferences") from error
+        latest=validate(values)
+        for key in FIELDS:
+            latest[key]=deepcopy(current[key])
+        return _replace(latest,path)
+
+def commit_profile_change(expected_revision,expected_modes,target,language,*,restore=False,path=None):
+    """Atomic locked profile preference transaction; no package-manager operations."""
+    path=Path(path or config_path())
+    with _locked(path):
+        current=_read_for_write(path)
+        current.update(change_state(current,expected_revision,expected_modes,target,language,restore=restore))
+        return _replace(current,path)

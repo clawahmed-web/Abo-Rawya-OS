@@ -27,6 +27,7 @@ from trash_window import TrashWindow
 from settings import Settings
 from file_manager_setup import FileManagerSetup
 from install_profiles_ui import InstallationModes
+from preferences import load,commit_profile_change
 from defense_lab_ui import DefensiveLab
 from PyQt6.QtWidgets import QFileDialog
 import hashlib
@@ -69,6 +70,27 @@ assert "Actually installed:" in modes.review_result.toPlainText()
 assert "python3-pyqt6" in modes.review_result.toPlainText()
 assert "Simulation outcome:" in modes.review_result.toPlainText()
 capture(modes,"installation-modes-package-review")
+lifecycle_path=Path(scratch.name)/"profile-lifecycle.json"
+lifecycle_reader=lambda:load(lifecycle_path)
+lifecycle_commit=lambda *args,**kwargs:commit_profile_change(*args,path=lifecycle_path,**kwargs)
+lifecycle_commit(0,[],["office","cybersecurity"],"en")
+lifecycle=InstallationModes(reader=lifecycle_reader,committer=lifecycle_commit);windows.append(lifecycle)
+for key,choice in lifecycle.choices.items():
+    choice.setChecked(key=="gaming")
+assert "No longer requested — kept on machine" in lifecycle.preview.toPlainText()
+capture(lifecycle,"profile-lifecycle-en-transition")
+assert lifecycle.save_choices()
+assert lifecycle_reader()["profile_revision"]==2
+restore=InstallationModes(reader=lifecycle_reader,committer=lifecycle_commit);windows.append(restore)
+history=restore.history_dialog();windows.append(history)
+capture(history,"profile-lifecycle-en-history")
+history.close()
+restore.language.setCurrentIndex(restore.language.findData("ar"))
+restore.stage_previous()
+assert restore.restore_pending
+capture(restore,"profile-lifecycle-ar-restore")
+assert restore.save_choices()
+assert lifecycle_reader()["profile_history"][-1]["operation"]=="restore"
 lab=DefensiveLab();windows.append(lab)
 lab.show();app.processEvents()
 def wait_lab():

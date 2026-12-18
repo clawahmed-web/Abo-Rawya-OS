@@ -1105,8 +1105,9 @@ class QtSmoke(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             path=Path(d)/"prefs.json"
             reader=lambda:load(path)
-            writer=lambda values:save(values,path)
-            w=InstallationModes(reader=reader,writer=writer)
+            from preferences import commit_profile_change
+            committer=lambda *args,**kwargs:commit_profile_change(*args,path=path,**kwargs)
+            w=InstallationModes(reader=reader,committer=committer)
             try:
                 w.show();app.processEvents()
                 self.assertEqual(set(w.choices),set(PROFILES))
@@ -1133,7 +1134,7 @@ class QtSmoke(unittest.TestCase):
                 self.assertEqual(set(reader()["installation_modes"]),{"gaming","office","cybersecurity"})
                 self.assertEqual(reader()["installation_modes_language"],"ar")
             finally:w.close()
-            reopened=InstallationModes(reader=reader,writer=writer)
+            reopened=InstallationModes(reader=reader,committer=committer)
             try:
                 self.assertEqual(reopened.language.currentData(),"ar")
                 self.assertEqual(set(reopened.selected()),{"gaming","office","cybersecurity"})
@@ -1144,9 +1145,9 @@ class QtSmoke(unittest.TestCase):
     def test_installation_modes_save_failure(self):
         from install_profiles_ui import InstallationModes
         from preferences import DEFAULTS
-        def fail(_):
+        def fail(*args,**kwargs):
             raise OSError("fixture")
-        w=InstallationModes(reader=lambda:dict(DEFAULTS),writer=fail)
+        w=InstallationModes(reader=lambda:dict(DEFAULTS),committer=fail)
         try:
             w.choices["creative"].setChecked(True)
             self.assertFalse(w.save_choices())
@@ -1272,5 +1273,65 @@ class QtSmoke(unittest.TestCase):
                 self.assertFalse(w.check_button.isEnabled())
                 self.assertEqual(w.digest.text(),"")
         finally:w.close()
+
+    def test_profile_lifecycle_draft_history_restore_and_stale_window(self):
+        from install_profiles_ui import InstallationModes
+        from preferences import commit_profile_change
+        from PyQt6.QtWidgets import QPlainTextEdit
+        with tempfile.TemporaryDirectory() as directory:
+            path=Path(directory)/"prefs.json"
+            reader=lambda:load(path)
+            commit=lambda *args,**kwargs:commit_profile_change(*args,path=path,**kwargs)
+            commit(0,[],["office","cybersecurity"],"en")
+            first=InstallationModes(reader=reader,committer=commit)
+            stale=InstallationModes(reader=reader,committer=commit)
+            try:
+                first.show();app.processEvents()
+                QTest.mouseClick(first.choices["office"],Qt.MouseButton.LeftButton)
+                QTest.mouseClick(first.choices["cybersecurity"],Qt.MouseButton.LeftButton)
+                QTest.mouseClick(first.choices["gaming"],Qt.MouseButton.LeftButton)
+                self.assertEqual(first.selected(),("gaming",))
+                preview=first.preview.toPlainText()
+                self.assertIn("No longer requested — kept on machine",preview)
+                self.assertIn("libreoffice",preview)
+                self.assertIn("clamav",preview)
+                self.assertEqual(reader()["profile_revision"],1)
+                self.assertTrue(first.core.isChecked())
+                QTest.mouseClick(first.save_button,Qt.MouseButton.LeftButton)
+                self.assertEqual(reader()["installation_modes"],["gaming"])
+                self.assertEqual(reader()["profile_revision"],2)
+                stale.choices["creative"].setChecked(True)
+                self.assertFalse(stale.save_choices())
+                self.assertIn("another window",stale.status.text())
+                self.assertEqual(reader()["installation_modes"],["gaming"])
+            finally:first.close();stale.close()
+            restored=InstallationModes(reader=reader,committer=commit)
+            try:
+                restored.show();app.processEvents()
+                dialog=restored.history_dialog()
+                try:
+                    history=dialog.findChild(QPlainTextEdit).toPlainText()
+                    self.assertIn("Saved profile revision: 2",history)
+                    self.assertIn("Office",history)
+                    self.assertIn("Gaming",history)
+                finally:dialog.close()
+                QTest.mouseClick(restored.restore_button,Qt.MouseButton.LeftButton)
+                self.assertEqual(set(restored.selected()),{"office","cybersecurity"})
+                self.assertTrue(restored.restore_pending)
+                self.assertEqual(reader()["installation_modes"],["gaming"])
+                restored.language.setCurrentIndex(restored.language.findData("ar"))
+                self.assertEqual(restored.layoutDirection(),Qt.LayoutDirection.RightToLeft)
+                QTest.mouseClick(restored.cancel_button,Qt.MouseButton.LeftButton)
+                self.assertEqual(reader()["profile_revision"],2)
+            finally:restored.close()
+            restored=InstallationModes(reader=reader,committer=commit)
+            try:
+                restored.show();app.processEvents()
+                QTest.mouseClick(restored.restore_button,Qt.MouseButton.LeftButton)
+                QTest.mouseClick(restored.save_button,Qt.MouseButton.LeftButton)
+                self.assertEqual(set(reader()["installation_modes"]),{"office","cybersecurity"})
+                self.assertEqual(reader()["profile_revision"],3)
+                self.assertEqual(reader()["profile_history"][-1]["operation"],"restore")
+            finally:restored.close()
 
 if __name__=="__main__":unittest.main()

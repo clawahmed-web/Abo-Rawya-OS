@@ -6,7 +6,8 @@ from PyQt6.QtCore import Qt, QProcess
 from PyQt6.QtWidgets import (QDialog,QVBoxLayout,QHBoxLayout,QGridLayout,QLabel,
                              QComboBox,QCheckBox,QPushButton,QPlainTextEdit)
 from install_profiles import PROFILES,plan
-from preferences import load,save
+from preferences import load,commit_profile_change
+from profile_lifecycle import read_state,transition_preview,ProfileConflict,ProfileStateError
 
 COPY={
     "en":("Installation modes","Choose optional modes to plan. Core security stays selected.",
@@ -26,6 +27,32 @@ EXTERNAL_AR={
     "cybersecurity":"تدريب دفاعي مصرح به فقط؛ المعمل المعزول قيد التخطيط.",
 }
 
+LIFE_COPY={
+    "en": {
+        "revision":"Saved profile revision: %d", "add":"Profiles to activate",
+        "deactivate":"Profiles to deactivate", "new":"Newly requested packages",
+        "keep":"No longer requested — kept on machine", "retained":"Still requested (including %d protected core)",
+        "none":"None", "safety":"Saving changes preferences only. No installed software, shared dependencies or user files are removed.",
+        "history":"View change history", "restore":"Stage previous selection", "no_history":"No saved profile changes yet.",
+        "save":"Save choices only", "change":"Change", "restored":"Restore", "stage":"Previous selection staged. Save choices to commit, or Cancel to discard.",
+        "conflict":"Saved profiles changed in another window. Close and reopen before saving.",
+        "corrupt":"Saved profile history is invalid or unavailable. Nothing was changed.",
+        "close":"Close", "draft":"Draft change summary", "full":"Full requested package list"
+    },
+    "ar": {
+        "revision":"مراجعة الملف المحفوظة: %d", "add":"ملفات تعريف سيتم تفعيلها",
+        "deactivate":"ملفات تعريف سيتم إلغاء تفعيلها", "new":"حزم مطلوبة حديثاً",
+        "keep":"حزم لم تعد مطلوبة — تبقى على الجهاز", "retained":"حزم لا تزال مطلوبة (منها %d أساسية محمية)",
+        "none":"لا شيء", "safety":"يحفظ الاختيارات فقط. لا تُحذف البرامج المثبتة أو الاعتماديات المشتركة أو ملفات المستخدم.",
+        "history":"عرض سجل التغييرات", "restore":"اختيار التحديد السابق", "no_history":"لا توجد تغييرات محفوظة بعد.",
+        "save":"حفظ الاختيارات فقط", "change":"تغيير", "restored":"استعادة", "stage":"تم تجهيز الاختيار السابق. احفظ لتأكيده أو ألغِ للتراجع.",
+        "conflict":"تغيرت الملفات المحفوظة في نافذة أخرى. أغلق وأعد الفتح قبل الحفظ.",
+        "corrupt":"سجل الملفات المحفوظ غير صالح أو غير متاح. لم يتغير شيء.",
+        "close":"إغلاق", "draft":"ملخص التغيير المقترح", "full":"القائمة الكاملة للحزم المطلوبة"
+    },
+}
+
+
 class ProfileCheckBox(QCheckBox):
     """The entire visible profile tile is clickable, not only the indicator/text."""
     def hitButton(self, pos):
@@ -33,15 +60,17 @@ class ProfileCheckBox(QCheckBox):
 
 
 class InstallationModes(QDialog):
-    def __init__(self,parent=None,*,reader=load,writer=save,review_command=None):
+    def __init__(self,parent=None,*,reader=load,committer=commit_profile_change,review_command=None):
         super().__init__(parent)
-        self.reader=reader;self.writer=writer
+        self.committer=committer
+        self.baseline=read_state(reader())
+        self.restore_pending=False
         self.review_command = review_command or (sys.executable, str(Path(__file__).with_name('package_inventory.py')))
         self.review_selection = None
         self.review_process = QProcess(self)
         self.review_process.finished.connect(self.finish_review)
         self.review_process.errorOccurred.connect(self.review_error)
-        self.resize(700,580)
+        self.resize(760,700)
         outer=QVBoxLayout(self)
         row=QHBoxLayout();outer.addLayout(row)
         self.language_label=QLabel();row.addWidget(self.language_label)
@@ -51,7 +80,7 @@ class InstallationModes(QDialog):
         self.core=QCheckBox();self.core.setChecked(True);self.core.setEnabled(False);outer.addWidget(self.core)
         grid=QGridLayout();outer.addLayout(grid)
         self.choices={}
-        current=reader()
+        current=self.baseline
         for i,key in enumerate(PROFILES):
             check=ProfileCheckBox();check.setChecked(key in current["installation_modes"])
             grid.addWidget(check,i//2,i%2);self.choices[key]=check
@@ -59,6 +88,10 @@ class InstallationModes(QDialog):
         self.summary=QLabel();self.summary.setWordWrap(True);outer.addWidget(self.summary)
         self.preview_label=QLabel();outer.addWidget(self.preview_label)
         self.preview=QPlainTextEdit();self.preview.setReadOnly(True);outer.addWidget(self.preview,1)
+        self.lifecycle_status=QLabel();self.lifecycle_status.setWordWrap(True);outer.addWidget(self.lifecycle_status)
+        history_row=QHBoxLayout();outer.addLayout(history_row)
+        self.history_button=QPushButton();self.history_button.clicked.connect(self.open_history);history_row.addWidget(self.history_button)
+        self.restore_button=QPushButton();self.restore_button.clicked.connect(self.stage_previous);history_row.addWidget(self.restore_button)
         self.review_button=QPushButton();outer.addWidget(self.review_button)
         self.review_button.clicked.connect(self.start_review)
         self.review_result=QPlainTextEdit();self.review_result.setReadOnly(True)
@@ -81,13 +114,29 @@ class InstallationModes(QDialog):
         self.setLayoutDirection(Qt.LayoutDirection.RightToLeft if lang=="ar" else Qt.LayoutDirection.LeftToRight)
         self.setWindowTitle(labels[0]);self.intro.setText(labels[1]);self.core.setText(labels[2])
         self.language_label.setText(labels[3]);self.preview_label.setText(labels[5])
-        self.save_button.setText(labels[6]);self.cancel_button.setText(labels[7])
+        life=LIFE_COPY[lang]
+        self.save_button.setText(life["save"]);self.cancel_button.setText(labels[7])
         for key,check in self.choices.items():
             profile=PROFILES[key];check.setText(profile.title_ar if lang=="ar" else profile.title)
             check.setToolTip(", ".join(profile.packages))
         result=plan(self.selected())
         self.summary.setText(labels[4]%(len(result["profiles"]),len(result["requested"])))
-        lines=list(result["requested"])
+        delta=transition_preview(self.baseline["installation_modes"],self.selected())
+        history=self.baseline["profile_history"]
+        if self.restore_pending and (not history or list(self.selected())!=history[-1]["before"]):
+            self.restore_pending=False
+        self.lifecycle_status.setText(life["revision"]%self.baseline["profile_revision"]+" · "+life["safety"])
+        self.history_button.setText(life["history"]+" (%d)"%len(history))
+        self.restore_button.setText(life["restore"])
+        self.restore_button.setEnabled(bool(history) and list(self.selected())!=history[-1]["before"])
+        profile_title=lambda key: PROFILES[key].title_ar if lang=="ar" else PROFILES[key].title
+        lines=[life["draft"],
+               life["add"]+": "+(", ".join(map(profile_title,delta["added_profiles"])) or life["none"]),
+               life["deactivate"]+": "+(", ".join(map(profile_title,delta["deactivated_profiles"])) or life["none"]),
+               life["new"]+": "+(", ".join(delta["newly_requested"]) or life["none"]),
+               life["keep"]+": "+(", ".join(delta["no_longer_requested_but_kept"]) or life["none"]),
+               (life["retained"]%len(delta["protected_core"]))+": "+str(len(delta["still_requested"])),
+               "",life["full"],*result["requested"]]
         if result["external_requirements"]:
             lines.extend(("",labels[9]))
             lines.extend(EXTERNAL_AR[key] for key in result["profiles"] if key in EXTERNAL_AR) if lang=="ar" else lines.extend(result["external_requirements"])
@@ -97,6 +146,40 @@ class InstallationModes(QDialog):
         self.review_button.setText("Check installed packages / simulate APT" if lang=="en" else "فحص الحزم المثبتة / محاكاة APT")
         self.review_result.hide()
         self.review_result.clear()
+
+    def stage_previous(self):
+        history=self.baseline["profile_history"]
+        if not history:return
+        previous=history[-1]["before"]
+        for key,check in self.choices.items():
+            check.blockSignals(True)
+            check.setChecked(key in previous)
+            check.blockSignals(False)
+        self.restore_pending=True
+        self.refresh()
+        self.status.setText(LIFE_COPY[self.language.currentData()]["stage"])
+
+    def history_dialog(self):
+        lang=self.language.currentData()
+        c=LIFE_COPY[lang]
+        dialog=QDialog(self);dialog.setWindowTitle(c["history"])
+        dialog.setLayoutDirection(self.layoutDirection());dialog.resize(640,400)
+        layout=QVBoxLayout(dialog)
+        history=QPlainTextEdit();history.setReadOnly(True)
+        def names(keys):
+            return ", ".join(PROFILES[k].title_ar if lang=="ar" else PROFILES[k].title for k in keys) or c["none"]
+        lines=[]
+        for event in reversed(self.baseline["profile_history"]):
+            title=c["revision"]%event["revision"]
+            operation=c["restored" if event["operation"]=="restore" else "change"]
+            lines.extend((title+" — "+operation,names(event["before"])+" → "+names(event["after"]),""))
+        history.setPlainText("\n".join(lines) if lines else c["no_history"])
+        layout.addWidget(history)
+        close=QPushButton(c["close"]);close.clicked.connect(dialog.accept);layout.addWidget(close)
+        return dialog
+
+    def open_history(self):
+        self.history_dialog().exec()
 
     def start_review(self):
         if self.review_process.state()!=QProcess.ProcessState.NotRunning:
@@ -154,9 +237,12 @@ class InstallationModes(QDialog):
 
     def save_choices(self):
         try:
-            prefs=self.reader()
-            prefs.update(installation_modes=list(self.selected()),installation_modes_language=self.language.currentData())
-            self.writer(prefs)
+            self.committer(self.baseline["profile_revision"],self.baseline["installation_modes"],
+                           self.selected(),self.language.currentData(),restore=self.restore_pending)
+        except ProfileConflict:
+            self.status.setText(LIFE_COPY[self.language.currentData()]["conflict"]);return False
+        except ProfileStateError:
+            self.status.setText(LIFE_COPY[self.language.currentData()]["corrupt"]);return False
         except (OSError,ValueError):
             self.status.setText(COPY[self.language.currentData()][8]);return False
         self.accept();return True
