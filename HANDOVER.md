@@ -44,3 +44,6 @@ Patch 157 exact SHA `49e8bef8930e288bba13f988d47d612464da7da0` passed all three 
 
 
 Patch 159 candidate on `qa/patch-159` is a child of Patch 158 (`108ed2e2ab655ad20ccc9becafb9c0b685b01f1d`). It replaces the oversized Top Bubble row with a 300px compact pill, moves Workspace into expanded shortcuts, uses a 560px expanded layout, and adds tested geometry helpers. Require exact-SHA three gates plus owner visual review; do not claim actual desktop appearance from offscreen tests alone.
+
+
+Patch 159 exact head `cc52bfb32847f83edf33a83f224a4819c4c603cb` passed all three independent review jobs in run `50505414740`; PR #9 remains draft/unmerged pending owner KDE visual review and real VM acceptance. Patch 160 candidate branches from that exact head and adds a single e1000e NIC attached to libvirt's `default` NAT network for newly generated Windows guest definitions. See `docs/VM_GUEST_NETWORKING.md`. This does not activate/create the host network and does not prove guest internet. Exact-SHA three gates and disposable-VM DHCP/DNS/internet validation are pending. Keep PRs #7–#9 draft/unmerged until required acceptance gates pass.
