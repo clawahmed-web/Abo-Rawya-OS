@@ -326,3 +326,5 @@
 
 - 157 candidate: selected local libvirt guest lifecycle safety tests added. Exact SHA `49e8bef8930e288bba13f988d47d612464da7da0`; triple QA run `50497712798` all three jobs SUCCESS. Tests are mocked and do not boot/install a Windows guest.
 - 158 candidate: integrated acceptance gate ledger added at `docs/INTEGRATED_CHECKPOINT_158.md`. Preserves 156→157→158 ancestry and records manual VM, UI evidence, cache-estimate and open Issue #6 blockers. Fresh exact-SHA triple QA pending; not promoted.
+
+- 159 candidate: compact centered Dynamic-Island-style Top Bubble with fixed collapsed/expanded widths, bounded screen positioning, and pure geometry regression tests. CI gates pending; manual visual and VM verification still required.
