@@ -39,3 +39,5 @@ Patch 154 verified. Patch 155 candidate implements per-user desired-profile life
 
 
 Patch 156 exact-SHA triple QA passed at `3e47719269f7c1d6b74a28c7484f540bae473383` (run `50494691686`, all three jobs SUCCESS). This is CI/fixture evidence only; keep candidate unpromoted until required visual/VM review. Patch 157 candidate is on `qa/patch-157` from the Patch 156 candidate head; it adds lifecycle safety tests for existing local libvirt guests. It does not provision or boot Windows. Continue with exact-SHA three gates, then Patch 158 integrated checkpoint. Issue #6 remediation remains open.
+
+Patch 157 exact SHA `49e8bef8930e288bba13f988d47d612464da7da0` passed all three jobs in triple review `50497712798`. Open draft PR #7 targets qa/patch-156. Patch 158 candidate is on qa/patch-158, child of Patch 157; integrated acceptance ledger is docs/INTEGRATED_CHECKPOINT_158.md. Do not promote until exact-SHA QA and manual visual/disposable-VM acceptance are complete. Issue #6 networking, Arabic/RTL, Top Bubble and responsiveness blockers remain open.
