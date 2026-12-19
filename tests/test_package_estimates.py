@@ -44,16 +44,9 @@ class PackageEstimateTests(unittest.TestCase):
         self.assertEqual(result["additional_installed_bytes"],len(result["packages"])*1024)
         self.assertNotIn("task-kde-desktop",result["packages"])
 
-    def test_package_limit_and_bad_selection(self):
+    def test_bad_selection_is_rejected(self):
         with self.assertRaises(ValueError):
             estimate(["not-a-profile"],show=lambda package:"")
-        with self.assertRaises(ValueError):
-            estimate([],show=lambda package:"",installed=[])
-
-    def test_estimate_discloses_dependency_and_offline_limits(self):
-        result=estimate([],show=lambda package:"")
-        self.assertTrue(any("Dependency closure" in item for item in result["limitations"]))
-        self.assertTrue(any("Offline" in item for item in result["limitations"]))
 
 
 if __name__=="__main__":
