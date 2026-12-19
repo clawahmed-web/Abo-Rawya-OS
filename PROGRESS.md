@@ -323,3 +323,6 @@
 
 - 156: exact-SHA triple QA passed on branch head `3e47719269f7c1d6b74a28c7484f540bae473383`, run `50494691686` (source/syntax, functional/negative, fresh regression/runtime all SUCCESS). This validates CI fixtures and offscreen Qt/runtime checks, not a manual visual review or a real installed guest. Candidate remains unpromoted pending the required visual/VM evidence.
 - 157 candidate: added focused tests for selected existing libvirt guest lifecycle, console planning, invalid UUID/URI, missing viewer, wrong-state transitions and libvirt failures. No guest is created, installed, or booted; fresh exact-SHA three-gate review pending.
+
+- 157 candidate: selected local libvirt guest lifecycle safety tests added. Exact SHA `49e8bef8930e288bba13f988d47d612464da7da0`; triple QA run `50497712798` all three jobs SUCCESS. Tests are mocked and do not boot/install a Windows guest.
+- 158 candidate: integrated acceptance gate ledger added at `docs/INTEGRATED_CHECKPOINT_158.md`. Preserves 156→157→158 ancestry and records manual VM, UI evidence, cache-estimate and open Issue #6 blockers. Fresh exact-SHA triple QA pending; not promoted.
