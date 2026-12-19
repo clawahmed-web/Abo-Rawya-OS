@@ -17,7 +17,7 @@ class DefinitionTests(unittest.TestCase):
             self.assertEqual(root.find("os/loader").get("secure"),"yes")
             self.assertEqual(root.find("devices/tpm/backend").get("version"),"2.0")
             self.assertEqual(root.find("devices/disk/source").get("file"),str(disk))
-            self.assertIsNotNone(root.find("devices/disk[@device='cdrom']/readonly'))
+            self.assertIsNotNone(root.find("devices/disk[@device='cdrom']/readonly"))
             self.assertEqual(root.find("devices/graphics").get("listen"),"127.0.0.1")
             nic=root.find("devices/interface")
             self.assertIsNotNone(nic)
