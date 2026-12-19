@@ -70,7 +70,11 @@ class InstallationModes(QDialog):
         self.review_process = QProcess(self)
         self.review_process.finished.connect(self.finish_review)
         self.review_process.errorOccurred.connect(self.review_error)
-        self.resize(760,700)
+        self.estimate_process = QProcess(self)
+        self.estimate_process.finished.connect(self.finish_estimate)
+        self.estimate_process.errorOccurred.connect(self.estimate_error)
+        self.estimate_selection = None
+        self.resize(760,760)
         outer=QVBoxLayout(self)
         row=QHBoxLayout();outer.addLayout(row)
         self.language_label=QLabel();row.addWidget(self.language_label)
@@ -94,6 +98,11 @@ class InstallationModes(QDialog):
         self.restore_button=QPushButton();self.restore_button.clicked.connect(self.stage_previous);history_row.addWidget(self.restore_button)
         self.review_button=QPushButton();outer.addWidget(self.review_button)
         self.review_button.clicked.connect(self.start_review)
+        self.estimate_button=QPushButton()
+        self.estimate_button.clicked.connect(self.start_estimate)
+        outer.addWidget(self.estimate_button)
+        self.estimate_result=QPlainTextEdit();self.estimate_result.setReadOnly(True)
+        self.estimate_result.setMaximumHeight(150);self.estimate_result.hide();outer.addWidget(self.estimate_result)
         self.review_result=QPlainTextEdit();self.review_result.setReadOnly(True)
         self.review_result.setMaximumHeight(160);self.review_result.hide();outer.addWidget(self.review_result)
         self.status=QLabel();self.status.setWordWrap(True);outer.addWidget(self.status)
@@ -144,8 +153,56 @@ class InstallationModes(QDialog):
         self.preview.setLayoutDirection(Qt.LayoutDirection.LeftToRight)
         self.status.clear()
         self.review_button.setText("Check installed packages / simulate APT" if lang=="en" else "فحص الحزم المثبتة / محاكاة APT")
+        self.estimate_button.setText("Estimate download and disk space (offline)" if lang=="en" else "تقدير مساحة التنزيل والقرص (دون إنترنت)")
+        self.estimate_result.hide()
+        self.estimate_result.clear()
         self.review_result.hide()
         self.review_result.clear()
+
+
+    def start_estimate(self):
+        if self.estimate_process.state()!=QProcess.ProcessState.NotRunning:
+            return
+        self.estimate_selection=self.selected()
+        self.estimate_button.setEnabled(False)
+        self.estimate_result.setPlainText("Reading local APT metadata only; no download or install." if self.language.currentData()=="en" else "قراءة بيانات APT المحلية فقط؛ لن يتم تنزيل أو تثبيت شيء.")
+        self.estimate_result.show()
+        script=str(Path(__file__).with_name("package_estimates.py"))
+        self.estimate_process.start(sys.executable,[script,*self.estimate_selection])
+
+    def estimate_error(self,error):
+        if error==QProcess.ProcessError.FailedToStart:
+            self.estimate_button.setEnabled(True)
+            self.estimate_result.setPlainText("Estimate unavailable; no changes made." if self.language.currentData()=="en" else "التقدير غير متاح؛ لم يتم إجراء أي تغييرات.")
+
+    def finish_estimate(self,exit_code,exit_status):
+        self.estimate_button.setEnabled(True)
+        raw=bytes(self.estimate_process.readAllStandardOutput())
+        self.estimate_process.readAllStandardError()
+        if self.selected()!=self.estimate_selection:
+            return
+        ar=self.language.currentData()=="ar"
+        try:
+            if exit_status!=QProcess.ExitStatus.NormalExit:
+                raise ValueError("estimator did not exit normally")
+            data=json.loads(raw)
+            labels=("حالة التقدير","حجم التنزيل","المساحة الإضافية بعد التثبيت","حزم غير معروفة") if ar else ("Estimate status","Download size","Additional installed disk space","Unknown package sizes")
+            def size(value):
+                value=float(value)
+                units=("B","KiB","MiB","GiB")
+                index=0
+                while value>=1024 and index<len(units)-1:
+                    value/=1024;index+=1
+                return "%.1f %s"%(value,units[index])
+            status={"complete":("مكتمل","Complete"),"partial":("جزئي","Partial"),"unavailable":("غير متاح","Unavailable")}.get(data["status"],("غير معروف","Unknown"))[int(not ar)]
+            lines=[labels[0]+": "+status,labels[1]+": "+size(data["download_bytes"]),
+                   labels[2]+": "+size(data["additional_installed_bytes"]),
+                   labels[3]+": "+(", ".join(data["unknown_packages"]) or ("لا يوجد" if ar else "None"))]
+            lines.extend(data["limitations"])
+            self.estimate_result.setPlainText("\n".join(lines))
+        except (ValueError,KeyError,TypeError):
+            self.estimate_result.setPlainText("Estimate unavailable; package sizes remain unknown." if not ar else "التقدير غير متاح؛ أحجام الحزم تظل غير معروفة.")
+        self.estimate_result.show()
 
     def stage_previous(self):
         history=self.baseline["profile_history"]
@@ -233,6 +290,10 @@ class InstallationModes(QDialog):
             self.review_selection=None
             self.review_process.kill()
             self.review_process.waitForFinished(1000)
+        if self.estimate_process.state()!=QProcess.ProcessState.NotRunning:
+            self.estimate_selection=None
+            self.estimate_process.kill()
+            self.estimate_process.waitForFinished(1000)
         super().done(result)
 
     def save_choices(self):
