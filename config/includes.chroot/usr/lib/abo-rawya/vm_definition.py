@@ -34,6 +34,12 @@ def build_xml(name,plan,disk,iso,firmware=None):
         ET.SubElement(dev,"source",file=str(path))
         ET.SubElement(dev,"target",dev=target,bus="sata")
         if kind=="cdrom":ET.SubElement(dev,"readonly")
+    # Use libvirt's NAT network and an emulated Intel NIC supported by
+    # common Windows inbox drivers; no host bridge or physical LAN exposure.
+    interface=ET.SubElement(devices,"interface",type="network")
+    ET.SubElement(interface,"source",network="default")
+    ET.SubElement(interface,"model",type="e1000e")
+    ET.SubElement(interface,"link",state="up")
     tpm=ET.SubElement(devices,"tpm",model="tpm-crb")
     ET.SubElement(tpm,"backend",type="emulator",version="2.0")
     ET.SubElement(devices,"graphics",type="vnc",autoport="yes",listen="127.0.0.1")
