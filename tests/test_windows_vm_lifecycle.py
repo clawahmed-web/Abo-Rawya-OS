@@ -80,7 +80,7 @@ class GuestLifecycleTests(unittest.TestCase):
     def test_missing_viewer_is_reported(self):
         runner = FakeVirsh("running")
         with self.assertRaisesRegex(FileNotFoundError, "virt-viewer"):
-            windows_vm.console_plan("qemu:///session", GUEST, finder=lambda _: None, runner=runner)
+            windows_vm.console_plan("qemu:///session", GUEST, finder=lambda name: "/usr/bin/virsh" if name == "virsh" else None, runner=runner)
 
     def test_virsh_failure_does_not_claim_success(self):
         def failed(args, **kwargs):
