@@ -328,3 +328,5 @@
 - 158 candidate: integrated acceptance gate ledger added at `docs/INTEGRATED_CHECKPOINT_158.md`. Preserves 156→157→158 ancestry and records manual VM, UI evidence, cache-estimate and open Issue #6 blockers. Fresh exact-SHA triple QA pending; not promoted.
 
 - 159 candidate: compact centered Dynamic-Island-style Top Bubble with fixed collapsed/expanded widths, bounded screen positioning, and pure geometry regression tests. CI gates pending; manual visual and VM verification still required.
+
+- 160 candidate: newly generated libvirt Windows guest definitions now include one `e1000e` virtual NIC connected to libvirt's `default` NAT network, link up. Focused XML tests verify the interface/model/source and single-NIC invariant. Existing guests are untouched; the patch does not activate or create the host NAT network. Actual DHCP/DNS/internet and Windows driver behavior remain untested pending disposable-VM acceptance. See `docs/VM_GUEST_NETWORKING.md`. Exact-SHA triple QA pending.
