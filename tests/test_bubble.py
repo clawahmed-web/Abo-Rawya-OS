@@ -9,3 +9,6 @@ class BubbleTests(unittest.TestCase):
         ast.parse(code)
         self.assertIn("QDateTime.currentDateTime()",code)
         self.assertIn("WindowStaysOnTopHint",code)
+        self.assertIn("setFixedWidth(bubble_width(False))",code)
+        self.assertIn("bubble_position(",code)
+        self.assertIn("RAWYA",code)
