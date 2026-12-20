@@ -59,3 +59,11 @@ Patch 162 candidate is on `qa/patch-162`, based on Patch 161 exact reviewed head
 
 
 Patch 162 corrected exact head `ff48d647f32a216300b35ff1e52fc932b4adcb40` passed all three QA jobs in run `50578225650`; PR #12 has the evidence comment and remains Draft/unmerged. CI fixtures do not establish real guest DHCP/DNS/internet. Continue only after reading current main and the sequential candidate chain; do not promote around unresolved owner acceptance.
+
+
+## Patch 165 continuation (2026-12-20)
+- Patch 164 candidate head: `604d96f20eca3d8d72cc5fe53a6b63fe32b89775`, PR #14, Draft. Do not treat it as main or owner-accepted; its guest NIC inspection is read-only and does not prove DHCP/DNS/internet.
+- Patch 165 candidate: branch `qa/patch-165`, PR #15 targets `qa/patch-164`. Exact current head: `4514aeb01a6352b66856501f767d4415ad5c93cd`. Adds read-only local libvirt DHCP lease inspection for the selected guest, IPv4/IPv6 parsing, Windows Bridge action, positive/negative tests, and documentation. No host/guest network configuration changes.
+- Local isolated tests: 4/4 passed. Exact-SHA CI run `50592120512`: Review 1 source/syntax SUCCESS; Review 2 functional/negative SUCCESS; Review 3 fresh regression/runtime still IN_PROGRESS at last check. Do not count as verified until Review 3 completes successfully.
+- Main remains at `b89ab9c01ee205e97d54a72894a1de900c475c10`; candidate chain 156–165 is not promoted. Issue #6 remains open. No claim of real guest DHCP lease, DNS resolution, internet, full RTL, visual KDE acceptance, or real VM boot until actual disposable-VM/manual evidence exists.
+- Next: refresh exact-SHA run/checks for PR #15 and PR #14, inspect all results and annotations; correct failures on fresh retry branch if needed. Keep each subsequent patch sequential, separate, and exact-SHA reviewed. No merging to main around unresolved acceptance gates.
