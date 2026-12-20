@@ -56,3 +56,6 @@ Patch 161 exact head `cae40ff95d00a38727678df62a2252cfe18375fc` passed all three
 
 
 Patch 162 candidate is on `qa/patch-162`, based on Patch 161 exact reviewed head. It adds a read-only libvirt default-network inspection and explicit-confirmation start action restricted to local libvirt and a verified NAT network XML; see `docs/VM_GUEST_NETWORKING.md`. No network autostart, host bridge, firewall edits or physical LAN exposure. Triple QA and disposable-VM DHCP/DNS/internet acceptance are pending.
+
+
+Patch 162 corrected exact head `ff48d647f32a216300b35ff1e52fc932b4adcb40` passed all three QA jobs in run `50578225650`; PR #12 has the evidence comment and remains Draft/unmerged. CI fixtures do not establish real guest DHCP/DNS/internet. Continue only after reading current main and the sequential candidate chain; do not promote around unresolved owner acceptance.
