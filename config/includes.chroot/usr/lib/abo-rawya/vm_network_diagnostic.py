@@ -1,5 +1,8 @@
 """Read-only consolidated network evidence for one selected local VM."""
+import re
 import subprocess
+
+_UUID = re.compile(r"^[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$")
 from vm_network_inspection import inspect_guest_interfaces
 from vm_dhcp_leases import inspect_guest_dhcp_leases
 from vm_guest_agent import inspect_guest_agent_interfaces
@@ -18,6 +21,8 @@ def diagnose_guest_network(
     """Collect independent read-only snapshots; partial results survive unavailable sources."""
     if uri not in ("qemu:///system", "qemu:///session"):
         raise ValueError("Only local libvirt connections are allowed")
+    if not isinstance(uuid, str) or not _UUID.fullmatch(uuid):
+        raise ValueError("A valid guest UUID is required")
     reports = {}
     errors = {}
     for key, inspector in (
