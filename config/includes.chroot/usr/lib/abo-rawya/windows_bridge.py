@@ -98,6 +98,26 @@ class WindowsBridge(QWidget):
             self.status.setText('Guest defined, not started: '+key)
             return True
         except (ValueError,OSError,subprocess.SubprocessError) as e:self.status.setText(str(e));return False
+    def check_default_network(self):
+        try:
+            state=inspect_default_network(self.connection.currentText())
+            self.network_status.setText("Default libvirt NAT: "+("active" if state["active"] else "inactive")+"; managed bridge "+state["bridge"]+". Read-only check; no network changed.")
+            return state
+        except (ValueError,OSError,RuntimeError,subprocess.SubprocessError) as e:
+            self.network_status.setText("NAT check failed: "+str(e));return None
+    def start_default_network(self):
+        state=self.check_default_network()
+        if state is None:return False
+        if state["active"]:
+            self.network_status.setText("Default NAT network is already active; no change made.");return True
+        answer=QMessageBox.question(self,"Start isolated NAT network?","Start libvirt's predefined default NAT network for local virtual machines? This does not create a host bridge or expose the physical LAN.")
+        if answer!=QMessageBox.StandardButton.Yes:return False
+        try:
+            result=start_default_nat(self.connection.currentText())
+            self.network_status.setText("Default NAT network "+("started." if result=="started" else "already active.")+" Guest DHCP/DNS/internet still require separate validation.")
+            return True
+        except (ValueError,OSError,RuntimeError,subprocess.SubprocessError) as e:
+            self.network_status.setText("NAT start failed: "+str(e));return False
     def refresh(self):
         self.items.clear()
         try:
