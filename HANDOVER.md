@@ -53,3 +53,6 @@ Patch 160 exact corrected SHA `20bd362d2c33f2c64e86933ac84a672a1be6c822` passed 
 
 
 Patch 161 exact head `cae40ff95d00a38727678df62a2252cfe18375fc` passed all three independent QA jobs in run `50572931002`. PR #11 is draft/unmerged pending owner-visible KDE/VM acceptance; CI does not prove full RTL rendering, login-screen behavior or physical keyboard switching. See `docs/ARABIC_LOCALIZATION.md`.
+
+
+Patch 162 candidate is on `qa/patch-162`, based on Patch 161 exact reviewed head. It adds a read-only libvirt default-network inspection and explicit-confirmation start action restricted to local libvirt and a verified NAT network XML; see `docs/VM_GUEST_NETWORKING.md`. No network autostart, host bridge, firewall edits or physical LAN exposure. Triple QA and disposable-VM DHCP/DNS/internet acceptance are pending.
