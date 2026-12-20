@@ -27,3 +27,18 @@ Treat imported JSON as untrusted data. The viewer does not execute embedded cont
 Patch 173 adds **Compare two saved network reports (offline)**. Choose an earlier and a later JSON report. Both files pass the same bounded parser before comparison. The summary compares report state, source categories, error categories and available DHCP/guest-agent correlation counts; it does not compare or print raw IP/MAC values.
 
 The comparison labels identity as same guest only when both files contain matching valid guest UUIDs. Different valid UUIDs are explicitly flagged; redacted or missing UUIDs remain **unknown-or-redacted** and are never assumed to identify the same guest. This is a metadata comparison between saved snapshots, not a live connectivity or VM health test. Imported text is shown as plain text. Tests cover matching, different and redacted identities, source/error changes, correlation-count summaries and invalid report envelopes.
+
+
+## Patch 174 — offline comparison export
+
+After comparing two previously saved reports, Windows Bridge can explicitly export
+the comparison summary as UTF-8 JSON. The versioned object contains only identity
+confidence, before/after states, source and error-category changes, correlation
+counts, and the offline evidence boundary. It excludes guest UUIDs, MAC addresses,
+IP addresses, source report payloads, and free-text source errors. The file is
+written atomically through QSaveFile.
+
+The comparison is metadata-only and offline. It does not contact libvirt, a VM,
+the guest agent, or any network endpoint. Export is available only after a
+successful comparison. Treat the exported file as a summary, not as a replacement
+for the original evidence reports.

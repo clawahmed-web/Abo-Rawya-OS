@@ -13,7 +13,7 @@ from vm_dhcp_leases import inspect_guest_dhcp_leases
 from vm_guest_agent import inspect_guest_agent_interfaces
 from vm_network_compare import compare_guest_network_reports
 from vm_guest_agent_info import inspect_guest_agent_capabilities
-from vm_network_diagnostic import diagnose_guest_network,serialize_network_diagnostic,redact_network_diagnostic,parse_network_diagnostic_json,compare_saved_network_diagnostics
+from vm_network_diagnostic import diagnose_guest_network,serialize_network_diagnostic,redact_network_diagnostic,parse_network_diagnostic_json,compare_saved_network_diagnostics,serialize_saved_network_comparison
 from vm_create import define_new
 from vm_disk import create_disk,inspect_disk
 from vm_install_media import inspect_iso
@@ -51,6 +51,8 @@ class WindowsBridge(QWidget):
         export_redacted=QPushButton("Export privacy-redacted network report");export_redacted.clicked.connect(lambda: self.export_network_diagnostic(redact=True));layout.addWidget(export_redacted)
         import_diagnostic=QPushButton("Review saved network report (offline)");import_diagnostic.clicked.connect(self.import_network_diagnostic);layout.addWidget(import_diagnostic)
         compare_saved=QPushButton("Compare two saved network reports (offline)");compare_saved.clicked.connect(self.compare_saved_network_reports);layout.addWidget(compare_saved)
+        self.last_saved_network_comparison=None
+        export_comparison=QPushButton("Export last offline comparison (metadata only)");export_comparison.clicked.connect(self.export_saved_network_comparison);layout.addWidget(export_comparison)
         self.items=QListWidget();layout.addWidget(self.items)
         self.connection.currentIndexChanged.connect(lambda _: (self.items.clear(), setattr(self,"last_network_diagnostic",None)))
         self.items.currentItemChanged.connect(lambda *_: setattr(self,"last_network_diagnostic",None))
@@ -256,6 +258,7 @@ class WindowsBridge(QWidget):
             self.status.setText("Guest network diagnosis failed: "+str(e))
             return None
     def compare_saved_network_reports(self):
+        self.last_saved_network_comparison=None
         before_path,_=QFileDialog.getOpenFileName(self,"Choose earlier network report","","JSON report (*.json)")
         if not before_path:
             return False
@@ -266,6 +269,7 @@ class WindowsBridge(QWidget):
             before=parse_network_diagnostic_json(Path(before_path).read_bytes())
             after=parse_network_diagnostic_json(Path(after_path).read_bytes())
             result=compare_saved_network_diagnostics(before,after)
+            self.last_saved_network_comparison=result
             lines=[
                 "Offline report comparison — identity: {}".format(result["identity"]),
                 "State: {} -> {}".format(result["before_state"],result["after_state"]),
@@ -283,6 +287,35 @@ class WindowsBridge(QWidget):
         except (OSError,ValueError) as e:
             self.status.setTextFormat(Qt.TextFormat.PlainText)
             self.status.setText("Offline report comparison rejected: "+str(e))
+            return False
+    def export_saved_network_comparison(self):
+        result=self.last_saved_network_comparison
+        if result is None:
+            self.status.setText("Compare two saved network reports before exporting a comparison.")
+            return False
+        target,_=QFileDialog.getSaveFileName(self,"Export offline comparison summary","","JSON report (*.json)")
+        if not target:
+            return False
+        if not target.lower().endswith(".json"):
+            target += ".json"
+        try:
+            payload=serialize_saved_network_comparison(result).encode("utf-8")
+            output=QSaveFile(target)
+            if not output.open(QIODevice.OpenModeFlag.WriteOnly):
+                self.status.setText("Unable to open comparison destination: "+output.errorString())
+                return False
+            written=output.write(payload)
+            if written != len(payload):
+                output.cancelWriting()
+                self.status.setText("Unable to write the complete comparison: "+output.errorString())
+                return False
+            if not output.commit():
+                self.status.setText("Unable to finalize comparison: "+output.errorString())
+                return False
+            self.status.setText("Offline metadata comparison exported to "+target+". No guest identifiers or raw addresses are included.")
+            return True
+        except (ValueError,OSError,RuntimeError) as e:
+            self.status.setText("Comparison export failed: "+str(e))
             return False
     def import_network_diagnostic(self):
         path,_=QFileDialog.getOpenFileName(self,"Review saved network report (offline)","","JSON report (*.json)")

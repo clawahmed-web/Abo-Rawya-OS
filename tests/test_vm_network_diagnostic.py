@@ -1,7 +1,7 @@
 import sys, unittest
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "config/includes.chroot/usr/lib/abo-rawya"))
-from vm_network_diagnostic import diagnose_guest_network, serialize_network_diagnostic, redact_network_diagnostic, parse_network_diagnostic_json, compare_saved_network_diagnostics
+from vm_network_diagnostic import diagnose_guest_network, serialize_network_diagnostic, redact_network_diagnostic, parse_network_diagnostic_json, compare_saved_network_diagnostics, serialize_saved_network_comparison
 
 UUID = "12345678-1234-1234-1234-123456789abc"
 LEASES = {"uuid": UUID, "leases": [{"mac":"52:54:00:12:34:56","ip":"192.168.122.10"}]}
@@ -186,6 +186,33 @@ class GuestNetworkDiagnosticTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"invalid envelope"):
             compare_saved_network_diagnostics({"state":"partial","reports":[],"errors":{}},
                                               {"state":"partial","reports":{},"errors":{}})
+
+    def test_offline_comparison_export_is_stable_and_contains_only_summary_metadata(self):
+        import json
+        result=compare_saved_network_diagnostics(
+            {"uuid":UUID,"state":"partial","reports":{"libvirt_nics":{}},"errors":{}},
+            {"uuid":UUID,"state":"snapshots-collected","reports":{"libvirt_nics":{},"dhcp_leases":{}},"errors":{}},
+        )
+        encoded=serialize_saved_network_comparison(result)
+        parsed=json.loads(encoded)
+        self.assertTrue(encoded.endswith("\n"))
+        self.assertEqual(parsed["schema"],"abo-rawya.network-comparison.v1")
+        self.assertEqual(parsed["identity"],"same-guest")
+        self.assertNotIn("uuid",parsed)
+        self.assertNotIn("192.168",encoded)
+        self.assertEqual(encoded,serialize_saved_network_comparison(result))
+
+    def test_offline_comparison_export_rejects_invalid_counts_and_identity(self):
+        base={"identity":"same-guest","before_state":"partial","after_state":"partial",
+              "sources_added":[],"sources_removed":[],"error_categories_added":[],
+              "error_categories_removed":[],"correlation_counts_before":{"matched":1},
+              "correlation_counts_after":{"matched":0},"comparison_boundary":"offline"}
+        invalid=dict(base);invalid["correlation_counts_before"]={"matched":True}
+        with self.assertRaisesRegex(ValueError,"non-negative integers"):
+            serialize_saved_network_comparison(invalid)
+        invalid=dict(base);invalid["identity"]="maybe-same"
+        with self.assertRaisesRegex(ValueError,"identity"):
+            serialize_saved_network_comparison(invalid)
 
 if __name__ == "__main__":
     unittest.main()

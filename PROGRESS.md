@@ -365,3 +365,6 @@
 
 
 - 173 candidate: add offline comparison of two saved guest-network JSON reports. Compares state, source/error categories and available DHCP/guest-agent correlation counts without exposing raw address values. Identity is considered same only for matching valid UUIDs; redacted/missing UUIDs remain unknown. Imported summary is displayed as plain text. Added comparison positive/negative tests and documentation. Branch `qa/patch-173`, parent exact SHA `6220311b8e55026fe429d2374d1737c05275a992`; exact-SHA triple QA pending. No live VM or manual UI validation claimed.
+
+
+- 174 candidate: add explicit atomic export of the last successful offline comparison between two saved network reports. The versioned UTF-8 JSON summary is allowlisted to identity confidence, before/after states, source/error category changes, non-negative correlation counts, and the offline evidence boundary; it excludes UUID, MAC, IP, source payloads and free-text source errors. Export is unavailable until a comparison succeeds. Added strict serializer positive/negative tests and documentation. Branch qa/patch-174, parent exact SHA 6d1864cd4e9d0e4e7b06c70fa4e3dfdb79ddc11b; fresh exact-SHA triple QA pending. No live VM or manual Windows UI acceptance claimed.
