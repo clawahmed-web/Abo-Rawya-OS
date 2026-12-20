@@ -1,7 +1,7 @@
 import sys, unittest
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "config/includes.chroot/usr/lib/abo-rawya"))
-from vm_network_diagnostic import diagnose_guest_network, serialize_network_diagnostic, redact_network_diagnostic, parse_network_diagnostic_json
+from vm_network_diagnostic import diagnose_guest_network, serialize_network_diagnostic, redact_network_diagnostic, parse_network_diagnostic_json, compare_saved_network_diagnostics
 
 UUID = "12345678-1234-1234-1234-123456789abc"
 LEASES = {"uuid": UUID, "leases": [{"mac":"52:54:00:12:34:56","ip":"192.168.122.10"}]}
@@ -155,6 +155,37 @@ class GuestNetworkDiagnosticTests(unittest.TestCase):
             parse_network_diagnostic_json(b"[]")
         with self.assertRaisesRegex(ValueError,"reports field"):
             parse_network_diagnostic_json(b'{"state":"partial","reports":[],"errors":{},"evidence_boundary":"x"}')
+
+
+    def test_offline_comparison_reports_source_and_error_category_changes(self):
+        before={"uuid":UUID,"state":"partial","reports":{"libvirt_nics":{},"dhcp_leases":{}},
+                "errors":{"guest_agent":"offline"},"correlation":{"counts":{"matched":1,"unmatched":0}}}
+        after={"uuid":UUID,"state":"snapshots-collected","reports":{"libvirt_nics":{},"dhcp_leases":{},"guest_agent":{}},
+               "errors":{},"correlation":{"counts":{"matched":2,"unmatched":0}}}
+        result=compare_saved_network_diagnostics(before,after)
+        self.assertEqual(result["identity"],"same-guest")
+        self.assertEqual(result["sources_added"],["guest_agent"])
+        self.assertEqual(result["sources_removed"],[])
+        self.assertEqual(result["error_categories_removed"],["guest_agent"])
+        self.assertEqual(result["correlation_counts_before"]["matched"],1)
+        self.assertEqual(result["correlation_counts_after"]["matched"],2)
+        self.assertIn("no live VM",result["comparison_boundary"])
+
+    def test_offline_comparison_does_not_assume_redacted_reports_are_same_guest(self):
+        before={"uuid":"[REDACTED UUID]","state":"partial","reports":{},"errors":{}}
+        after={"uuid":"[REDACTED UUID]","state":"partial","reports":{},"errors":{}}
+        result=compare_saved_network_diagnostics(before,after)
+        self.assertEqual(result["identity"],"unknown-or-redacted")
+
+    def test_offline_comparison_flags_different_guest_uuids(self):
+        before={"uuid":UUID,"state":"partial","reports":{},"errors":{}}
+        after={"uuid":"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa","state":"partial","reports":{},"errors":{}}
+        self.assertEqual(compare_saved_network_diagnostics(before,after)["identity"],"different-guests")
+
+    def test_offline_comparison_rejects_invalid_report_envelopes(self):
+        with self.assertRaisesRegex(ValueError,"invalid envelope"):
+            compare_saved_network_diagnostics({"state":"partial","reports":[],"errors":{}},
+                                              {"state":"partial","reports":{},"errors":{}})
 
 if __name__ == "__main__":
     unittest.main()
