@@ -352,3 +352,6 @@
 
 
 - 169 candidate: Windows Bridge gains one read-only consolidated guest-network diagnosis combining libvirt NIC XML, DHCP leases, QEMU guest-agent interface addresses and agent capability/version. Correlates DHCP and guest snapshots when available, preserves partial evidence when a source is unavailable, and clearly states that DNS/gateway/TLS/internet are not tested. Added focused injected-fixture tests and docs. Branch `qa/patch-169`, parent `e2de81a07bcbe52bb831c47190bb72c2ab31172f`; exact-SHA triple QA pending. No live Windows VM validation claimed.
+
+
+- 170 candidate: add explicit atomic UTF-8 JSON export of the latest consolidated Windows guest network diagnosis. Export cache is invalidated on guest/connection selection changes; UI warns that UUID, MAC and private IP details may be present. Added strict stable JSON serialization tests and privacy/export documentation. Branch `qa/patch-170`, parent `46d9ff29fb05b580df071c54c6d347dce01f8d9b`; exact-SHA triple QA pending. No live VM/UI validation claimed.
