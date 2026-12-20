@@ -253,8 +253,13 @@ class GuestNetworkDiagnosticTests(unittest.TestCase):
             parse_saved_network_comparison_json(json.dumps(invalid))
         with self.assertRaisesRegex(ValueError,"2 MiB"):
             parse_saved_network_comparison_json(b"{}",max_bytes=1)
+        invalid=dict(valid);invalid["correlation_counts_before"]={"matched":float("nan")}
+        with self.assertRaisesRegex(ValueError,"Non-finite"):
+            parse_saved_network_comparison_json(json.dumps(invalid))
+        with self.assertRaisesRegex(ValueError,"Duplicate JSON"):
+            parse_saved_network_comparison_json(b'{"schema":"x","schema":"y"}')
         with self.assertRaisesRegex(ValueError,"UTF-8"):
-            parse_saved_network_comparison_json(b"\\xff")
+            parse_saved_network_comparison_json(bytes([255]))
 
 if __name__ == "__main__":
     unittest.main()
