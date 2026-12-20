@@ -49,7 +49,8 @@ class WindowsBridge(QWidget):
         network_diagnosis=QPushButton("Diagnose selected guest network (read-only)");network_diagnosis.clicked.connect(self.diagnose_selected_guest_network);layout.addWidget(network_diagnosis)
         export_diagnostic=QPushButton("Export last network report (includes guest IP/MAC details)");export_diagnostic.clicked.connect(self.export_network_diagnostic);layout.addWidget(export_diagnostic)
         self.items=QListWidget();layout.addWidget(self.items)
-        self.connection.currentIndexChanged.connect(lambda _:self.items.clear())
+        self.connection.currentIndexChanged.connect(lambda _: (self.items.clear(), setattr(self,"last_network_diagnostic",None)))
+        self.items.currentItemChanged.connect(lambda *_: setattr(self,"last_network_diagnostic",None))
         for label,callback in (("Refresh local guests",self.refresh),("Start selected guest",lambda:self.action("start")),("Request graceful shutdown",lambda:self.action("stop")),("Open guest display",self.open_console)):
             button=QPushButton(label);button.clicked.connect(callback);layout.addWidget(button)
         self.status=QLabel("No guest queried. Windows must already be configured.");self.status.setWordWrap(True);layout.addWidget(self.status)
