@@ -13,3 +13,10 @@ The report is written as UTF-8 JSON using an atomic save operation. A failed or 
 The export is an evidence snapshot, not a connectivity test. It does not establish DNS, gateway reachability, TLS validity or internet access. Tests cover strict JSON encoding, UTF-8 content, stable formatting, newline termination, and rejection of non-JSON/non-finite values. UI file-dialog behavior and actual Windows VM runtime remain subject to manual validation.
 
 Patch 171 adds the explicit privacy-redacted export action. Automated tests verify nested IPv4/IPv6/UUID/MAC redaction, malformed address masking, preservation of non-sensitive context, and that the source report is not mutated. Redaction is a convenience, not a guarantee that free-text error messages or other fields contain no identifying data; inspect before sharing.
+
+
+## Reviewing an exported report offline
+
+Patch 172 adds **Review saved network report (offline)** to Windows Bridge. The action reads a user-selected JSON file locally, enforces a 2 MiB limit and strict UTF-8, rejects duplicate object keys and non-finite JSON numbers, and validates the diagnostic report's top-level shape. It displays only the report state, available source names, error count and evidence boundary. It does not attach the imported report to a selected VM, execute commands, contact libvirt, or make network requests.
+
+Treat imported JSON as untrusted data. The viewer does not execute embedded content, but report text can still contain sensitive information. The importer is deliberately read-only and rejects malformed or oversized files.

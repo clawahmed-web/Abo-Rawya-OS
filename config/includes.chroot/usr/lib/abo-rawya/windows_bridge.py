@@ -13,7 +13,7 @@ from vm_dhcp_leases import inspect_guest_dhcp_leases
 from vm_guest_agent import inspect_guest_agent_interfaces
 from vm_network_compare import compare_guest_network_reports
 from vm_guest_agent_info import inspect_guest_agent_capabilities
-from vm_network_diagnostic import diagnose_guest_network,serialize_network_diagnostic,redact_network_diagnostic
+from vm_network_diagnostic import diagnose_guest_network,serialize_network_diagnostic,redact_network_diagnostic,parse_network_diagnostic_json
 from vm_create import define_new
 from vm_disk import create_disk,inspect_disk
 from vm_install_media import inspect_iso
@@ -49,6 +49,7 @@ class WindowsBridge(QWidget):
         network_diagnosis=QPushButton("Diagnose selected guest network (read-only)");network_diagnosis.clicked.connect(self.diagnose_selected_guest_network);layout.addWidget(network_diagnosis)
         export_diagnostic=QPushButton("Export last network report (includes guest IP/MAC details)");export_diagnostic.clicked.connect(self.export_network_diagnostic);layout.addWidget(export_diagnostic)
         export_redacted=QPushButton("Export privacy-redacted network report");export_redacted.clicked.connect(lambda: self.export_network_diagnostic(redact=True));layout.addWidget(export_redacted)
+        import_diagnostic=QPushButton("Review saved network report (offline)");import_diagnostic.clicked.connect(self.import_network_diagnostic);layout.addWidget(import_diagnostic)
         self.items=QListWidget();layout.addWidget(self.items)
         self.connection.currentIndexChanged.connect(lambda _: (self.items.clear(), setattr(self,"last_network_diagnostic",None)))
         self.items.currentItemChanged.connect(lambda *_: setattr(self,"last_network_diagnostic",None))
@@ -253,6 +254,23 @@ class WindowsBridge(QWidget):
         except (ValueError,OSError,RuntimeError,subprocess.SubprocessError) as e:
             self.status.setText("Guest network diagnosis failed: "+str(e))
             return None
+    def import_network_diagnostic(self):
+        path,_=QFileDialog.getOpenFileName(self,"Review saved network report (offline)","","JSON report (*.json)")
+        if not path:
+            return False
+        try:
+            report=parse_network_diagnostic_json(Path(path).read_bytes())
+            sources=", ".join(sorted(report["reports"])) or "none"
+            errors=len(report["errors"])
+            self.status.setText(
+                "Offline report reviewed — state: {}; sources: {}; recorded errors: {}. "
+                "Untrusted file only; no guest command or network request was run.\n{}".format(
+                    report["state"],sources,errors,report["evidence_boundary"])
+            )
+            return report
+        except (OSError,ValueError) as e:
+            self.status.setText("Offline report rejected: "+str(e))
+            return False
     def export_network_diagnostic(self,redact=False):
         report=self.last_network_diagnostic
         if report is None:
