@@ -9,6 +9,7 @@ from vm_tpm import probe as probe_tpm
 from vm_definition import build_xml
 from libvirt_network import inspect_default_network,start_default_nat
 from vm_network_inspection import inspect_guest_interfaces
+from vm_dhcp_leases import inspect_guest_dhcp_leases
 from vm_create import define_new
 from vm_disk import create_disk,inspect_disk
 from vm_install_media import inspect_iso
@@ -36,13 +37,14 @@ class WindowsBridge(QWidget):
         network_check=QPushButton("Check default NAT network");network_check.clicked.connect(self.check_default_network);layout.addWidget(network_check)
         network_start=QPushButton("Start default NAT network");network_start.clicked.connect(self.start_default_network);layout.addWidget(network_start)
         guest_nics=QPushButton("Inspect selected guest NICs");guest_nics.clicked.connect(self.inspect_selected_guest_nics);layout.addWidget(guest_nics)
+        guest_leases=QPushButton("Inspect selected guest DHCP leases");guest_leases.clicked.connect(self.inspect_selected_guest_leases);layout.addWidget(guest_leases)
         self.items=QListWidget();layout.addWidget(self.items)
         self.connection.currentIndexChanged.connect(lambda _:self.items.clear())
         for label,callback in (("Refresh local guests",self.refresh),("Start selected guest",lambda:self.action("start")),("Request graceful shutdown",lambda:self.action("stop")),("Open guest display",self.open_console)):
             button=QPushButton(label);button.clicked.connect(callback);layout.addWidget(button)
         self.status=QLabel("No guest queried. Windows must already be configured.");self.status.setWordWrap(True);layout.addWidget(self.status)
     def check_host(self):
-        self.host_status.setText(describe(self.readiness())+'\n'+describe_firmware()+'\n'+probe_tpm()[1]+'\n'+describe_secure())
+        self.host_status.setText(describe(self.readiness())+'\\n'+describe_firmware()+'\\n'+probe_tpm()[1]+'\\n'+describe_secure())
     def estimate_resources(self):
         try:
             info=self.readiness();cpu=self.cpu_count()
@@ -140,6 +142,22 @@ class WindowsBridge(QWidget):
             return report
         except (ValueError,OSError,RuntimeError,subprocess.SubprocessError) as e:
             self.status.setText("Guest NIC inspection failed: "+str(e))
+            return None
+    def inspect_selected_guest_leases(self):
+        item=self.items.currentItem()
+        if item is None:
+            self.status.setText("Select a guest first.")
+            return None
+        try:
+            report=inspect_guest_dhcp_leases(item.data(Qt.ItemDataRole.UserRole),self.connection.currentText())
+            if not report["leases"]:
+                self.status.setText("No DHCP lease is currently reported for the selected guest. This does not rule out a static guest address.")
+                return report
+            lines=["{} — {} — {} — {}".format(lease["interface"],lease["mac"],lease["protocol"],lease["address"]) for lease in report["leases"]]
+            self.status.setText("\\n".join(lines)+"\\nRead-only libvirt DHCP lease table; DNS resolution and internet access are not tested.")
+            return report
+        except (ValueError,OSError,RuntimeError,subprocess.SubprocessError) as e:
+            self.status.setText("Guest DHCP lease inspection failed: "+str(e))
             return None
     def refresh(self):
         self.items.clear()
