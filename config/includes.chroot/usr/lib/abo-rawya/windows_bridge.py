@@ -8,6 +8,7 @@ from vm_firmware import describe_firmware,describe_secure
 from vm_tpm import probe as probe_tpm
 from vm_definition import build_xml
 from libvirt_network import inspect_default_network,start_default_nat
+from vm_network_inspection import inspect_guest_interfaces
 from vm_create import define_new
 from vm_disk import create_disk,inspect_disk
 from vm_install_media import inspect_iso
@@ -34,6 +35,7 @@ class WindowsBridge(QWidget):
         self.network_status=QLabel("Default NAT network has not been checked.");self.network_status.setWordWrap(True);layout.addWidget(self.network_status)
         network_check=QPushButton("Check default NAT network");network_check.clicked.connect(self.check_default_network);layout.addWidget(network_check)
         network_start=QPushButton("Start default NAT network");network_start.clicked.connect(self.start_default_network);layout.addWidget(network_start)
+        guest_nics=QPushButton("Inspect selected guest NICs");guest_nics.clicked.connect(self.inspect_selected_guest_nics);layout.addWidget(guest_nics)
         self.items=QListWidget();layout.addWidget(self.items)
         self.connection.currentIndexChanged.connect(lambda _:self.items.clear())
         for label,callback in (("Refresh local guests",self.refresh),("Start selected guest",lambda:self.action("start")),("Request graceful shutdown",lambda:self.action("stop")),("Open guest display",self.open_console)):
@@ -120,6 +122,25 @@ class WindowsBridge(QWidget):
             return True
         except (ValueError,OSError,RuntimeError,subprocess.SubprocessError) as e:
             self.network_status.setText("NAT start failed: "+str(e));return False
+    def inspect_selected_guest_nics(self):
+        item=self.items.currentItem()
+        if item is None:
+            self.status.setText("Select a guest first.")
+            return None
+        try:
+            report=inspect_guest_interfaces(item.data(Qt.ItemDataRole.UserRole),self.connection.currentText())
+            if not report["interfaces"]:
+                self.status.setText("Selected guest has no network interfaces in its current libvirt XML.")
+                return report
+            lines=[]
+            for index,nic in enumerate(report["interfaces"],1):
+                source=", ".join("{}={}".format(k,v) for k,v in nic["source"].items()) or "source unspecified"
+                lines.append("NIC {}: {} / {} / MAC {} / link {} / {}".format(index,nic["type"],nic["model"],nic["mac"] or "not declared",nic["link_state"],source))
+            self.status.setText("\\n".join(lines)+"\\nRead-only XML inspection; DHCP lease, DNS and internet are not tested.")
+            return report
+        except (ValueError,OSError,RuntimeError,subprocess.SubprocessError) as e:
+            self.status.setText("Guest NIC inspection failed: "+str(e))
+            return None
     def refresh(self):
         self.items.clear()
         try:
