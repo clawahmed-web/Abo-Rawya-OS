@@ -12,6 +12,7 @@ from vm_network_inspection import inspect_guest_interfaces
 from vm_dhcp_leases import inspect_guest_dhcp_leases
 from vm_guest_agent import inspect_guest_agent_interfaces
 from vm_network_compare import compare_guest_network_reports
+from vm_guest_agent_info import inspect_guest_agent_capabilities
 from vm_create import define_new
 from vm_disk import create_disk,inspect_disk
 from vm_install_media import inspect_iso
@@ -42,6 +43,7 @@ class WindowsBridge(QWidget):
         guest_leases=QPushButton("Inspect selected guest DHCP leases");guest_leases.clicked.connect(self.inspect_selected_guest_leases);layout.addWidget(guest_leases)
         guest_agent=QPushButton("Inspect guest-reported network interfaces");guest_agent.clicked.connect(self.inspect_selected_guest_agent);layout.addWidget(guest_agent)
         compare_network=QPushButton("Compare guest addresses with DHCP leases");compare_network.clicked.connect(self.compare_selected_guest_network);layout.addWidget(compare_network)
+        agent_info=QPushButton("Check QEMU guest-agent health and capabilities");agent_info.clicked.connect(self.inspect_selected_guest_agent_info);layout.addWidget(agent_info)
         self.items=QListWidget();layout.addWidget(self.items)
         self.connection.currentIndexChanged.connect(lambda _:self.items.clear())
         for label,callback in (("Refresh local guests",self.refresh),("Start selected guest",lambda:self.action("start")),("Request graceful shutdown",lambda:self.action("stop")),("Open guest display",self.open_console)):
@@ -202,6 +204,19 @@ class WindowsBridge(QWidget):
             return report
         except (ValueError,OSError,RuntimeError,subprocess.SubprocessError) as e:
             self.status.setText("Guest/DHCP comparison failed: "+str(e))
+            return None
+    def inspect_selected_guest_agent_info(self):
+        item=self.items.currentItem()
+        if item is None:
+            self.status.setText("Select a guest first.")
+            return None
+        try:
+            report=inspect_guest_agent_capabilities(item.data(Qt.ItemDataRole.UserRole),self.connection.currentText())
+            network="available" if report["network_interfaces_supported"] else "not advertised/enabled"
+            self.status.setText("QEMU guest agent responded. Version: {}. Supported commands: {}. Network interface query: {}. Read-only capability report; no guest changes.".format(report["version"] or "not reported",report["command_count"],network))
+            return report
+        except (ValueError,OSError,RuntimeError,subprocess.SubprocessError) as e:
+            self.status.setText("Guest-agent health check failed: "+str(e))
             return None
     def refresh(self):
         self.items.clear()
