@@ -71,6 +71,6 @@ def serialize_network_diagnostic(report):
     if not isinstance(report, dict):
         raise ValueError("A diagnostic report object is required")
     try:
-        return json.dumps(report, ensure_ascii=False, indent=2, sort_keys=True, allow_nan=False) + "\\n"
+        return json.dumps(report, ensure_ascii=False, indent=2, sort_keys=True, allow_nan=False) + "\n"
     except (TypeError, ValueError) as exc:
         raise ValueError("Diagnostic report contains values that cannot be exported as JSON") from exc
