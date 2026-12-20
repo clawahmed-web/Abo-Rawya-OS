@@ -148,7 +148,7 @@ class GuestNetworkDiagnosticTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"2 MiB"):
             parse_network_diagnostic_json(b" " * (2 * 1024 * 1024 + 1))
         with self.assertRaisesRegex(ValueError,"UTF-8 JSON"):
-            parse_network_diagnostic_json(b"\\xff")
+            parse_network_diagnostic_json(b"\xff")
 
     def test_offline_parser_requires_diagnostic_object_shape(self):
         with self.assertRaisesRegex(ValueError,"root must be an object"):
