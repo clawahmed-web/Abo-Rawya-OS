@@ -13,7 +13,7 @@ from vm_dhcp_leases import inspect_guest_dhcp_leases
 from vm_guest_agent import inspect_guest_agent_interfaces
 from vm_network_compare import compare_guest_network_reports
 from vm_guest_agent_info import inspect_guest_agent_capabilities
-from vm_network_diagnostic import diagnose_guest_network,serialize_network_diagnostic
+from vm_network_diagnostic import diagnose_guest_network,serialize_network_diagnostic,redact_network_diagnostic
 from vm_create import define_new
 from vm_disk import create_disk,inspect_disk
 from vm_install_media import inspect_iso
@@ -48,6 +48,7 @@ class WindowsBridge(QWidget):
         self.last_network_diagnostic=None
         network_diagnosis=QPushButton("Diagnose selected guest network (read-only)");network_diagnosis.clicked.connect(self.diagnose_selected_guest_network);layout.addWidget(network_diagnosis)
         export_diagnostic=QPushButton("Export last network report (includes guest IP/MAC details)");export_diagnostic.clicked.connect(self.export_network_diagnostic);layout.addWidget(export_diagnostic)
+        export_redacted=QPushButton("Export privacy-redacted network report");export_redacted.clicked.connect(lambda: self.export_network_diagnostic(redact=True));layout.addWidget(export_redacted)
         self.items=QListWidget();layout.addWidget(self.items)
         self.connection.currentIndexChanged.connect(lambda _: (self.items.clear(), setattr(self,"last_network_diagnostic",None)))
         self.items.currentItemChanged.connect(lambda *_: setattr(self,"last_network_diagnostic",None))
@@ -252,7 +253,7 @@ class WindowsBridge(QWidget):
         except (ValueError,OSError,RuntimeError,subprocess.SubprocessError) as e:
             self.status.setText("Guest network diagnosis failed: "+str(e))
             return None
-    def export_network_diagnostic(self):
+    def export_network_diagnostic(self,redact=False):
         report=self.last_network_diagnostic
         if report is None:
             self.status.setText("Run a guest network diagnosis before exporting.")
@@ -263,7 +264,8 @@ class WindowsBridge(QWidget):
         if not target.lower().endswith(".json"):
             target += ".json"
         try:
-            payload=serialize_network_diagnostic(report).encode("utf-8")
+            export_report=redact_network_diagnostic(report) if redact else report
+            payload=serialize_network_diagnostic(export_report).encode("utf-8")
             output=QSaveFile(target)
             if not output.open(QIODevice.OpenModeFlag.WriteOnly):
                 self.status.setText("Unable to open report destination: "+output.errorString())
@@ -276,7 +278,8 @@ class WindowsBridge(QWidget):
             if not output.commit():
                 self.status.setText("Unable to finalize diagnostic report: "+output.errorString())
                 return False
-            self.status.setText("Network evidence exported to "+target+". The JSON includes guest UUID, MAC and IP details; review it before sharing.")
+            label="Privacy-redacted" if redact else "Full"
+            self.status.setText(label+" network evidence exported to "+target+". Review the file before sharing.")
             return True
         except (ValueError,OSError,RuntimeError) as e:
             self.status.setText("Diagnostic report export failed: "+str(e))

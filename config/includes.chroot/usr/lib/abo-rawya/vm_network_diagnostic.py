@@ -74,3 +74,45 @@ def serialize_network_diagnostic(report):
         return json.dumps(report, ensure_ascii=False, indent=2, sort_keys=True, allow_nan=False) + "\n"
     except (TypeError, ValueError) as exc:
         raise ValueError("Diagnostic report contains values that cannot be exported as JSON") from exc
+
+
+def redact_network_diagnostic(report):
+    """Return a copy with guest UUID, MAC and IP address values masked for sharing."""
+    import copy
+    import ipaddress
+
+    if not isinstance(report, dict):
+        raise ValueError("A diagnostic report object is required")
+    result = copy.deepcopy(report)
+
+    def masked_ip(value):
+        try:
+            interface = ipaddress.ip_interface(value)
+        except (ValueError, TypeError):
+            try:
+                address = ipaddress.ip_address(value)
+            except (ValueError, TypeError):
+                return "[REDACTED]"
+            prefix = 24 if address.version == 4 else 64
+            interface = ipaddress.ip_interface("{}/{}".format(address, prefix))
+        prefix = 24 if interface.version == 4 else 64
+        network = ipaddress.ip_network("{}/{}".format(interface.ip, prefix), strict=False)
+        return "{}/{}".format(network.network_address, prefix)
+
+    def walk(value, key=""):
+        normalized = key.lower().replace("-", "_")
+        if isinstance(value, dict):
+            return {name: walk(item, name) for name, item in value.items()}
+        if isinstance(value, list):
+            return [walk(item, key) for item in value]
+        if not isinstance(value, str):
+            return value
+        if normalized in ("uuid", "guest_uuid", "domain_uuid"):
+            return "[REDACTED UUID]"
+        if normalized in ("mac", "mac_address", "hwaddr"):
+            return "[REDACTED MAC]"
+        if normalized in ("ip", "ip_address", "ipv4", "ipv6", "address"):
+            return masked_ip(value)
+        return value
+
+    return walk(result)
