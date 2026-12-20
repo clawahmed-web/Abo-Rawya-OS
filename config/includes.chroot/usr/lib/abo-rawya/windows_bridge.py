@@ -10,6 +10,7 @@ from vm_definition import build_xml
 from libvirt_network import inspect_default_network,start_default_nat
 from vm_network_inspection import inspect_guest_interfaces
 from vm_dhcp_leases import inspect_guest_dhcp_leases
+from vm_guest_agent import inspect_guest_agent_interfaces
 from vm_create import define_new
 from vm_disk import create_disk,inspect_disk
 from vm_install_media import inspect_iso
@@ -38,6 +39,7 @@ class WindowsBridge(QWidget):
         network_start=QPushButton("Start default NAT network");network_start.clicked.connect(self.start_default_network);layout.addWidget(network_start)
         guest_nics=QPushButton("Inspect selected guest NICs");guest_nics.clicked.connect(self.inspect_selected_guest_nics);layout.addWidget(guest_nics)
         guest_leases=QPushButton("Inspect selected guest DHCP leases");guest_leases.clicked.connect(self.inspect_selected_guest_leases);layout.addWidget(guest_leases)
+        guest_agent=QPushButton("Inspect guest-reported network interfaces");guest_agent.clicked.connect(self.inspect_selected_guest_agent);layout.addWidget(guest_agent)
         self.items=QListWidget();layout.addWidget(self.items)
         self.connection.currentIndexChanged.connect(lambda _:self.items.clear())
         for label,callback in (("Refresh local guests",self.refresh),("Start selected guest",lambda:self.action("start")),("Request graceful shutdown",lambda:self.action("stop")),("Open guest display",self.open_console)):
@@ -158,6 +160,25 @@ class WindowsBridge(QWidget):
             return report
         except (ValueError,OSError,RuntimeError,subprocess.SubprocessError) as e:
             self.status.setText("Guest DHCP lease inspection failed: "+str(e))
+            return None
+    def inspect_selected_guest_agent(self):
+        item=self.items.currentItem()
+        if item is None:
+            self.status.setText("Select a guest first.")
+            return None
+        try:
+            report=inspect_guest_agent_interfaces(item.data(Qt.ItemDataRole.UserRole),self.connection.currentText())
+            if not report["interfaces"]:
+                self.status.setText("The guest agent reported no network interfaces.")
+                return report
+            lines=[]
+            for nic in report["interfaces"]:
+                addresses=", ".join("{} /{}".format(address["ip"],address["prefix"]) for address in nic["addresses"]) or "no addresses reported"
+                lines.append("{} — {} — {}".format(nic["name"],nic["mac"] or "MAC not reported",addresses))
+            self.status.setText("\\n".join(lines)+"\\nRead-only QEMU guest-agent report. Guest-agent presence and addresses do not prove DNS resolution or internet access.")
+            return report
+        except (ValueError,OSError,RuntimeError,subprocess.SubprocessError) as e:
+            self.status.setText("Guest-agent inspection failed: "+str(e))
             return None
     def refresh(self):
         self.items.clear()
