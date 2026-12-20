@@ -1369,7 +1369,7 @@ class QtSmoke(unittest.TestCase):
                 saved=json.loads(output.read_text(encoding="utf-8"))
                 self.assertEqual(saved["schema"],"abo-rawya.network-comparison.v1")
                 self.assertNotIn(uuid,output.read_text(encoding="utf-8"))
-                self.assertNotIn("guest_agent",saved["error_categories_removed"])
+                self.assertIn("guest_agent",saved["error_categories_removed"])
                 with patch.object(QFileDialog,"getOpenFileName",return_value=("", "")):
                     self.assertFalse(w.compare_saved_network_reports())
                 self.assertIsNone(w.last_saved_network_comparison)
