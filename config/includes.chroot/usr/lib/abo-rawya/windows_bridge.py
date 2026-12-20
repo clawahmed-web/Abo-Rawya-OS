@@ -7,6 +7,7 @@ from vm_resources import recommend,validate
 from vm_firmware import describe_firmware,describe_secure
 from vm_tpm import probe as probe_tpm
 from vm_definition import build_xml
+from libvirt_network import inspect_default_network,start_default_nat
 from vm_create import define_new
 from vm_disk import create_disk,inspect_disk
 from vm_install_media import inspect_iso
@@ -30,6 +31,9 @@ class WindowsBridge(QWidget):
         media_button=QPushButton('Review installer ISO');media_button.clicked.connect(self.choose_install_media);layout.addWidget(media_button)
         preview=QPushButton('Review and create Windows VM');preview.clicked.connect(self.preview_definition);layout.addWidget(preview)
         self.connection=QComboBox();self.connection.addItems(URIS);layout.addWidget(self.connection)
+        self.network_status=QLabel("Default NAT network has not been checked.");self.network_status.setWordWrap(True);layout.addWidget(self.network_status)
+        network_check=QPushButton("Check default NAT network");network_check.clicked.connect(self.check_default_network);layout.addWidget(network_check)
+        network_start=QPushButton("Start default NAT network");network_start.clicked.connect(self.start_default_network);layout.addWidget(network_start)
         self.items=QListWidget();layout.addWidget(self.items)
         self.connection.currentIndexChanged.connect(lambda _:self.items.clear())
         for label,callback in (("Refresh local guests",self.refresh),("Start selected guest",lambda:self.action("start")),("Request graceful shutdown",lambda:self.action("stop")),("Open guest display",self.open_console)):
@@ -94,6 +98,26 @@ class WindowsBridge(QWidget):
             self.status.setText('Guest defined, not started: '+key)
             return True
         except (ValueError,OSError,subprocess.SubprocessError) as e:self.status.setText(str(e));return False
+    def check_default_network(self):
+        try:
+            state=inspect_default_network(self.connection.currentText())
+            self.network_status.setText("Default libvirt NAT: "+("active" if state["active"] else "inactive")+"; managed bridge "+state["bridge"]+". Read-only check; no network changed.")
+            return state
+        except (ValueError,OSError,RuntimeError,subprocess.SubprocessError) as e:
+            self.network_status.setText("NAT check failed: "+str(e));return None
+    def start_default_network(self):
+        state=self.check_default_network()
+        if state is None:return False
+        if state["active"]:
+            self.network_status.setText("Default NAT network is already active; no change made.");return True
+        answer=QMessageBox.question(self,"Start isolated NAT network?","Start libvirt's predefined default NAT network for local virtual machines? This does not create a host bridge or expose the physical LAN.")
+        if answer!=QMessageBox.StandardButton.Yes:return False
+        try:
+            result=start_default_nat(self.connection.currentText())
+            self.network_status.setText("Default NAT network "+("started." if result=="started" else "already active.")+" Guest DHCP/DNS/internet still require separate validation.")
+            return True
+        except (ValueError,OSError,RuntimeError,subprocess.SubprocessError) as e:
+            self.network_status.setText("NAT start failed: "+str(e));return False
     def refresh(self):
         self.items.clear()
         try:

@@ -333,3 +333,7 @@
 
 - 160 verified on corrected exact SHA `20bd362d2c33f2c64e86933ac84a672a1be6c822`; triple review run `50507132003` all three jobs SUCCESS. Guest NIC XML tests passed; host libvirt NAT activation and real Windows guest DHCP/DNS/internet remain untested.
 - 161 verified on exact head `cae40ff95d00a38727678df62a2252cfe18375fc`; triple review run `50572931002` all three jobs SUCCESS (source/syntax, functional/negative, fresh regression/runtime). PR #11 remains draft pending owner-visible KDE/VM acceptance. Arabic locale generation, fonts and keyboard config are present; full KDE RTL, login-screen behavior and physical keyboard switching remain unverified.
+
+- 162 candidate: add read-only inspection of libvirt's predefined `default` network and a separately confirmed start action restricted to local connections and XML explicitly marked NAT with a managed bridge. Existing active networks are not restarted; no autostart, bridge creation, firewall edits or physical LAN exposure. Added negative tests for bridge/routed/remote/missing/failing cases and Windows Bridge controls. Guest DHCP/DNS/internet and live KDE UI remain unverified. Exact-SHA triple QA pending.
+
+- 162 verified on corrected exact head `ff48d647f32a216300b35ff1e52fc932b4adcb40`; triple QA run `50578225650` all three jobs SUCCESS. Review 3 completed offscreen Qt smoke, libvirt/QEMU, package inventory, ISO payload, APK/EXE, and Dolphin/Nemo graphical smoke checks. PR #12 remains Draft/unmerged; real Windows guest DHCP/DNS/internet and owner-visible KDE acceptance are still required.

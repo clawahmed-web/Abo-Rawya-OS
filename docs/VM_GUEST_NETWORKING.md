@@ -8,3 +8,10 @@ Patch 160 adds one virtual Ethernet interface to newly generated libvirt Windows
 - no host bridge, physical interface passthrough, or direct LAN exposure is configured.
 
 This is a definition-time change only. It does not create, start, enable, or repair the libvirt `default` network. The host must have libvirt's default NAT network installed and active; otherwise libvirt may reject guest startup or the guest may have no connectivity. Existing guests are not modified. Actual DHCP, DNS, internet access, firewall behavior, and Windows driver operation still require a disposable VM boot test. Do not report internet as working based on XML or unit tests.
+
+
+## Patch 162: host NAT readiness and explicit start
+
+Windows Bridge now has separate **Check default NAT network** and **Start default NAT network** actions. The check reads `virsh net-info default` and `net-dumpxml default`; it makes no changes. Starting requires a separate confirmation and is allowed only for a local libvirt URI and a predefined network whose XML explicitly declares `forward mode='nat'` and a valid managed bridge. Bridge/routed networks and remote libvirt connections are rejected. An already-active network is left untouched.
+
+The action starts the network for the current host session only; it does not enable autostart, create or rewrite network XML, modify firewall rules, or bridge the physical LAN. A successful `net-start` is not proof of guest DHCP, DNS or internet connectivity. Those still require a disposable guest test.
