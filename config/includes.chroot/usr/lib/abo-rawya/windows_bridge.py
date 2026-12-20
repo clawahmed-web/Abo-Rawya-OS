@@ -258,6 +258,7 @@ class WindowsBridge(QWidget):
             self.status.setText("Guest network diagnosis failed: "+str(e))
             return None
     def compare_saved_network_reports(self):
+        self.last_saved_network_comparison=None
         before_path,_=QFileDialog.getOpenFileName(self,"Choose earlier network report","","JSON report (*.json)")
         if not before_path:
             return False
