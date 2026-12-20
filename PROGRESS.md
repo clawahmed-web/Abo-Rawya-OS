@@ -346,3 +346,6 @@
 
 
 - 167 candidate: correlate read-only guest-agent interface addresses with libvirt DHCP leases by validated MAC and same guest UUID. Reports matching addresses, mismatches, interfaces without leases (possibly static), missing MACs, and unmatched lease MACs. Adds Windows Bridge comparison action and focused tests. Correlation is snapshot-only; no DNS or internet claim. Branch `qa/patch-167`, parent `0119b3b4594b09e7a2ab9a879aa6fffac89ff899`; exact-SHA QA pending.
+
+
+- 168 candidate: add read-only QEMU guest-agent `guest-info` health/capability inspection. Reports version and enabled supported commands, including whether the guest network-interface query is advertised. Windows Bridge gains a dedicated check; tests cover valid/disabled capability, invalid UUID/remote URI/missing virsh/agent failure/invalid JSON/shape. Does not execute guest commands beyond `guest-info`, install software or change guest state. Branch `qa/patch-168`, parent `3e019f08cef0b9755c24b0140f928c1e57fc21dd`; exact-SHA QA pending.
