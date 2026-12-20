@@ -292,6 +292,7 @@ class WindowsBridge(QWidget):
             report=parse_network_diagnostic_json(Path(path).read_bytes())
             sources=", ".join(sorted(report["reports"])) or "none"
             errors=len(report["errors"])
+            self.status.setTextFormat(Qt.TextFormat.PlainText)
             self.status.setText(
                 "Offline report reviewed — state: {}; sources: {}; recorded errors: {}. "
                 "Untrusted file only; no guest command or network request was run.\n{}".format(
