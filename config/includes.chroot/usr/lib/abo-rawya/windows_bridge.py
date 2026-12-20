@@ -264,7 +264,8 @@ class WindowsBridge(QWidget):
         if not target.lower().endswith(".json"):
             target += ".json"
         try:
-            payload=serialize_network_diagnostic(report).encode("utf-8")
+            export_report=redact_network_diagnostic(report) if redact else report
+            payload=serialize_network_diagnostic(export_report).encode("utf-8")
             output=QSaveFile(target)
             if not output.open(QIODevice.OpenModeFlag.WriteOnly):
                 self.status.setText("Unable to open report destination: "+output.errorString())
@@ -277,7 +278,8 @@ class WindowsBridge(QWidget):
             if not output.commit():
                 self.status.setText("Unable to finalize diagnostic report: "+output.errorString())
                 return False
-            self.status.setText("Network evidence exported to "+target+". The JSON includes guest UUID, MAC and IP details; review it before sharing.")
+            label="Privacy-redacted" if redact else "Full"
+            self.status.setText(label+" network evidence exported to "+target+". Review the file before sharing.")
             return True
         except (ValueError,OSError,RuntimeError) as e:
             self.status.setText("Diagnostic report export failed: "+str(e))
