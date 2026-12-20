@@ -1,7 +1,7 @@
 import sys, unittest
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "config/includes.chroot/usr/lib/abo-rawya"))
-from vm_network_diagnostic import diagnose_guest_network
+from vm_network_diagnostic import diagnose_guest_network, serialize_network_diagnostic
 
 UUID = "12345678-1234-1234-1234-123456789abc"
 LEASES = {"uuid": UUID, "leases": [{"mac":"52:54:00:12:34:56","ip":"192.168.122.10"}]}
@@ -80,6 +80,20 @@ class GuestNetworkDiagnosticTests(unittest.TestCase):
         self.assertEqual(result["state"],"partial")
         self.assertIn("correlation",result["errors"])
         self.assertIsNone(result["correlation"])
+
+    def test_export_is_valid_stable_utf8_json(self):
+        import json
+        report={"uuid":UUID,"state":"snapshots-collected","labels":["واجهة","guest"]}
+        encoded=serialize_network_diagnostic(report)
+        self.assertTrue(encoded.endswith("\n"))
+        self.assertEqual(json.loads(encoded),report)
+        self.assertIn("واجهة",encoded)
+
+    def test_export_rejects_non_object_and_non_finite_values(self):
+        with self.assertRaisesRegex(ValueError,"report object"):
+            serialize_network_diagnostic([])
+        with self.assertRaisesRegex(ValueError,"cannot be exported"):
+            serialize_network_diagnostic({"metric":float("nan")})
 
     def test_does_not_claim_network_connectivity(self):
         result=diagnose_guest_network(

@@ -12,3 +12,8 @@ When both DHCP and guest-agent snapshots are available, the existing MAC-based c
 The action does not start/stop the VM, install or execute anything inside it, alter host networking, or issue DNS, gateway, TLS or internet probes. A successful report is not proof of end-to-end connectivity. The four sources are sampled sequentially and can represent slightly different moments; transient changes may produce a mismatch. The existing individual diagnostic actions remain available.
 
 The operation rejects remote libvirt URIs and requires a valid selected guest UUID. All underlying commands remain read-only. Tests use injected fixtures and do not claim a live Windows VM was inspected.
+
+
+## Patch 170 — report export
+
+Windows Bridge can explicitly export the most recent diagnosis as UTF-8 JSON using an atomic save. The export contains guest UUID, MAC/IP addresses and interface/agent details; review it before sharing. The cached report is cleared when the guest or libvirt connection selection changes. See [VM_NETWORK_REPORT_EXPORT.md](VM_NETWORK_REPORT_EXPORT.md). Export does not perform connectivity probes or transmit the report.

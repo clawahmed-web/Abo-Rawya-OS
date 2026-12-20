@@ -63,3 +63,14 @@ def diagnose_guest_network(
             "internet test, guest mutation, or host network change was performed."
         ),
     }
+
+
+def serialize_network_diagnostic(report):
+    """Serialize a diagnostic snapshot as stable, strict JSON for explicit export."""
+    import json
+    if not isinstance(report, dict):
+        raise ValueError("A diagnostic report object is required")
+    try:
+        return json.dumps(report, ensure_ascii=False, indent=2, sort_keys=True, allow_nan=False) + "\n"
+    except (TypeError, ValueError) as exc:
+        raise ValueError("Diagnostic report contains values that cannot be exported as JSON") from exc

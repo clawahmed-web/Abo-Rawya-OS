@@ -1,7 +1,7 @@
 import sys,subprocess,os
 from pathlib import Path
 from PyQt6.QtWidgets import QApplication,QWidget,QVBoxLayout,QLabel,QComboBox,QListWidget,QListWidgetItem,QPushButton,QMessageBox,QFileDialog
-from PyQt6.QtCore import Qt,QProcess
+from PyQt6.QtCore import Qt,QProcess,QSaveFile,QIODevice
 from vm_readiness import inspect_host,describe
 from vm_resources import recommend,validate
 from vm_firmware import describe_firmware,describe_secure
@@ -13,7 +13,7 @@ from vm_dhcp_leases import inspect_guest_dhcp_leases
 from vm_guest_agent import inspect_guest_agent_interfaces
 from vm_network_compare import compare_guest_network_reports
 from vm_guest_agent_info import inspect_guest_agent_capabilities
-from vm_network_diagnostic import diagnose_guest_network
+from vm_network_diagnostic import diagnose_guest_network,serialize_network_diagnostic
 from vm_create import define_new
 from vm_disk import create_disk,inspect_disk
 from vm_install_media import inspect_iso
@@ -45,9 +45,12 @@ class WindowsBridge(QWidget):
         guest_agent=QPushButton("Inspect guest-reported network interfaces");guest_agent.clicked.connect(self.inspect_selected_guest_agent);layout.addWidget(guest_agent)
         compare_network=QPushButton("Compare guest addresses with DHCP leases");compare_network.clicked.connect(self.compare_selected_guest_network);layout.addWidget(compare_network)
         agent_info=QPushButton("Check QEMU guest-agent health and capabilities");agent_info.clicked.connect(self.inspect_selected_guest_agent_info);layout.addWidget(agent_info)
+        self.last_network_diagnostic=None
         network_diagnosis=QPushButton("Diagnose selected guest network (read-only)");network_diagnosis.clicked.connect(self.diagnose_selected_guest_network);layout.addWidget(network_diagnosis)
+        export_diagnostic=QPushButton("Export last network report (includes guest IP/MAC details)");export_diagnostic.clicked.connect(self.export_network_diagnostic);layout.addWidget(export_diagnostic)
         self.items=QListWidget();layout.addWidget(self.items)
-        self.connection.currentIndexChanged.connect(lambda _:self.items.clear())
+        self.connection.currentIndexChanged.connect(lambda _: (self.items.clear(), setattr(self,"last_network_diagnostic",None)))
+        self.items.currentItemChanged.connect(lambda *_: setattr(self,"last_network_diagnostic",None))
         for label,callback in (("Refresh local guests",self.refresh),("Start selected guest",lambda:self.action("start")),("Request graceful shutdown",lambda:self.action("stop")),("Open guest display",self.open_console)):
             button=QPushButton(label);button.clicked.connect(callback);layout.addWidget(button)
         self.status=QLabel("No guest queried. Windows must already be configured.");self.status.setWordWrap(True);layout.addWidget(self.status)
@@ -227,6 +230,7 @@ class WindowsBridge(QWidget):
             return None
         try:
             report=diagnose_guest_network(item.data(Qt.ItemDataRole.UserRole),self.connection.currentText())
+            self.last_network_diagnostic=report
             lines=["Network evidence: "+report["state"]]
             for key,source in report["reports"].items():
                 if key=="libvirt_nics":
@@ -248,6 +252,35 @@ class WindowsBridge(QWidget):
         except (ValueError,OSError,RuntimeError,subprocess.SubprocessError) as e:
             self.status.setText("Guest network diagnosis failed: "+str(e))
             return None
+    def export_network_diagnostic(self):
+        report=self.last_network_diagnostic
+        if report is None:
+            self.status.setText("Run a guest network diagnosis before exporting.")
+            return False
+        target,_=QFileDialog.getSaveFileName(self,"Export guest network evidence","","JSON report (*.json)")
+        if not target:
+            return False
+        if not target.lower().endswith(".json"):
+            target += ".json"
+        try:
+            payload=serialize_network_diagnostic(report).encode("utf-8")
+            output=QSaveFile(target)
+            if not output.open(QIODevice.OpenModeFlag.WriteOnly):
+                self.status.setText("Unable to open report destination: "+output.errorString())
+                return False
+            written=output.write(payload)
+            if written != len(payload):
+                output.cancelWriting()
+                self.status.setText("Unable to write the complete diagnostic report: "+output.errorString())
+                return False
+            if not output.commit():
+                self.status.setText("Unable to finalize diagnostic report: "+output.errorString())
+                return False
+            self.status.setText("Network evidence exported to "+target+". The JSON includes guest UUID, MAC and IP details; review it before sharing.")
+            return True
+        except (ValueError,OSError,RuntimeError) as e:
+            self.status.setText("Diagnostic report export failed: "+str(e))
+            return False
     def refresh(self):
         self.items.clear()
         try:

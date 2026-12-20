@@ -45,3 +45,6 @@ Evidence: 089 actual Android emulator fixture success, not Waydroid. 090 actual 
 
 
 169: Windows Bridge adds a consolidated read-only guest network diagnosis. It combines libvirt NIC definitions, DHCP leases, QEMU guest-agent interfaces and guest-agent capability information; correlates DHCP and guest addresses when both snapshots are available; and preserves partial evidence when a source is unavailable. It performs no DNS, gateway, TLS or internet probe and makes no guest or host changes. See docs/VM_NETWORK_DIAGNOSTICS.md.
+
+
+170: export the latest consolidated read-only network diagnosis as UTF-8 JSON via an explicit save dialog and atomic file write. Guest selection/connection changes invalidate the cached report. The exported file may contain guest UUID, MAC and private IP details; inspect before sharing. No automatic upload is performed. See docs/VM_NETWORK_REPORT_EXPORT.md.
