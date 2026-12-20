@@ -13,7 +13,7 @@ class LibvirtNetworkTests(unittest.TestCase):
         def runner(args,**kwargs):
             calls.append(args)
             if "net-info" in args:
-                return subprocess.CompletedProcess(args,0,"Name: default\\nActive: "+("yes" if active else "no")+"\\n","")
+                return subprocess.CompletedProcess(args,0,"Name: default\nActive: "+("yes" if active else "no")+"\n","")
             if "net-dumpxml" in args: return subprocess.CompletedProcess(args,0,xml,"")
             if "net-start" in args: return subprocess.CompletedProcess(args,start_rc,"","failure" if start_rc else "")
             raise AssertionError(args)
