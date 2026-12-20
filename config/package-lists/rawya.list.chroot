@@ -7,6 +7,13 @@ plymouth
 plymouth-themes
 librsvg2-bin
 fonts-dejavu-core
+fonts-noto-core
+fonts-noto-extra
+locales
+xkb-data
+ibus
+ibus-m17n
+m17n-db
 python3-pyqt6
 wine
 wine64

@@ -47,3 +47,9 @@ Patch 159 candidate on `qa/patch-159` is a child of Patch 158 (`108ed2e2ab655ad2
 
 
 Patch 159 exact head `cc52bfb32847f83edf33a83f224a4819c4c603cb` passed all three independent review jobs in run `50505414740`; PR #9 remains draft/unmerged pending owner KDE visual review and real VM acceptance. Patch 160 candidate branches from that exact head and adds a single e1000e NIC attached to libvirt's `default` NAT network for newly generated Windows guest definitions. See `docs/VM_GUEST_NETWORKING.md`. This does not activate/create the host network and does not prove guest internet. Exact-SHA three gates and disposable-VM DHCP/DNS/internet validation are pending. Keep PRs #7–#9 draft/unmerged until required acceptance gates pass.
+
+
+Patch 160 exact corrected SHA `20bd362d2c33f2c64e86933ac84a672a1be6c822` passed all three independent QA jobs in run `50507132003`; PR #10 remains draft/unmerged pending disposable-VM validation of host NAT, DHCP, DNS and internet. Patch 161 candidate is on `qa/patch-161`, parent Patch 160. It adds generated English/Egyptian Arabic locales, Noto fonts, XKB `us,ara` with Alt+Shift, and IBus/m17n packages. See `docs/ARABIC_LOCALIZATION.md`. Verify exact-SHA triple QA and real KDE graphical/RTL behavior before promotion; config tests alone do not establish desktop usability.
+
+
+Patch 161 exact head `cae40ff95d00a38727678df62a2252cfe18375fc` passed all three independent QA jobs in run `50572931002`. PR #11 is draft/unmerged pending owner-visible KDE/VM acceptance; CI does not prove full RTL rendering, login-screen behavior or physical keyboard switching. See `docs/ARABIC_LOCALIZATION.md`.
