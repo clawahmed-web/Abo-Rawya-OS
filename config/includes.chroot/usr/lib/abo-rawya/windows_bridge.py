@@ -101,7 +101,9 @@ class WindowsBridge(QWidget):
     def check_default_network(self):
         try:
             state=inspect_default_network(self.connection.currentText())
-            self.network_status.setText("Default libvirt NAT: "+("active" if state["active"] else "inactive")+"; managed bridge "+state["bridge"]+". Read-only check; no network changed.")
+            dhcp = ", ".join("{}–{}".format(item["start"], item["end"]) for item in state["dhcp_ranges"]) or "not declared"
+            dns = ", ".join(state["dns_forwarders"]) or "not declared"
+            self.network_status.setText("Default libvirt NAT: "+("active" if state["active"] else "inactive")+"; bridge "+state["bridge"]+"; DHCP "+dhcp+"; DNS forwarders "+dns+". Configuration only; packet flow not tested.")
             return state
         except (ValueError,OSError,RuntimeError,subprocess.SubprocessError) as e:
             self.network_status.setText("NAT check failed: "+str(e));return None
