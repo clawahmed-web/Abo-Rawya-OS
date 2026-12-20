@@ -1377,4 +1377,37 @@ class QtSmoke(unittest.TestCase):
             finally:
                 w.close()
 
+
+    def test_windows_bridge_reviews_exported_offline_comparison_summary(self):
+        import json
+        from PyQt6.QtWidgets import QFileDialog, QPushButton
+        from windows_bridge import WindowsBridge
+        with tempfile.TemporaryDirectory() as directory:
+            summary=Path(directory)/"comparison.json"
+            summary.write_text(json.dumps({
+                "schema":"abo-rawya.network-comparison.v1","identity":"unknown-or-redacted",
+                "before_state":"partial","after_state":"snapshots-collected",
+                "sources_added":["dhcp_leases"],"sources_removed":[],
+                "error_categories_added":[],"error_categories_removed":["guest_agent"],
+                "correlation_counts_before":{"matched":0},"correlation_counts_after":{"matched":1},
+                "comparison_boundary":"Offline metadata comparison only."
+            }),encoding="utf-8")
+            w=WindowsBridge(provider=lambda _uri:[])
+            try:
+                w.show();app.processEvents()
+                button=next(b for b in w.findChildren(QPushButton)
+                            if b.text()=="Review saved comparison summary (offline)")
+                with patch.object(QFileDialog,"getOpenFileName",return_value=(str(summary),"")):
+                    QTest.mouseClick(button,Qt.MouseButton.LeftButton)
+                self.assertIn("unknown-or-redacted",w.status.text())
+                self.assertIn("dhcp_leases",w.status.text())
+                self.assertIn("no source report",w.status.text())
+                self.assertEqual(w.status.textFormat(),Qt.TextFormat.PlainText)
+                summary.write_text('{"schema":"wrong"}',encoding="utf-8")
+                with patch.object(QFileDialog,"getOpenFileName",return_value=(str(summary),"")):
+                    self.assertFalse(w.review_saved_network_comparison())
+                self.assertIn("rejected",w.status.text())
+            finally:
+                w.close()
+
 if __name__=="__main__":unittest.main()
