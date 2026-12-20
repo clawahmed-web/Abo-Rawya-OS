@@ -7,6 +7,7 @@ from vm_resources import recommend,validate
 from vm_firmware import describe_firmware,describe_secure
 from vm_tpm import probe as probe_tpm
 from vm_definition import build_xml
+from libvirt_network import inspect_default_network,start_default_nat
 from vm_create import define_new
 from vm_disk import create_disk,inspect_disk
 from vm_install_media import inspect_iso
@@ -30,6 +31,9 @@ class WindowsBridge(QWidget):
         media_button=QPushButton('Review installer ISO');media_button.clicked.connect(self.choose_install_media);layout.addWidget(media_button)
         preview=QPushButton('Review and create Windows VM');preview.clicked.connect(self.preview_definition);layout.addWidget(preview)
         self.connection=QComboBox();self.connection.addItems(URIS);layout.addWidget(self.connection)
+        self.network_status=QLabel("Default NAT network has not been checked.");self.network_status.setWordWrap(True);layout.addWidget(self.network_status)
+        network_check=QPushButton("Check default NAT network");network_check.clicked.connect(self.check_default_network);layout.addWidget(network_check)
+        network_start=QPushButton("Start default NAT network");network_start.clicked.connect(self.start_default_network);layout.addWidget(network_start)
         self.items=QListWidget();layout.addWidget(self.items)
         self.connection.currentIndexChanged.connect(lambda _:self.items.clear())
         for label,callback in (("Refresh local guests",self.refresh),("Start selected guest",lambda:self.action("start")),("Request graceful shutdown",lambda:self.action("stop")),("Open guest display",self.open_console)):
