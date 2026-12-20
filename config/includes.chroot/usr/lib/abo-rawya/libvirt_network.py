@@ -40,7 +40,7 @@ def inspect_default_network(uri="qemu:///system", finder=shutil.which, runner=su
     bridge = root.find("bridge")
     if bridge is None or not re.fullmatch(r"[A-Za-z0-9_.-]{1,15}", bridge.get("name", "")):
         raise ValueError("Default NAT network has no valid managed bridge")
-    active = any(line.strip().lower() == "active: yes" for line in info.stdout.splitlines())
+    active = any(line.strip().lower().startswith("active:") and line.split(":", 1)[1].strip().lower() == "yes" for line in info.stdout.splitlines())
     return {"active": active, "bridge": bridge.get("name"), "mode": "nat", **_network_details(root)}
 
 def start_default_nat(uri="qemu:///system", finder=shutil.which, runner=subprocess.run):
