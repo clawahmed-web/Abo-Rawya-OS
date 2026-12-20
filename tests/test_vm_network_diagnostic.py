@@ -1,7 +1,7 @@
 import sys, unittest
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "config/includes.chroot/usr/lib/abo-rawya"))
-from vm_network_diagnostic import diagnose_guest_network, serialize_network_diagnostic, redact_network_diagnostic
+from vm_network_diagnostic import diagnose_guest_network, serialize_network_diagnostic, redact_network_diagnostic, parse_network_diagnostic_json
 
 UUID = "12345678-1234-1234-1234-123456789abc"
 LEASES = {"uuid": UUID, "leases": [{"mac":"52:54:00:12:34:56","ip":"192.168.122.10"}]}
@@ -127,6 +127,34 @@ class GuestNetworkDiagnosticTests(unittest.TestCase):
             capability_inspector=lambda *_:CAPS)
         self.assertNotIn("internet",result["state"])
         self.assertIn("internet test",result["evidence_boundary"])
+
+
+    def test_offline_parser_accepts_redacted_report_without_live_guest_data(self):
+        import json
+        report={"state":"snapshots-collected","reports":{"dhcp_leases":{"leases":[]}},
+                "errors":{},"evidence_boundary":"Read-only snapshots only.",
+                "uuid":"[REDACTED UUID]","correlation":None}
+        parsed=parse_network_diagnostic_json(json.dumps(report).encode("utf-8"))
+        self.assertEqual(parsed,report)
+
+    def test_offline_parser_rejects_duplicate_keys_and_non_finite_numbers(self):
+        with self.assertRaisesRegex(ValueError,"Duplicate JSON object key"):
+            parse_network_diagnostic_json(b'{"state":"partial","state":"ok"}')
+        payload=b'{"state":"partial","reports":{},"errors":{},"evidence_boundary":"x","metric":NaN}'
+        with self.assertRaisesRegex(ValueError,"Non-finite JSON number"):
+            parse_network_diagnostic_json(payload)
+
+    def test_offline_parser_enforces_size_and_utf8_limits(self):
+        with self.assertRaisesRegex(ValueError,"2 MiB"):
+            parse_network_diagnostic_json(b" " * (2 * 1024 * 1024 + 1))
+        with self.assertRaisesRegex(ValueError,"UTF-8 JSON"):
+            parse_network_diagnostic_json(b"\\xff")
+
+    def test_offline_parser_requires_diagnostic_object_shape(self):
+        with self.assertRaisesRegex(ValueError,"root must be an object"):
+            parse_network_diagnostic_json(b"[]")
+        with self.assertRaisesRegex(ValueError,"reports field"):
+            parse_network_diagnostic_json(b'{"state":"partial","reports":[],"errors":{},"evidence_boundary":"x"}')
 
 if __name__ == "__main__":
     unittest.main()
