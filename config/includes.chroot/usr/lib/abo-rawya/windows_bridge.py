@@ -208,7 +208,7 @@ class WindowsBridge(QWidget):
                 lines.append("{} — {} — {}".format(row["interface"],row["status"],row["mac"] or "MAC unavailable"))
             lines.append("Unmatched DHCP lease MACs: "+(", ".join(report["unmatched_lease_macs"]) or "none"))
             lines.append("Correlation only: this does not test DNS, gateway reachability or internet access.")
-            self.status.setText("\\n".join(lines))
+            self.status.setText("\n".join(lines))
             return report
         except (ValueError,OSError,RuntimeError,subprocess.SubprocessError) as e:
             self.status.setText("Guest/DHCP comparison failed: "+str(e))
