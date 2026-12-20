@@ -11,6 +11,7 @@ from libvirt_network import inspect_default_network,start_default_nat
 from vm_network_inspection import inspect_guest_interfaces
 from vm_dhcp_leases import inspect_guest_dhcp_leases
 from vm_guest_agent import inspect_guest_agent_interfaces
+from vm_network_compare import compare_guest_network_reports
 from vm_create import define_new
 from vm_disk import create_disk,inspect_disk
 from vm_install_media import inspect_iso
@@ -40,6 +41,7 @@ class WindowsBridge(QWidget):
         guest_nics=QPushButton("Inspect selected guest NICs");guest_nics.clicked.connect(self.inspect_selected_guest_nics);layout.addWidget(guest_nics)
         guest_leases=QPushButton("Inspect selected guest DHCP leases");guest_leases.clicked.connect(self.inspect_selected_guest_leases);layout.addWidget(guest_leases)
         guest_agent=QPushButton("Inspect guest-reported network interfaces");guest_agent.clicked.connect(self.inspect_selected_guest_agent);layout.addWidget(guest_agent)
+        compare_network=QPushButton("Compare guest addresses with DHCP leases");compare_network.clicked.connect(self.compare_selected_guest_network);layout.addWidget(compare_network)
         self.items=QListWidget();layout.addWidget(self.items)
         self.connection.currentIndexChanged.connect(lambda _:self.items.clear())
         for label,callback in (("Refresh local guests",self.refresh),("Start selected guest",lambda:self.action("start")),("Request graceful shutdown",lambda:self.action("stop")),("Open guest display",self.open_console)):
@@ -179,6 +181,27 @@ class WindowsBridge(QWidget):
             return report
         except (ValueError,OSError,RuntimeError,subprocess.SubprocessError) as e:
             self.status.setText("Guest-agent inspection failed: "+str(e))
+            return None
+    def compare_selected_guest_network(self):
+        item=self.items.currentItem()
+        if item is None:
+            self.status.setText("Select a guest first.")
+            return None
+        uuid=item.data(Qt.ItemDataRole.UserRole)
+        uri=self.connection.currentText()
+        try:
+            leases=inspect_guest_dhcp_leases(uuid,uri)
+            guest=inspect_guest_agent_interfaces(uuid,uri)
+            report=compare_guest_network_reports(leases,guest)
+            lines=[]
+            for row in report["comparisons"]:
+                lines.append("{} — {} — {}".format(row["interface"],row["status"],row["mac"] or "MAC unavailable"))
+            lines.append("Unmatched DHCP lease MACs: "+(", ".join(report["unmatched_lease_macs"]) or "none"))
+            lines.append("Correlation only: this does not test DNS, gateway reachability or internet access.")
+            self.status.setText("\\n".join(lines))
+            return report
+        except (ValueError,OSError,RuntimeError,subprocess.SubprocessError) as e:
+            self.status.setText("Guest/DHCP comparison failed: "+str(e))
             return None
     def refresh(self):
         self.items.clear()

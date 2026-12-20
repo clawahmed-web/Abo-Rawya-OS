@@ -343,3 +343,6 @@
 
 
 - 166 candidate: add read-only QEMU guest-agent `guest-network-get-interfaces` inspection for the explicitly selected local VM. Validates UUID/local URI, parses and validates IPv4/IPv6/MAC/prefix fields, rejects malformed responses, and reports guest-agent unavailability without modifying the guest. Windows Bridge gains a dedicated inspection action. Focused tests cover IPv4/IPv6, invalid fields, invalid JSON, missing response, invalid UUID, remote URI, missing virsh and agent failure. Guest-reported addresses do not prove DNS or internet. Branch `qa/patch-166`, parent `915a5663de1f832711499bcaf0ad12136bfcf087`; triple exact-SHA QA pending.
+
+
+- 167 candidate: correlate read-only guest-agent interface addresses with libvirt DHCP leases by validated MAC and same guest UUID. Reports matching addresses, mismatches, interfaces without leases (possibly static), missing MACs, and unmatched lease MACs. Adds Windows Bridge comparison action and focused tests. Correlation is snapshot-only; no DNS or internet claim. Branch `qa/patch-167`, parent `0119b3b4594b09e7a2ab9a879aa6fffac89ff899`; exact-SHA QA pending.
