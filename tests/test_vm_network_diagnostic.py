@@ -52,6 +52,15 @@ class GuestNetworkDiagnosticTests(unittest.TestCase):
         self.assertEqual(result["state"],"snapshots-collected")
         self.assertEqual(result["correlation"]["comparisons"][0]["status"],"no-dhcp-lease-for-mac")
 
+    def test_rejects_invalid_uuid_before_running_inspectors(self):
+        calls=[]
+        def inspector(*_):
+            calls.append(True)
+            return {}
+        with self.assertRaisesRegex(ValueError,"valid guest UUID"):
+            diagnose_guest_network("not-a-uuid",nic_inspector=inspector,lease_inspector=inspector,agent_inspector=inspector,capability_inspector=inspector)
+        self.assertEqual(calls,[])
+
     def test_rejects_remote_uri_before_running_inspectors(self):
         calls=[]
         def inspector(*_):
