@@ -210,3 +210,33 @@ def redact_network_diagnostic(report):
         return value
 
     return walk(result)
+
+
+def serialize_saved_network_comparison(result):
+    """Serialize an allowlisted offline comparison summary without guest identifiers."""
+    import json
+    if not isinstance(result, dict):
+        raise ValueError("A comparison result object is required")
+    if result.get("identity") not in ("same-guest", "different-guests", "unknown-or-redacted"):
+        raise ValueError("Comparison identity is invalid")
+    if not isinstance(result.get("before_state"), str) or not isinstance(result.get("after_state"), str):
+        raise ValueError("Comparison states must be strings")
+    normalized = {"schema": "abo-rawya.network-comparison.v1", "identity": result["identity"],
+                  "before_state": result["before_state"], "after_state": result["after_state"]}
+    for field in ("sources_added", "sources_removed", "error_categories_added", "error_categories_removed"):
+        values = result.get(field)
+        if not isinstance(values, list) or any(not isinstance(item, str) for item in values):
+            raise ValueError("Comparison {} must be a list of strings".format(field))
+        normalized[field] = sorted(set(values))
+    for field in ("correlation_counts_before", "correlation_counts_after"):
+        values = result.get(field)
+        if not isinstance(values, dict):
+            raise ValueError("Comparison {} must be an object".format(field))
+        if any(not isinstance(key, str) or not isinstance(value, int) or isinstance(value, bool) or value < 0 for key, value in values.items()):
+            raise ValueError("Comparison counts must be non-negative integers")
+        normalized[field] = dict(sorted(values.items()))
+    boundary = result.get("comparison_boundary")
+    if not isinstance(boundary, str):
+        raise ValueError("Comparison boundary must be a string")
+    normalized["comparison_boundary"] = boundary
+    return json.dumps(normalized, ensure_ascii=False, indent=2, sort_keys=True, allow_nan=False) + chr(10)
