@@ -85,7 +85,7 @@ class GuestNetworkDiagnosticTests(unittest.TestCase):
         import json
         report={"uuid":UUID,"state":"snapshots-collected","labels":["واجهة","guest"]}
         encoded=serialize_network_diagnostic(report)
-        self.assertTrue(encoded.endswith("\\n"))
+        self.assertTrue(encoded.endswith("\n"))
         self.assertEqual(json.loads(encoded),report)
         self.assertIn("واجهة",encoded)
 
