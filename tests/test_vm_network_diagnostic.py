@@ -1,7 +1,7 @@
 import sys, unittest
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "config/includes.chroot/usr/lib/abo-rawya"))
-from vm_network_diagnostic import diagnose_guest_network, serialize_network_diagnostic
+from vm_network_diagnostic import diagnose_guest_network, serialize_network_diagnostic, redact_network_diagnostic
 
 UUID = "12345678-1234-1234-1234-123456789abc"
 LEASES = {"uuid": UUID, "leases": [{"mac":"52:54:00:12:34:56","ip":"192.168.122.10"}]}
@@ -88,6 +88,30 @@ class GuestNetworkDiagnosticTests(unittest.TestCase):
         self.assertTrue(encoded.endswith("\n"))
         self.assertEqual(json.loads(encoded),report)
         self.assertIn("واجهة",encoded)
+
+    def test_privacy_redaction_masks_nested_uuid_mac_ipv4_and_ipv6_without_mutating_source(self):
+        source={
+            "uuid":UUID,
+            "reports":{
+                "dhcp_leases":{"leases":[{"mac":"52:54:00:12:34:56","ip":"192.168.122.10"}]},
+                "guest_agent":{"interfaces":[{"addresses":[{"ip":"2001:db8:abcd:12::7"}]}]},
+            },
+            "state":"snapshots-collected",
+        }
+        redacted=redact_network_diagnostic(source)
+        self.assertEqual(redacted["uuid"],"[REDACTED UUID]")
+        lease=redacted["reports"]["dhcp_leases"]["leases"][0]
+        self.assertEqual(lease["mac"],"[REDACTED MAC]")
+        self.assertEqual(lease["ip"],"192.168.122.0/24")
+        self.assertEqual(redacted["reports"]["guest_agent"]["interfaces"][0]["addresses"][0]["ip"],"2001:db8:abcd:12::/64")
+        self.assertEqual(source["uuid"],UUID)
+        self.assertEqual(source["reports"]["dhcp_leases"]["leases"][0]["ip"],"192.168.122.10")
+        self.assertEqual(redacted["state"],source["state"])
+
+    def test_privacy_redaction_masks_unparseable_address_fields(self):
+        report=redact_network_diagnostic({"address":"not-an-ip","mac_address":"invalid"})
+        self.assertEqual(report["address"],"[REDACTED]")
+        self.assertEqual(report["mac_address"],"[REDACTED MAC]")
 
     def test_export_rejects_non_object_and_non_finite_values(self):
         with self.assertRaisesRegex(ValueError,"report object"):
