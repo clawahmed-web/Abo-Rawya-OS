@@ -1,0 +1,65 @@
+"""Read-only consolidated network evidence for one selected local VM."""
+import re
+import subprocess
+
+_UUID = re.compile(r"^[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$")
+from vm_network_inspection import inspect_guest_interfaces
+from vm_dhcp_leases import inspect_guest_dhcp_leases
+from vm_guest_agent import inspect_guest_agent_interfaces
+from vm_guest_agent_info import inspect_guest_agent_capabilities
+from vm_network_compare import compare_guest_network_reports
+
+
+def diagnose_guest_network(
+    uuid,
+    uri="qemu:///system",
+    nic_inspector=inspect_guest_interfaces,
+    lease_inspector=inspect_guest_dhcp_leases,
+    agent_inspector=inspect_guest_agent_interfaces,
+    capability_inspector=inspect_guest_agent_capabilities,
+):
+    """Collect independent read-only snapshots; partial results survive unavailable sources."""
+    if uri not in ("qemu:///system", "qemu:///session"):
+        raise ValueError("Only local libvirt connections are allowed")
+    if not isinstance(uuid, str) or not _UUID.fullmatch(uuid):
+        raise ValueError("A valid guest UUID is required")
+    reports = {}
+    errors = {}
+    for key, inspector in (
+        ("libvirt_nics", nic_inspector),
+        ("dhcp_leases", lease_inspector),
+        ("guest_agent", agent_inspector),
+        ("guest_agent_capabilities", capability_inspector),
+    ):
+        try:
+            reports[key] = inspector(uuid, uri)
+        except (ValueError, OSError, RuntimeError, TimeoutError, subprocess.SubprocessError) as exc:
+            errors[key] = str(exc)[:300]
+
+    comparison = None
+    if "dhcp_leases" in reports and "guest_agent" in reports:
+        try:
+            comparison = compare_guest_network_reports(
+                reports["dhcp_leases"], reports["guest_agent"]
+            )
+        except ValueError as exc:
+            errors["correlation"] = str(exc)[:300]
+
+    if errors:
+        state = "partial"
+    elif comparison is not None:
+        state = "snapshots-collected"
+    else:
+        state = "observations-collected"
+
+    return {
+        "uuid": uuid.lower(),
+        "state": state,
+        "reports": reports,
+        "errors": errors,
+        "correlation": comparison,
+        "evidence_boundary": (
+            "Read-only snapshots only. No DNS lookup, gateway probe, TLS request, "
+            "internet test, guest mutation, or host network change was performed."
+        ),
+    }

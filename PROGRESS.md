@@ -349,3 +349,6 @@
 
 
 - 168 candidate: add read-only QEMU guest-agent `guest-info` health/capability inspection. Reports version and enabled supported commands, including whether the guest network-interface query is advertised. Windows Bridge gains a dedicated check; tests cover valid/disabled capability, invalid UUID/remote URI/missing virsh/agent failure/invalid JSON/shape. Does not execute guest commands beyond `guest-info`, install software or change guest state. Branch `qa/patch-168`, parent `3e019f08cef0b9755c24b0140f928c1e57fc21dd`; exact-SHA QA pending.
+
+
+- 169 candidate: Windows Bridge gains one read-only consolidated guest-network diagnosis combining libvirt NIC XML, DHCP leases, QEMU guest-agent interface addresses and agent capability/version. Correlates DHCP and guest snapshots when available, preserves partial evidence when a source is unavailable, and clearly states that DNS/gateway/TLS/internet are not tested. Added focused injected-fixture tests and docs. Branch `qa/patch-169`, parent `e2de81a07bcbe52bb831c47190bb72c2ab31172f`; exact-SHA triple QA pending. No live Windows VM validation claimed.
