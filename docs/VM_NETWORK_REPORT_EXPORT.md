@@ -20,3 +20,10 @@ Patch 171 adds the explicit privacy-redacted export action. Automated tests veri
 Patch 172 adds **Review saved network report (offline)** to Windows Bridge. The action reads a user-selected JSON file locally, enforces a 2 MiB limit and strict UTF-8, rejects duplicate object keys and non-finite JSON numbers, and validates the diagnostic report's top-level shape. It displays only the report state, available source names, error count and evidence boundary. It does not attach the imported report to a selected VM, execute commands, contact libvirt, or make network requests.
 
 Treat imported JSON as untrusted data. The viewer does not execute embedded content, but report text can still contain sensitive information. The importer is deliberately read-only and rejects malformed or oversized files.
+
+
+## Comparing two saved reports offline
+
+Patch 173 adds **Compare two saved network reports (offline)**. Choose an earlier and a later JSON report. Both files pass the same bounded parser before comparison. The summary compares report state, source categories, error categories and available DHCP/guest-agent correlation counts; it does not compare or print raw IP/MAC values.
+
+The comparison labels identity as same guest only when both files contain matching valid guest UUIDs. Different valid UUIDs are explicitly flagged; redacted or missing UUIDs remain **unknown-or-redacted** and are never assumed to identify the same guest. This is a metadata comparison between saved snapshots, not a live connectivity or VM health test. Imported text is shown as plain text. Tests cover matching, different and redacted identities, source/error changes, correlation-count summaries and invalid report envelopes.

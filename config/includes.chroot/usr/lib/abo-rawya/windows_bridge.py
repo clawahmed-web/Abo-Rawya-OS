@@ -13,7 +13,7 @@ from vm_dhcp_leases import inspect_guest_dhcp_leases
 from vm_guest_agent import inspect_guest_agent_interfaces
 from vm_network_compare import compare_guest_network_reports
 from vm_guest_agent_info import inspect_guest_agent_capabilities
-from vm_network_diagnostic import diagnose_guest_network,serialize_network_diagnostic,redact_network_diagnostic,parse_network_diagnostic_json
+from vm_network_diagnostic import diagnose_guest_network,serialize_network_diagnostic,redact_network_diagnostic,parse_network_diagnostic_json,compare_saved_network_diagnostics
 from vm_create import define_new
 from vm_disk import create_disk,inspect_disk
 from vm_install_media import inspect_iso
@@ -50,6 +50,7 @@ class WindowsBridge(QWidget):
         export_diagnostic=QPushButton("Export last network report (includes guest IP/MAC details)");export_diagnostic.clicked.connect(self.export_network_diagnostic);layout.addWidget(export_diagnostic)
         export_redacted=QPushButton("Export privacy-redacted network report");export_redacted.clicked.connect(lambda: self.export_network_diagnostic(redact=True));layout.addWidget(export_redacted)
         import_diagnostic=QPushButton("Review saved network report (offline)");import_diagnostic.clicked.connect(self.import_network_diagnostic);layout.addWidget(import_diagnostic)
+        compare_saved=QPushButton("Compare two saved network reports (offline)");compare_saved.clicked.connect(self.compare_saved_network_reports);layout.addWidget(compare_saved)
         self.items=QListWidget();layout.addWidget(self.items)
         self.connection.currentIndexChanged.connect(lambda _: (self.items.clear(), setattr(self,"last_network_diagnostic",None)))
         self.items.currentItemChanged.connect(lambda *_: setattr(self,"last_network_diagnostic",None))
@@ -207,7 +208,7 @@ class WindowsBridge(QWidget):
                 lines.append("{} — {} — {}".format(row["interface"],row["status"],row["mac"] or "MAC unavailable"))
             lines.append("Unmatched DHCP lease MACs: "+(", ".join(report["unmatched_lease_macs"]) or "none"))
             lines.append("Correlation only: this does not test DNS, gateway reachability or internet access.")
-            self.status.setText("\\n".join(lines))
+            self.status.setText("\n".join(lines))
             return report
         except (ValueError,OSError,RuntimeError,subprocess.SubprocessError) as e:
             self.status.setText("Guest/DHCP comparison failed: "+str(e))
@@ -254,6 +255,35 @@ class WindowsBridge(QWidget):
         except (ValueError,OSError,RuntimeError,subprocess.SubprocessError) as e:
             self.status.setText("Guest network diagnosis failed: "+str(e))
             return None
+    def compare_saved_network_reports(self):
+        before_path,_=QFileDialog.getOpenFileName(self,"Choose earlier network report","","JSON report (*.json)")
+        if not before_path:
+            return False
+        after_path,_=QFileDialog.getOpenFileName(self,"Choose later network report","","JSON report (*.json)")
+        if not after_path:
+            return False
+        try:
+            before=parse_network_diagnostic_json(Path(before_path).read_bytes())
+            after=parse_network_diagnostic_json(Path(after_path).read_bytes())
+            result=compare_saved_network_diagnostics(before,after)
+            lines=[
+                "Offline report comparison — identity: {}".format(result["identity"]),
+                "State: {} -> {}".format(result["before_state"],result["after_state"]),
+                "Sources added: {}".format(", ".join(result["sources_added"]) or "none"),
+                "Sources removed: {}".format(", ".join(result["sources_removed"]) or "none"),
+                "Error categories added: {}".format(", ".join(result["error_categories_added"]) or "none"),
+                "Error categories removed: {}".format(", ".join(result["error_categories_removed"]) or "none"),
+                "Correlation counts (earlier): {}".format(result["correlation_counts_before"] or "unavailable"),
+                "Correlation counts (later): {}".format(result["correlation_counts_after"] or "unavailable"),
+                result["comparison_boundary"],
+            ]
+            self.status.setTextFormat(Qt.TextFormat.PlainText)
+            self.status.setText("\\n".join(lines))
+            return result
+        except (OSError,ValueError) as e:
+            self.status.setTextFormat(Qt.TextFormat.PlainText)
+            self.status.setText("Offline report comparison rejected: "+str(e))
+            return False
     def import_network_diagnostic(self):
         path,_=QFileDialog.getOpenFileName(self,"Review saved network report (offline)","","JSON report (*.json)")
         if not path:
@@ -262,6 +292,7 @@ class WindowsBridge(QWidget):
             report=parse_network_diagnostic_json(Path(path).read_bytes())
             sources=", ".join(sorted(report["reports"])) or "none"
             errors=len(report["errors"])
+            self.status.setTextFormat(Qt.TextFormat.PlainText)
             self.status.setText(
                 "Offline report reviewed — state: {}; sources: {}; recorded errors: {}. "
                 "Untrusted file only; no guest command or network request was run.\n{}".format(

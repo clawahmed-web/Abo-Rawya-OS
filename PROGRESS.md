@@ -362,3 +362,6 @@
 
 
 - 172 candidate: add a strictly offline saved network-report viewer. Import is bounded to 2 MiB, strict UTF-8, rejects duplicate JSON keys and non-finite numbers, validates the report envelope, and displays only summary metadata without associating the file with a live VM or invoking libvirt. Added parser negative/positive tests and documentation. Branch `qa/patch-172`, parent exact SHA `12afb94a14c1775ea952cf47b9868f6e41d5ec4c`; exact-SHA triple QA pending. No live Windows VM or manual Qt UI validation claimed.
+
+
+- 173 candidate: add offline comparison of two saved guest-network JSON reports. Compares state, source/error categories and available DHCP/guest-agent correlation counts without exposing raw address values. Identity is considered same only for matching valid UUIDs; redacted/missing UUIDs remain unknown. Imported summary is displayed as plain text. Added comparison positive/negative tests and documentation. Branch `qa/patch-173`, parent exact SHA `6220311b8e55026fe429d2374d1737c05275a992`; exact-SHA triple QA pending. No live VM or manual UI validation claimed.

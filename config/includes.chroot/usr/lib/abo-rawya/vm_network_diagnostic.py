@@ -124,6 +124,52 @@ def parse_network_diagnostic_json(payload, max_bytes=2 * 1024 * 1024):
         raise ValueError("Diagnostic report correlation must be an object or null")
     return report
 
+
+def compare_saved_network_diagnostics(before, after):
+    """Compare two validated offline reports using metadata only."""
+    for label, report in (("before", before), ("after", after)):
+        if not isinstance(report, dict):
+            raise ValueError("{} diagnostic report must be an object".format(label))
+        if not isinstance(report.get("reports"), dict) or not isinstance(report.get("errors"), dict):
+            raise ValueError("{} diagnostic report has an invalid envelope".format(label))
+        if not isinstance(report.get("state"), str):
+            raise ValueError("{} diagnostic report state must be a string".format(label))
+
+    before_uuid = before.get("uuid")
+    after_uuid = after.get("uuid")
+    if isinstance(before_uuid, str) and _UUID.fullmatch(before_uuid) and isinstance(after_uuid, str) and _UUID.fullmatch(after_uuid):
+        identity = "same-guest" if before_uuid.lower() == after_uuid.lower() else "different-guests"
+    else:
+        identity = "unknown-or-redacted"
+
+    before_sources = set(before["reports"])
+    after_sources = set(after["reports"])
+    before_errors = set(before["errors"])
+    after_errors = set(after["errors"])
+
+    def counts(report):
+        correlation = report.get("correlation")
+        values = correlation.get("counts") if isinstance(correlation, dict) else None
+        if not isinstance(values, dict):
+            return {}
+        return {
+            str(key): value for key, value in values.items()
+            if isinstance(key, str) and isinstance(value, int) and not isinstance(value, bool)
+        }
+
+    return {
+        "identity": identity,
+        "before_state": before["state"],
+        "after_state": after["state"],
+        "sources_added": sorted(after_sources - before_sources),
+        "sources_removed": sorted(before_sources - after_sources),
+        "error_categories_added": sorted(after_errors - before_errors),
+        "error_categories_removed": sorted(before_errors - after_errors),
+        "correlation_counts_before": counts(before),
+        "correlation_counts_after": counts(after),
+        "comparison_boundary": "Offline metadata comparison only; no live VM, guest command, or network state was queried.",
+    }
+
 def redact_network_diagnostic(report):
     """Return a copy with guest UUID, MAC and IP address values masked for sharing."""
     import copy
