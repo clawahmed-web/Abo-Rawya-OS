@@ -76,6 +76,54 @@ def serialize_network_diagnostic(report):
         raise ValueError("Diagnostic report contains values that cannot be exported as JSON") from exc
 
 
+
+def parse_network_diagnostic_json(payload, max_bytes=2 * 1024 * 1024):
+    """Parse a bounded offline report without executing or contacting a guest."""
+    import json
+
+    if not isinstance(payload, (bytes, str)):
+        raise ValueError("A UTF-8 JSON payload is required")
+    try:
+        raw = payload if isinstance(payload, bytes) else payload.encode("utf-8")
+        if not raw or len(raw) > max_bytes:
+            raise ValueError("Report is empty or exceeds the 2 MiB import limit")
+        decoded = raw.decode("utf-8")
+
+        def unique_object(pairs):
+            result = {}
+            for key, value in pairs:
+                if key in result:
+                    raise ValueError("Duplicate JSON object key: {}".format(key))
+                result[key] = value
+            return result
+
+        def reject_constant(value):
+            raise ValueError("Non-finite JSON number is not allowed: {}".format(value))
+
+        report = json.loads(
+            decoded,
+            object_pairs_hook=unique_object,
+            parse_constant=reject_constant,
+        )
+    except (UnicodeDecodeError, json.JSONDecodeError, RecursionError) as exc:
+        raise ValueError("Report is not valid bounded UTF-8 JSON") from exc
+
+    if not isinstance(report, dict):
+        raise ValueError("Diagnostic report root must be an object")
+    if not isinstance(report.get("state"), str):
+        raise ValueError("Diagnostic report state must be a string")
+    if not isinstance(report.get("reports"), dict):
+        raise ValueError("Diagnostic report reports field must be an object")
+    if not isinstance(report.get("errors"), dict):
+        raise ValueError("Diagnostic report errors field must be an object")
+    if not isinstance(report.get("evidence_boundary"), str):
+        raise ValueError("Diagnostic report evidence boundary must be a string")
+    if "uuid" in report and not isinstance(report["uuid"], str):
+        raise ValueError("Diagnostic report UUID field must be a string")
+    if report.get("correlation") is not None and not isinstance(report["correlation"], dict):
+        raise ValueError("Diagnostic report correlation must be an object or null")
+    return report
+
 def redact_network_diagnostic(report):
     """Return a copy with guest UUID, MAC and IP address values masked for sharing."""
     import copy
