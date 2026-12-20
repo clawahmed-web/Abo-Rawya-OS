@@ -355,3 +355,7 @@
 
 
 - 170 candidate: add explicit atomic UTF-8 JSON export of the latest consolidated Windows guest network diagnosis. Export cache is invalidated on guest/connection selection changes; UI warns that UUID, MAC and private IP details may be present. Added strict stable JSON serialization tests and privacy/export documentation. Branch `qa/patch-170`, parent `46d9ff29fb05b580df071c54c6d347dce01f8d9b`; exact-SHA triple QA pending. No live VM/UI validation claimed.
+
+
+- 170 verified on exact SHA `e9ad0a351c22aef3a6ce2e4569c4fdb09f0c44fd`; triple review run `50600645422` passed all three jobs (source/syntax, functional/negative, fresh regression/runtime). CI included offscreen Qt smoke, package inventory, QEMU/libvirt checks, and native Dolphin/Nemo graphical smoke. This is CI evidence, not manual physical-device or live Windows guest acceptance.
+- 171 candidate: add a separate explicit privacy-redacted JSON export. Redacts UUID/MAC values, generalizes IPv4 to /24 and IPv6 to /64, masks malformed address fields, preserves other report context and does not mutate the original cached evidence. Adds nested IPv4/IPv6/UUID/MAC and malformed-field tests plus export documentation. Full export remains available. Branch `qa/patch-171`, parent exact SHA `e9ad0a351c22aef3a6ce2e4569c4fdb09f0c44fd`; exact-SHA triple QA pending. Redaction is not a guarantee for arbitrary free-text error messages; inspect before sharing.
