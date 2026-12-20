@@ -1,4 +1,5 @@
 """Read-only consolidated network evidence for one selected local VM."""
+import subprocess
 from vm_network_inspection import inspect_guest_interfaces
 from vm_dhcp_leases import inspect_guest_dhcp_leases
 from vm_guest_agent import inspect_guest_agent_interfaces
@@ -27,7 +28,7 @@ def diagnose_guest_network(
     ):
         try:
             reports[key] = inspector(uuid, uri)
-        except (ValueError, OSError, RuntimeError, TimeoutError) as exc:
+        except (ValueError, OSError, RuntimeError, TimeoutError, subprocess.SubprocessError) as exc:
             errors[key] = str(exc)[:300]
 
     comparison = None
