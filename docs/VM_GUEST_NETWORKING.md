@@ -15,3 +15,8 @@ This is a definition-time change only. It does not create, start, enable, or rep
 Windows Bridge now has separate **Check default NAT network** and **Start default NAT network** actions. The check reads `virsh net-info default` and `net-dumpxml default`; it makes no changes. Starting requires a separate confirmation and is allowed only for a local libvirt URI and a predefined network whose XML explicitly declares `forward mode='nat'` and a valid managed bridge. Bridge/routed networks and remote libvirt connections are rejected. An already-active network is left untouched.
 
 The action starts the network for the current host session only; it does not enable autostart, create or rewrite network XML, modify firewall rules, or bridge the physical LAN. A successful `net-start` is not proof of guest DHCP, DNS or internet connectivity. Those still require a disposable guest test.
+
+
+## Patch 163: read-only DHCP/DNS configuration details
+
+The default NAT inspection now reports any DHCP address ranges and explicitly declared DNS forwarders from libvirt's network XML. Windows Bridge displays these separately from network active state. Missing DHCP/DNS declarations are shown as not declared rather than assumed. This is configuration inspection only: it does not prove dnsmasq is healthy, that a guest received a lease, that DNS resolves, or that internet packets flow. No XML, firewall, bridge or guest settings are modified.
