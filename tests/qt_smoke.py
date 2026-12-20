@@ -1334,4 +1334,47 @@ class QtSmoke(unittest.TestCase):
                 self.assertEqual(reader()["profile_history"][-1]["operation"],"restore")
             finally:restored.close()
 
+
+    def test_windows_bridge_offline_comparison_export_is_atomic_and_identifier_free(self):
+        import json
+        from PyQt6.QtWidgets import QFileDialog, QPushButton
+        from windows_bridge import WindowsBridge
+        uuid="12345678-1234-1234-1234-123456789abc"
+        with tempfile.TemporaryDirectory() as directory:
+            earlier=Path(directory)/"earlier.json"
+            later=Path(directory)/"later.json"
+            output=Path(directory)/"comparison.json"
+            earlier.write_text(json.dumps({
+                "uuid":uuid,"state":"partial","reports":{"libvirt_nics":{}},
+                "errors":{"guest_agent":"offline"},"evidence_boundary":"offline"
+            }),encoding="utf-8")
+            later.write_text(json.dumps({
+                "uuid":uuid,"state":"snapshots-collected",
+                "reports":{"libvirt_nics":{},"dhcp_leases":{}},
+                "errors":{},"evidence_boundary":"offline"
+            }),encoding="utf-8")
+            w=WindowsBridge(provider=lambda _uri:[])
+            try:
+                w.show();app.processEvents()
+                export_button=next(b for b in w.findChildren(QPushButton)
+                                   if b.text()=="Export last offline comparison (metadata only)")
+                self.assertFalse(w.export_saved_network_comparison())
+                self.assertIn("before exporting",w.status.text())
+                with patch.object(QFileDialog,"getOpenFileName",side_effect=[(str(earlier),""),(str(later),"")]):
+                    self.assertTrue(w.compare_saved_network_reports())
+                self.assertEqual(w.last_saved_network_comparison["identity"],"same-guest")
+                with patch.object(QFileDialog,"getSaveFileName",return_value=(str(output),"")):
+                    QTest.mouseClick(export_button,Qt.MouseButton.LeftButton)
+                self.assertTrue(output.is_file())
+                saved=json.loads(output.read_text(encoding="utf-8"))
+                self.assertEqual(saved["schema"],"abo-rawya.network-comparison.v1")
+                self.assertNotIn(uuid,output.read_text(encoding="utf-8"))
+                self.assertNotIn("guest_agent",saved["error_categories_removed"])
+                with patch.object(QFileDialog,"getOpenFileName",return_value=("", "")):
+                    self.assertFalse(w.compare_saved_network_reports())
+                self.assertIsNone(w.last_saved_network_comparison)
+                self.assertFalse(w.export_saved_network_comparison())
+            finally:
+                w.close()
+
 if __name__=="__main__":unittest.main()
