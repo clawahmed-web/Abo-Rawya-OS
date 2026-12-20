@@ -25,3 +25,21 @@ Windows Bridge can inspect the selected local guest's current libvirt XML and li
 ## Patch 165: inspect selected guest DHCP leases
 
 Windows Bridge adds **Inspect selected guest DHCP leases**. It runs the read-only `virsh domifaddr <uuid> --source lease --full` query against a validated local libvirt URI and UUID, then parses valid IPv4/IPv6 lease rows. No guest, host network, firewall, bridge or physical LAN configuration is changed. An empty lease table is reported as no lease currently visible; it does not rule out a static address or prove the guest is offline. A lease is evidence of DHCP assignment only, not DNS resolution, outbound routing, TLS connectivity or internet access. Those require separate disposable-VM runtime tests.
+
+
+# Patch 166 — in-guest network interface inspection
+
+Windows Bridge can optionally query the selected local libvirt guest through the QEMU guest agent using the read-only `guest-network-get-interfaces` command. The feature validates the selected guest UUID and local libvirt URI, parses IPv4 and IPv6 addresses, validates prefixes and MAC addresses, and displays the guest-reported interface names and addresses.
+
+The QEMU guest agent must already be installed and running inside the guest. If it is unavailable, the UI reports that limitation; this patch does not install software inside Windows, alter guest configuration, or start/stop services. The request is an observation only and does not change network configuration.
+
+A guest-reported address is not proof of DHCP lease ownership, DNS resolution, gateway reachability, TLS connectivity, or internet access. Compare this output with the separate libvirt DHCP lease inspection; static addresses may legitimately appear only in the guest-agent report. Actual DNS and internet validation still require an explicitly authorized disposable VM runtime test.
+
+## Safety and evidence boundaries
+
+- Local libvirt URIs only; remote URIs are rejected.
+- A valid selected guest UUID is required.
+- No shell is used; arguments are passed as an argv list.
+- Only `guest-network-get-interfaces` is sent; no guest-agent mutation command is exposed.
+- Invalid JSON, QEMU-agent errors, malformed rows, and invalid addresses are handled.
+- Tests use mocked libvirt responses and do not claim a live Windows guest was queried.

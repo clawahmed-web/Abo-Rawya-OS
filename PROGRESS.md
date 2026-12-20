@@ -340,3 +340,6 @@
 
 
 - 165 candidate: Windows Bridge adds read-only selected-guest DHCP lease inspection through local libvirt `domifaddr --source lease --full`. Validates UUID and local URI, parses IPv4/IPv6 lease rows, handles empty leases and command failures, and adds isolated positive/negative tests. It changes no guest or host network configuration. A DHCP lease does not prove DNS or internet connectivity. Candidate branch `qa/patch-165`, parent exact SHA `604d96f20eca3d8d72cc5fe53a6b63fe32b89775`; triple exact-SHA QA and disposable-VM validation pending.
+
+
+- 166 candidate: add read-only QEMU guest-agent `guest-network-get-interfaces` inspection for the explicitly selected local VM. Validates UUID/local URI, parses and validates IPv4/IPv6/MAC/prefix fields, rejects malformed responses, and reports guest-agent unavailability without modifying the guest. Windows Bridge gains a dedicated inspection action. Focused tests cover IPv4/IPv6, invalid fields, invalid JSON, missing response, invalid UUID, remote URI, missing virsh and agent failure. Guest-reported addresses do not prove DNS or internet. Branch `qa/patch-166`, parent `915a5663de1f832711499bcaf0ad12136bfcf087`; triple exact-SHA QA pending.
