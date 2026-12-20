@@ -13,6 +13,7 @@ from vm_dhcp_leases import inspect_guest_dhcp_leases
 from vm_guest_agent import inspect_guest_agent_interfaces
 from vm_network_compare import compare_guest_network_reports
 from vm_guest_agent_info import inspect_guest_agent_capabilities
+from vm_network_diagnostic import diagnose_guest_network
 from vm_create import define_new
 from vm_disk import create_disk,inspect_disk
 from vm_install_media import inspect_iso
@@ -44,6 +45,7 @@ class WindowsBridge(QWidget):
         guest_agent=QPushButton("Inspect guest-reported network interfaces");guest_agent.clicked.connect(self.inspect_selected_guest_agent);layout.addWidget(guest_agent)
         compare_network=QPushButton("Compare guest addresses with DHCP leases");compare_network.clicked.connect(self.compare_selected_guest_network);layout.addWidget(compare_network)
         agent_info=QPushButton("Check QEMU guest-agent health and capabilities");agent_info.clicked.connect(self.inspect_selected_guest_agent_info);layout.addWidget(agent_info)
+        network_diagnosis=QPushButton("Diagnose selected guest network (read-only)");network_diagnosis.clicked.connect(self.diagnose_selected_guest_network);layout.addWidget(network_diagnosis)
         self.items=QListWidget();layout.addWidget(self.items)
         self.connection.currentIndexChanged.connect(lambda _:self.items.clear())
         for label,callback in (("Refresh local guests",self.refresh),("Start selected guest",lambda:self.action("start")),("Request graceful shutdown",lambda:self.action("stop")),("Open guest display",self.open_console)):
@@ -217,6 +219,34 @@ class WindowsBridge(QWidget):
             return report
         except (ValueError,OSError,RuntimeError,subprocess.SubprocessError) as e:
             self.status.setText("Guest-agent health check failed: "+str(e))
+            return None
+    def diagnose_selected_guest_network(self):
+        item=self.items.currentItem()
+        if item is None:
+            self.status.setText("Select a guest first.")
+            return None
+        try:
+            report=diagnose_guest_network(item.data(Qt.ItemDataRole.UserRole),self.connection.currentText())
+            lines=["Network evidence: "+report["state"]]
+            for key,source in report["reports"].items():
+                if key=="libvirt_nics":
+                    lines.append("Libvirt NIC definitions: "+str(source.get("interface_count",len(source.get("interfaces",[])))))
+                elif key=="dhcp_leases":
+                    lines.append("DHCP leases: "+str(source.get("lease_count",len(source.get("leases",[])))))
+                elif key=="guest_agent":
+                    lines.append("Guest-agent interfaces: "+str(source.get("interface_count",len(source.get("interfaces",[])))))
+                elif key=="guest_agent_capabilities":
+                    lines.append("Guest agent: "+str(source.get("version") or "version not reported")+"; network query "+("available" if source.get("network_interfaces_supported") else "not advertised/enabled"))
+            if report["correlation"] is not None:
+                counts=report["correlation"]["counts"]
+                lines.append("DHCP correlation: "+", ".join("{}={}".format(k,v) for k,v in counts.items()))
+            for key,error in report["errors"].items():
+                lines.append("Unavailable — {}: {}".format(key,error))
+            lines.append(report["evidence_boundary"])
+            self.status.setText("\\n".join(lines))
+            return report
+        except (ValueError,OSError,RuntimeError,subprocess.SubprocessError) as e:
+            self.status.setText("Guest network diagnosis failed: "+str(e))
             return None
     def refresh(self):
         self.items.clear()
