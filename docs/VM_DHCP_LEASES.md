@@ -50,3 +50,10 @@ A guest-reported address is not proof of DHCP lease ownership, DNS resolution, g
 Windows Bridge adds a comparison action that takes fresh read-only snapshots from the selected guest's libvirt DHCP lease table and QEMU guest agent, then correlates them by MAC address. It distinguishes a matching guest IP and DHCP lease, an address mismatch, a guest interface without a matching DHCP lease (which may be statically configured), an interface without a usable MAC, and DHCP lease MACs not observed by the guest agent.
 
 The comparison requires both reports to identify the same valid guest UUID. It does not mutate either report or any guest/host setting. This is snapshot correlation only: timing differences, stale leases, multiple interfaces, static addresses and guest-agent visibility can explain discrepancies. A match does not prove DNS, gateway reachability, TLS or internet access; those remain separate runtime checks.
+
+
+## Patch 168: QEMU guest-agent health and capabilities
+
+A separate Windows Bridge action sends the read-only `guest-info` command to the selected local guest. It reports the agent version and enabled supported-command names, including whether `guest-network-get-interfaces` is advertised and enabled. It rejects remote libvirt URIs, invalid UUIDs, malformed JSON and unexpected response structures. It does not invoke guest-exec, install/update the agent, or change guest state.
+
+A successful response proves only that the QEMU guest agent answered this capability query at that moment. It does not prove the guest's network is healthy, that a specific command will succeed, or that DNS/internet works. The separate interface query and DHCP comparison remain distinct evidence sources.
