@@ -268,7 +268,7 @@ def parse_saved_network_comparison_json(payload, max_bytes=2 * 1024 * 1024):
             raise ValueError("Non-finite JSON number is not allowed: {}".format(value))
 
         report = json.loads(decoded, object_pairs_hook=unique_object, parse_constant=reject_constant)
-    except (UnicodeDecodeError, json.JSONDecodeError, RecursionError) as exc:
+    except (UnicodeEncodeError, UnicodeDecodeError, json.JSONDecodeError, RecursionError) as exc:
         raise ValueError("Comparison is not valid bounded UTF-8 JSON") from exc
 
     if not isinstance(report, dict):
