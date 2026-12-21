@@ -83,3 +83,8 @@ This is a summary viewer only. It does not load the original reports, associate
 the summary with a live guest, invoke libvirt, execute guest commands or perform
 network requests. Keep the original evidence reports separately if they are
 needed for later analysis.
+
+
+## Offline comparison input validation
+
+The saved-report comparison validates metadata before computing set differences or sorting keys. Source/error labels must be non-empty bounded UTF-8 strings, report state is capped at 512 characters, source/error maps are capped at 256 entries, and correlation counts are capped at 128 non-negative integer entries. Invalid types, mixed key types, lone Unicode surrogates, negative counts and boolean counts are rejected with a controlled validation error. The comparison remains offline and does not load source payloads or contact a VM.
