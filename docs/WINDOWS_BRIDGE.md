@@ -51,3 +51,5 @@ Evidence: 089 actual Android emulator fixture success, not Waydroid. 090 actual 
 
 
 175: Windows Bridge can review an exported offline comparison summary from a local JSON file. The importer is bounded to 2 MiB, validates the exact versioned allowlist, rejects duplicate keys/non-finite numbers/unknown fields and displays plain text only. It does not contact a guest or network. See docs/VM_NETWORK_REPORT_EXPORT.md.
+
+176: harden the offline comparison-summary parser against unencodable Python strings and lone Unicode surrogates, and validate that configurable byte limits are positive integers (excluding booleans/floats). Add malformed-Unicode and invalid-limit regression tests. No guest, libvirt or network access is involved.

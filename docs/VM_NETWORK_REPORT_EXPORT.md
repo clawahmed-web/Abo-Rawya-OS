@@ -57,3 +57,29 @@ This is a summary viewer only. It does not load the original reports, associate
 the summary with a live guest, invoke libvirt, execute guest commands or perform
 network requests. Keep the original evidence reports separately if they are
 needed for later analysis.
+
+
+## Patch 176 — strict Unicode and byte-limit validation
+
+The offline comparison-summary parser now converts unencodable Python strings
+into a controlled validation error, rejects lone surrogate code points in
+state, boundary, category and count-key strings, and requires its configurable
+byte limit to be a positive integer (booleans and fractional values are not
+accepted). This prevents malformed Unicode from reaching the plain-text Qt
+viewer and avoids ambiguous or invalid parser-limit settings. Regression tests
+cover raw surrogate input, JSON-escaped surrogate values and invalid limits.
+
+The parser remains offline and read-only; this change does not contact libvirt,
+a guest, or a network endpoint.
+
+Windows Bridge can now reopen a Patch 174 comparison-summary JSON file using
+**Review saved comparison summary (offline)**. The importer accepts only the
+versioned `abo-rawya.network-comparison.v1` envelope and its explicit allowlist
+of summary fields. It is bounded to 2 MiB, requires UTF-8, rejects duplicate keys,
+non-finite numbers, unsupported schema versions, unknown fields, malformed
+category lists and invalid correlation counts. The display is plain text.
+
+This is a summary viewer only. It does not load the original reports, associate
+the summary with a live guest, invoke libvirt, execute guest commands or perform
+network requests. Keep the original evidence reports separately if they are
+needed for later analysis.
