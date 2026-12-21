@@ -230,14 +230,18 @@ class GuestNetworkDiagnosticTests(unittest.TestCase):
         self.assertNotIn("uuid",parsed)
 
     def test_saved_comparison_parser_rejects_duplicate_keys_and_nonfinite_values(self):
+        import json
         with self.assertRaisesRegex(ValueError,"Duplicate JSON"):
             parse_saved_network_comparison_json(b'{"schema":"x","schema":"y"}')
-        valid=serialize_saved_network_comparison(compare_saved_network_diagnostics(
+        result=compare_saved_network_diagnostics(
             {"uuid":UUID,"state":"partial","reports":{},"errors":{}},
             {"uuid":UUID,"state":"partial","reports":{},"errors":{}},
-        ))
+        )
+        invalid=json.loads(serialize_saved_network_comparison(result))
+        invalid["correlation_counts_before"]={"matched":float("nan")}
+        payload=json.dumps(invalid).encode("utf-8")
         with self.assertRaisesRegex(ValueError,"Non-finite"):
-            parse_saved_network_comparison_json(valid.replace('"matched": 0','"matched": NaN'))
+            parse_saved_network_comparison_json(payload)
 
     def test_saved_comparison_parser_rejects_wrong_schema_extra_fields_and_limits(self):
         import json
