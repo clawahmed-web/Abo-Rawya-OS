@@ -374,3 +374,6 @@
 
 
 - 176 candidate: harden the offline comparison-summary parser against unencodable Python strings and lone Unicode surrogates, and require positive integer byte limits (reject bool/float/string values). Added regression tests for raw unpaired surrogates, JSON-escaped surrogate values and invalid parser limits, plus documentation. Branch qa/patch-176, parent exact SHA 095c5db786f86318b0d96e0a6bc434aa81749539; exact-head triple QA pending. No live VM or manual Qt UI acceptance claimed.
+
+
+- 177 candidate: harden offline comparison of imported report metadata before set operations and sorting. Validate bounded UTF-8 source/error labels, bounded report states and map sizes, and correlation count keys/values; reject mixed key types, lone surrogates, negative values and booleans. Added positive-path-preserving negative tests and documentation. Branch qa/patch-177, parent exact Patch 176 SHA e3dff08f4c4dcbf6a1a19a72021714f55f59fa60; fresh exact-SHA triple QA pending. No live VM or manual Qt UI acceptance claimed.
