@@ -126,18 +126,47 @@ def parse_network_diagnostic_json(payload, max_bytes=2 * 1024 * 1024):
 
 
 def compare_saved_network_diagnostics(before, after):
-    """Compare two validated offline reports using metadata only."""
-    for label, report in (("before", before), ("after", after)):
+    """Compare two offline reports using bounded, validated metadata only."""
+    def valid_label(value):
+        if not isinstance(value, str) or not value or len(value) > 128:
+            return False
+        try:
+            value.encode("utf-8")
+        except UnicodeEncodeError:
+            return False
+        return True
+
+    def validate_report(label, report):
         if not isinstance(report, dict):
             raise ValueError("{} diagnostic report must be an object".format(label))
         if not isinstance(report.get("reports"), dict) or not isinstance(report.get("errors"), dict):
             raise ValueError("{} diagnostic report has an invalid envelope".format(label))
-        if not isinstance(report.get("state"), str):
-            raise ValueError("{} diagnostic report state must be a string".format(label))
+        state = report.get("state")
+        if not isinstance(state, str) or len(state) > 512:
+            raise ValueError("{} diagnostic report state must be a bounded UTF-8 string".format(label))
+        try:
+            state.encode("utf-8")
+        except UnicodeEncodeError as exc:
+            raise ValueError("{} diagnostic report state must be a bounded UTF-8 string".format(label)) from exc
+        for field in ("reports", "errors"):
+            keys = report[field]
+            if len(keys) > 256 or any(not valid_label(key) for key in keys):
+                raise ValueError("{} diagnostic report {} keys are invalid or unbounded".format(label, field))
+        correlation = report.get("correlation")
+        values = correlation.get("counts") if isinstance(correlation, dict) else None
+        if values is not None:
+            if not isinstance(values, dict) or len(values) > 128:
+                raise ValueError("{} diagnostic report correlation counts are invalid".format(label))
+            if any(not valid_label(key) or not isinstance(value, int)
+                   or isinstance(value, bool) or value < 0 for key, value in values.items()):
+                raise ValueError("{} diagnostic report correlation counts are invalid".format(label))
 
+    validate_report("before", before)
+    validate_report("after", after)
     before_uuid = before.get("uuid")
     after_uuid = after.get("uuid")
-    if isinstance(before_uuid, str) and _UUID.fullmatch(before_uuid) and isinstance(after_uuid, str) and _UUID.fullmatch(after_uuid):
+    if (isinstance(before_uuid, str) and _UUID.fullmatch(before_uuid)
+            and isinstance(after_uuid, str) and _UUID.fullmatch(after_uuid)):
         identity = "same-guest" if before_uuid.lower() == after_uuid.lower() else "different-guests"
     else:
         identity = "unknown-or-redacted"
@@ -150,12 +179,7 @@ def compare_saved_network_diagnostics(before, after):
     def counts(report):
         correlation = report.get("correlation")
         values = correlation.get("counts") if isinstance(correlation, dict) else None
-        if not isinstance(values, dict):
-            return {}
-        return {
-            str(key): value for key, value in values.items()
-            if isinstance(key, str) and isinstance(value, int) and not isinstance(value, bool)
-        }
+        return dict(values) if isinstance(values, dict) else {}
 
     return {
         "identity": identity,

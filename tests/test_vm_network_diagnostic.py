@@ -285,5 +285,32 @@ class GuestNetworkDiagnosticTests(unittest.TestCase):
                     parse_saved_network_comparison_json(b"{}",max_bytes=limit)
 
 
+    def test_offline_comparison_rejects_untrusted_metadata_keys_and_unicode(self):
+        base={"uuid":UUID,"state":"partial","reports":{},"errors":{}}
+        invalid=dict(base);invalid["reports"]={1:"unexpected"}
+        with self.assertRaisesRegex(ValueError,"keys are invalid"):
+            compare_saved_network_diagnostics(invalid,base)
+        invalid=dict(base);invalid["errors"]={chr(0xD800):"bad"}
+        with self.assertRaisesRegex(ValueError,"keys are invalid"):
+            compare_saved_network_diagnostics(invalid,base)
+        invalid=dict(base);invalid["state"]=chr(0xD800)
+        with self.assertRaisesRegex(ValueError,"bounded UTF-8"):
+            compare_saved_network_diagnostics(invalid,base)
+        invalid=dict(base);invalid["correlation"]={"counts":{"matched":-1}}
+        with self.assertRaisesRegex(ValueError,"correlation counts"):
+            compare_saved_network_diagnostics(invalid,base)
+        invalid=dict(base);invalid["correlation"]={"counts":{"matched":True}}
+        with self.assertRaisesRegex(ValueError,"correlation counts"):
+            compare_saved_network_diagnostics(invalid,base)
+
+    def test_offline_comparison_rejects_unbounded_metadata(self):
+        base={"uuid":UUID,"state":"partial","reports":{},"errors":{}}
+        invalid=dict(base);invalid["state"]="x"*513
+        with self.assertRaisesRegex(ValueError,"bounded UTF-8"):
+            compare_saved_network_diagnostics(invalid,base)
+        invalid=dict(base);invalid["reports"]={"source_{}".format(i):{} for i in range(257)}
+        with self.assertRaisesRegex(ValueError,"keys are invalid"):
+            compare_saved_network_diagnostics(invalid,base)
+
 if __name__ == "__main__":
     unittest.main()
