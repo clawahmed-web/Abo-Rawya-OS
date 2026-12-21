@@ -268,13 +268,13 @@ class GuestNetworkDiagnosticTests(unittest.TestCase):
     def test_saved_comparison_parser_rejects_unencodable_and_escaped_surrogates(self):
         import json
         with self.assertRaisesRegex(ValueError,"UTF-8 JSON"):
-            parse_saved_network_comparison_json('{"schema":"bad"}\\ud800')
+            parse_saved_network_comparison_json('{"schema":"bad"}'+chr(0xD800))
         result=compare_saved_network_diagnostics(
             {"uuid":UUID,"state":"partial","reports":{},"errors":{}},
             {"uuid":UUID,"state":"partial","reports":{},"errors":{}},
         )
         invalid=json.loads(serialize_saved_network_comparison(result))
-        invalid["sources_added"]=["\\ud800"]
+        invalid["sources_added"]=[chr(0xD800)]
         with self.assertRaisesRegex(ValueError,"UTF-8 string|invalid category"):
             parse_saved_network_comparison_json(json.dumps(invalid))
 
