@@ -105,7 +105,7 @@ def parse_network_diagnostic_json(payload, max_bytes=2 * 1024 * 1024):
             object_pairs_hook=unique_object,
             parse_constant=reject_constant,
         )
-    except (UnicodeDecodeError, json.JSONDecodeError, RecursionError) as exc:
+    except (UnicodeEncodeError, UnicodeDecodeError, json.JSONDecodeError, RecursionError) as exc:
         raise ValueError("Report is not valid bounded UTF-8 JSON") from exc
 
     if not isinstance(report, dict):
@@ -248,6 +248,8 @@ def parse_saved_network_comparison_json(payload, max_bytes=2 * 1024 * 1024):
 
     if not isinstance(payload, (bytes, str)):
         raise ValueError("A UTF-8 comparison payload is required")
+    if not isinstance(max_bytes, int) or isinstance(max_bytes, bool) or max_bytes <= 0:
+        raise ValueError("Comparison byte limit must be a positive integer")
     try:
         raw = payload if isinstance(payload, bytes) else payload.encode("utf-8")
         if not raw or len(raw) > max_bytes:
@@ -283,15 +285,25 @@ def parse_saved_network_comparison_json(payload, max_bytes=2 * 1024 * 1024):
         raise ValueError("Unsupported comparison schema")
     if report["identity"] not in ("same-guest", "different-guests", "unknown-or-redacted"):
         raise ValueError("Comparison identity is invalid")
+
+    def valid_text(value):
+        if not isinstance(value, str):
+            return False
+        try:
+            value.encode("utf-8")
+        except UnicodeEncodeError:
+            return False
+        return True
+
     for field in ("before_state", "after_state", "comparison_boundary"):
         value = report[field]
-        if not isinstance(value, str) or len(value) > 512:
-            raise ValueError("Comparison {} must be a bounded string".format(field))
+        if not valid_text(value) or len(value) > 512:
+            raise ValueError("Comparison {} must be a bounded UTF-8 string".format(field))
     for field in ("sources_added", "sources_removed", "error_categories_added", "error_categories_removed"):
         values = report[field]
         if not isinstance(values, list) or len(values) > 256:
             raise ValueError("Comparison {} must be a bounded list".format(field))
-        if any(not isinstance(item, str) or not item or len(item) > 128 for item in values):
+        if any(not valid_text(item) or not item or len(item) > 128 for item in values):
             raise ValueError("Comparison {} contains an invalid category".format(field))
         if len(values) != len(set(values)):
             raise ValueError("Comparison {} contains duplicate categories".format(field))
@@ -299,7 +311,7 @@ def parse_saved_network_comparison_json(payload, max_bytes=2 * 1024 * 1024):
         values = report[field]
         if not isinstance(values, dict) or len(values) > 128:
             raise ValueError("Comparison {} must be a bounded object".format(field))
-        if any(not isinstance(key, str) or not key or len(key) > 128
+        if any(not valid_text(key) or not key or len(key) > 128
                or not isinstance(value, int) or isinstance(value, bool) or value < 0
                for key, value in values.items()):
             raise ValueError("Comparison {} contains invalid counts".format(field))
