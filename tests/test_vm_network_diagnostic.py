@@ -312,5 +312,42 @@ class GuestNetworkDiagnosticTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"keys are invalid"):
             compare_saved_network_diagnostics(invalid,base)
 
+    def test_offline_comparison_serializer_enforces_parser_limits(self):
+        base={"identity":"same-guest","before_state":"partial","after_state":"partial",
+              "sources_added":["guest_agent"],"sources_removed":[],
+              "error_categories_added":[],"error_categories_removed":[],
+              "correlation_counts_before":{"matched":1},"correlation_counts_after":{"matched":2},
+              "comparison_boundary":"offline"}
+        invalid=dict(base);invalid["before_state"]="x"*513
+        with self.assertRaisesRegex(ValueError,"bounded UTF-8"):
+            serialize_saved_network_comparison(invalid)
+        invalid=dict(base);invalid["sources_added"]=["x"*129]
+        with self.assertRaisesRegex(ValueError,"invalid category"):
+            serialize_saved_network_comparison(invalid)
+        invalid=dict(base);invalid["sources_added"]=[chr(0xD800)]
+        with self.assertRaisesRegex(ValueError,"invalid category"):
+            serialize_saved_network_comparison(invalid)
+        invalid=dict(base);invalid["sources_added"]=["duplicate","duplicate"]
+        with self.assertRaisesRegex(ValueError,"duplicate categories"):
+            serialize_saved_network_comparison(invalid)
+        invalid=dict(base);invalid["sources_added"]=["source_{}".format(i) for i in range(257)]
+        with self.assertRaisesRegex(ValueError,"bounded list"):
+            serialize_saved_network_comparison(invalid)
+        invalid=dict(base);invalid["correlation_counts_before"]={"count_{}".format(i):i for i in range(129)}
+        with self.assertRaisesRegex(ValueError,"bounded object"):
+            serialize_saved_network_comparison(invalid)
+        invalid=dict(base);invalid["correlation_counts_before"]={chr(0xD800):1}
+        with self.assertRaisesRegex(ValueError,"invalid counts"):
+            serialize_saved_network_comparison(invalid)
+
+    def test_offline_comparison_serializer_output_is_accepted_by_strict_parser(self):
+        base={"identity":"same-guest","before_state":"partial","after_state":"complete",
+              "sources_added":["guest_agent","dhcp_leases"],"sources_removed":[],
+              "error_categories_added":[],"error_categories_removed":["guest_agent"],
+              "correlation_counts_before":{"matched":1},"correlation_counts_after":{"matched":2},
+              "comparison_boundary":"Offline only"}
+        encoded=serialize_saved_network_comparison(base)
+        self.assertEqual(parse_saved_network_comparison_json(encoded),parse_saved_network_comparison_json(encoded.encode("utf-8")))
+
 if __name__ == "__main__":
     unittest.main()
