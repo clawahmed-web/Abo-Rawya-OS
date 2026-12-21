@@ -240,3 +240,67 @@ def serialize_saved_network_comparison(result):
         raise ValueError("Comparison boundary must be a string")
     normalized["comparison_boundary"] = boundary
     return json.dumps(normalized, ensure_ascii=False, indent=2, sort_keys=True, allow_nan=False) + chr(10)
+
+
+def parse_saved_network_comparison_json(payload, max_bytes=2 * 1024 * 1024):
+    """Parse a bounded, versioned offline comparison summary; never execute input."""
+    import json
+
+    if not isinstance(payload, (bytes, str)):
+        raise ValueError("A UTF-8 comparison payload is required")
+    try:
+        raw = payload if isinstance(payload, bytes) else payload.encode("utf-8")
+        if not raw or len(raw) > max_bytes:
+            raise ValueError("Comparison is empty or exceeds the 2 MiB import limit")
+        decoded = raw.decode("utf-8")
+
+        def unique_object(pairs):
+            result = {}
+            for key, value in pairs:
+                if key in result:
+                    raise ValueError("Duplicate JSON object key: {}".format(key))
+                result[key] = value
+            return result
+
+        def reject_constant(value):
+            raise ValueError("Non-finite JSON number is not allowed: {}".format(value))
+
+        report = json.loads(decoded, object_pairs_hook=unique_object, parse_constant=reject_constant)
+    except (UnicodeDecodeError, json.JSONDecodeError, RecursionError) as exc:
+        raise ValueError("Comparison is not valid bounded UTF-8 JSON") from exc
+
+    if not isinstance(report, dict):
+        raise ValueError("Comparison root must be an object")
+    required = {
+        "schema", "identity", "before_state", "after_state",
+        "sources_added", "sources_removed", "error_categories_added",
+        "error_categories_removed", "correlation_counts_before",
+        "correlation_counts_after", "comparison_boundary",
+    }
+    if set(report) != required:
+        raise ValueError("Comparison fields do not match the versioned schema")
+    if report["schema"] != "abo-rawya.network-comparison.v1":
+        raise ValueError("Unsupported comparison schema")
+    if report["identity"] not in ("same-guest", "different-guests", "unknown-or-redacted"):
+        raise ValueError("Comparison identity is invalid")
+    for field in ("before_state", "after_state", "comparison_boundary"):
+        value = report[field]
+        if not isinstance(value, str) or len(value) > 512:
+            raise ValueError("Comparison {} must be a bounded string".format(field))
+    for field in ("sources_added", "sources_removed", "error_categories_added", "error_categories_removed"):
+        values = report[field]
+        if not isinstance(values, list) or len(values) > 256:
+            raise ValueError("Comparison {} must be a bounded list".format(field))
+        if any(not isinstance(item, str) or not item or len(item) > 128 for item in values):
+            raise ValueError("Comparison {} contains an invalid category".format(field))
+        if len(values) != len(set(values)):
+            raise ValueError("Comparison {} contains duplicate categories".format(field))
+    for field in ("correlation_counts_before", "correlation_counts_after"):
+        values = report[field]
+        if not isinstance(values, dict) or len(values) > 128:
+            raise ValueError("Comparison {} must be a bounded object".format(field))
+        if any(not isinstance(key, str) or not key or len(key) > 128
+               or not isinstance(value, int) or isinstance(value, bool) or value < 0
+               for key, value in values.items()):
+            raise ValueError("Comparison {} contains invalid counts".format(field))
+    return report

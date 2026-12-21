@@ -48,3 +48,6 @@ Evidence: 089 actual Android emulator fixture success, not Waydroid. 090 actual 
 
 
 170: export the latest consolidated read-only network diagnosis as UTF-8 JSON via an explicit save dialog and atomic file write. Guest selection/connection changes invalidate the cached report. The exported file may contain guest UUID, MAC and private IP details; inspect before sharing. No automatic upload is performed. See docs/VM_NETWORK_REPORT_EXPORT.md.
+
+
+175: Windows Bridge can review an exported offline comparison summary from a local JSON file. The importer is bounded to 2 MiB, validates the exact versioned allowlist, rejects duplicate keys/non-finite numbers/unknown fields and displays plain text only. It does not contact a guest or network. See docs/VM_NETWORK_REPORT_EXPORT.md.

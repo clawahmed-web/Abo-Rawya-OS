@@ -1,7 +1,7 @@
 import sys, unittest
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "config/includes.chroot/usr/lib/abo-rawya"))
-from vm_network_diagnostic import diagnose_guest_network, serialize_network_diagnostic, redact_network_diagnostic, parse_network_diagnostic_json, compare_saved_network_diagnostics, serialize_saved_network_comparison
+from vm_network_diagnostic import diagnose_guest_network, serialize_network_diagnostic, redact_network_diagnostic, parse_network_diagnostic_json, compare_saved_network_diagnostics, serialize_saved_network_comparison, parse_saved_network_comparison_json
 
 UUID = "12345678-1234-1234-1234-123456789abc"
 LEASES = {"uuid": UUID, "leases": [{"mac":"52:54:00:12:34:56","ip":"192.168.122.10"}]}
@@ -213,6 +213,57 @@ class GuestNetworkDiagnosticTests(unittest.TestCase):
         invalid=dict(base);invalid["identity"]="maybe-same"
         with self.assertRaisesRegex(ValueError,"identity"):
             serialize_saved_network_comparison(invalid)
+
+
+
+    def test_saved_comparison_parser_round_trips_exported_summary(self):
+        result=compare_saved_network_diagnostics(
+            {"uuid":UUID,"state":"partial","reports":{"libvirt_nics":{}},"errors":{"agent":"offline"}},
+            {"uuid":UUID,"state":"snapshots-collected","reports":{"libvirt_nics":{},"dhcp_leases":{}},"errors":{}},
+        )
+        encoded=serialize_saved_network_comparison(result)
+        parsed=parse_saved_network_comparison_json(encoded.encode("utf-8"))
+        self.assertEqual(parsed["schema"],"abo-rawya.network-comparison.v1")
+        self.assertEqual(parsed["identity"],"same-guest")
+        self.assertEqual(parsed["sources_added"],["dhcp_leases"])
+        self.assertEqual(parsed["error_categories_removed"],["agent"])
+        self.assertNotIn("uuid",parsed)
+
+    def test_saved_comparison_parser_rejects_duplicate_keys_and_nonfinite_values(self):
+        import json
+        with self.assertRaisesRegex(ValueError,"Duplicate JSON"):
+            parse_saved_network_comparison_json(b'{"schema":"x","schema":"y"}')
+        result=compare_saved_network_diagnostics(
+            {"uuid":UUID,"state":"partial","reports":{},"errors":{}},
+            {"uuid":UUID,"state":"partial","reports":{},"errors":{}},
+        )
+        invalid=json.loads(serialize_saved_network_comparison(result))
+        invalid["correlation_counts_before"]={"matched":float("nan")}
+        payload=json.dumps(invalid).encode("utf-8")
+        with self.assertRaisesRegex(ValueError,"Non-finite"):
+            parse_saved_network_comparison_json(payload)
+
+    def test_saved_comparison_parser_rejects_wrong_schema_extra_fields_and_limits(self):
+        import json
+        valid=json.loads(serialize_saved_network_comparison(compare_saved_network_diagnostics(
+            {"uuid":UUID,"state":"partial","reports":{},"errors":{}},
+            {"uuid":UUID,"state":"partial","reports":{},"errors":{}},
+        )))
+        invalid=dict(valid);invalid["schema"]="abo-rawya.network-comparison.v2"
+        with self.assertRaisesRegex(ValueError,"Unsupported"):
+            parse_saved_network_comparison_json(json.dumps(invalid))
+        invalid=dict(valid);invalid["guest_uuid"]="secret"
+        with self.assertRaisesRegex(ValueError,"fields"):
+            parse_saved_network_comparison_json(json.dumps(invalid))
+        with self.assertRaisesRegex(ValueError,"2 MiB"):
+            parse_saved_network_comparison_json(b"{}",max_bytes=1)
+        invalid=dict(valid);invalid["correlation_counts_before"]={"matched":float("nan")}
+        with self.assertRaisesRegex(ValueError,"Non-finite"):
+            parse_saved_network_comparison_json(json.dumps(invalid))
+        with self.assertRaisesRegex(ValueError,"Duplicate JSON"):
+            parse_saved_network_comparison_json(b'{"schema":"x","schema":"y"}')
+        with self.assertRaisesRegex(ValueError,"UTF-8"):
+            parse_saved_network_comparison_json(bytes([255]))
 
 if __name__ == "__main__":
     unittest.main()

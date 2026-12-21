@@ -42,3 +42,18 @@ The comparison is metadata-only and offline. It does not contact libvirt, a VM,
 the guest agent, or any network endpoint. Export is available only after a
 successful comparison. Treat the exported file as a summary, not as a replacement
 for the original evidence reports.
+
+
+## Patch 175 — review an exported comparison summary
+
+Windows Bridge can now reopen a Patch 174 comparison-summary JSON file using
+**Review saved comparison summary (offline)**. The importer accepts only the
+versioned `abo-rawya.network-comparison.v1` envelope and its explicit allowlist
+of summary fields. It is bounded to 2 MiB, requires UTF-8, rejects duplicate keys,
+non-finite numbers, unsupported schema versions, unknown fields, malformed
+category lists and invalid correlation counts. The display is plain text.
+
+This is a summary viewer only. It does not load the original reports, associate
+the summary with a live guest, invoke libvirt, execute guest commands or perform
+network requests. Keep the original evidence reports separately if they are
+needed for later analysis.
