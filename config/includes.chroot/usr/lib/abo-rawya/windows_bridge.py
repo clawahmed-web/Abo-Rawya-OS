@@ -13,7 +13,7 @@ from vm_dhcp_leases import inspect_guest_dhcp_leases
 from vm_guest_agent import inspect_guest_agent_interfaces
 from vm_network_compare import compare_guest_network_reports
 from vm_guest_agent_info import inspect_guest_agent_capabilities
-from vm_network_diagnostic import diagnose_guest_network,serialize_network_diagnostic,redact_network_diagnostic,parse_network_diagnostic_json,compare_saved_network_diagnostics,serialize_saved_network_comparison,parse_saved_network_comparison_json
+from vm_network_diagnostic import diagnose_guest_network,serialize_network_diagnostic,redact_network_diagnostic,parse_network_diagnostic_json,compare_saved_network_diagnostics,serialize_saved_network_comparison,parse_saved_network_comparison_json,audit_network_diagnostic_privacy
 from vm_create import define_new
 from vm_disk import create_disk,inspect_disk
 from vm_install_media import inspect_iso
@@ -46,6 +46,9 @@ class WindowsBridge(QWidget):
         compare_network=QPushButton("Compare guest addresses with DHCP leases");compare_network.clicked.connect(self.compare_selected_guest_network);layout.addWidget(compare_network)
         agent_info=QPushButton("Check QEMU guest-agent health and capabilities");agent_info.clicked.connect(self.inspect_selected_guest_agent_info);layout.addWidget(agent_info)
         self.last_network_diagnostic=None
+        self.last_network_privacy_audit=None
+        privacy_audit=QPushButton("Audit last network report for identifiers (local)")
+        privacy_audit.clicked.connect(self.audit_last_network_diagnostic);layout.addWidget(privacy_audit)
         network_diagnosis=QPushButton("Diagnose selected guest network (read-only)");network_diagnosis.clicked.connect(self.diagnose_selected_guest_network);layout.addWidget(network_diagnosis)
         export_diagnostic=QPushButton("Export last network report (includes guest IP/MAC details)");export_diagnostic.clicked.connect(self.export_network_diagnostic);layout.addWidget(export_diagnostic)
         export_redacted=QPushButton("Export privacy-redacted network report");export_redacted.clicked.connect(lambda: self.export_network_diagnostic(redact=True));layout.addWidget(export_redacted)
@@ -55,8 +58,8 @@ class WindowsBridge(QWidget):
         export_comparison=QPushButton("Export last offline comparison (metadata only)");export_comparison.clicked.connect(self.export_saved_network_comparison);layout.addWidget(export_comparison)
         review_comparison=QPushButton("Review saved comparison summary (offline)");review_comparison.clicked.connect(self.review_saved_network_comparison);layout.addWidget(review_comparison)
         self.items=QListWidget();layout.addWidget(self.items)
-        self.connection.currentIndexChanged.connect(lambda _: (self.items.clear(), setattr(self,"last_network_diagnostic",None)))
-        self.items.currentItemChanged.connect(lambda *_: setattr(self,"last_network_diagnostic",None))
+        self.connection.currentIndexChanged.connect(lambda _: (self.items.clear(), setattr(self,"last_network_diagnostic",None), setattr(self,"last_network_privacy_audit",None)))
+        self.items.currentItemChanged.connect(lambda *_: (setattr(self,"last_network_diagnostic",None), setattr(self,"last_network_privacy_audit",None)))
         for label,callback in (("Refresh local guests",self.refresh),("Start selected guest",lambda:self.action("start")),("Request graceful shutdown",lambda:self.action("stop")),("Open guest display",self.open_console)):
             button=QPushButton(label);button.clicked.connect(callback);layout.addWidget(button)
         self.status=QLabel("No guest queried. Windows must already be configured.");self.status.setWordWrap(True);layout.addWidget(self.status)
@@ -361,6 +364,30 @@ class WindowsBridge(QWidget):
         except (OSError,ValueError) as e:
             self.status.setText("Offline report rejected: "+str(e))
             return False
+    def audit_last_network_diagnostic(self):
+        report=self.last_network_diagnostic
+        if report is None:
+            self.last_network_privacy_audit=None
+            self.status.setText("Run a guest network diagnosis before auditing its privacy.")
+            return False
+        try:
+            result=audit_network_diagnostic_privacy(report)
+            self.last_network_privacy_audit=result
+            kinds=", ".join(sorted({item["type"] for item in result["findings"]})) or "none detected"
+            completeness="Scan incomplete; inspect the report manually." if result["truncated"] else "Traversal limits were not reached."
+            self.status.setTextFormat(Qt.TextFormat.PlainText)
+            self.status.setText(
+                "Local privacy audit: {} potential identifier locations; types: {}. "
+                "Matched values are hidden. {} This heuristic can miss unusual or encoded identifiers; "
+                "review the actual export manually before sharing.".format(
+                    result["finding_count"],kinds,completeness)
+            )
+            return result
+        except (TypeError,ValueError) as e:
+            self.last_network_privacy_audit=None
+            self.status.setText("Local privacy audit could not inspect this report: "+str(e))
+            return False
+
     def export_network_diagnostic(self,redact=False):
         report=self.last_network_diagnostic
         if report is None:
