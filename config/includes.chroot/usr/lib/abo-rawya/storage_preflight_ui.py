@@ -1,0 +1,83 @@
+"""Read-only storage inventory dialog for installer preparation."""
+from PyQt6.QtCore import Qt
+from PyQt6.QtWidgets import (
+    QDialog, QVBoxLayout, QHBoxLayout, QLabel, QPushButton,
+    QTableWidget, QTableWidgetItem, QMessageBox,
+)
+from install_storage_preflight import collect_storage_inventory
+
+
+class StoragePreflightDialog(QDialog):
+    """Display a fresh inventory snapshot; never selects or modifies a disk."""
+
+    def __init__(self, parent=None, *, reader=collect_storage_inventory):
+        super().__init__(parent)
+        self.reader = reader
+        self.setWindowTitle("Storage preflight — read-only")
+        self.resize(760, 430)
+        outer = QVBoxLayout(self)
+        self.notice = QLabel(
+            "Read-only inventory. No disk is selected, mounted, partitioned, "
+            "formatted, or modified. This snapshot is advisory and can become stale."
+        )
+        self.notice.setWordWrap(True)
+        outer.addWidget(self.notice)
+        self.table = QTableWidget(0, 5)
+        self.table.setHorizontalHeaderLabels(
+            ["Device", "Capacity (bytes)", "Model / transport", "Mountpoints", "Assessment"]
+        )
+        self.table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
+        self.table.setSelectionMode(QTableWidget.SelectionMode.NoSelection)
+        self.table.setAlternatingRowColors(True)
+        outer.addWidget(self.table, 1)
+        self.status = QLabel("Inventory has not been read yet.")
+        self.status.setWordWrap(True)
+        outer.addWidget(self.status)
+        actions = QHBoxLayout()
+        self.refresh_button = QPushButton("Rescan devices")
+        self.close_button = QPushButton("Close")
+        actions.addWidget(self.refresh_button)
+        actions.addStretch()
+        actions.addWidget(self.close_button)
+        outer.addLayout(actions)
+        self.refresh_button.clicked.connect(self.refresh)
+        self.close_button.clicked.connect(self.reject)
+        self.refresh()
+
+    def refresh(self):
+        self.refresh_button.setEnabled(False)
+        try:
+            disks = self.reader()
+            if not isinstance(disks, list):
+                raise ValueError("Inventory reader returned an invalid result")
+            self.table.setRowCount(len(disks))
+            for row, disk in enumerate(disks):
+                if not isinstance(disk, dict):
+                    raise ValueError("Inventory contains an invalid device record")
+                device = str(disk["path"])
+                size = str(disk["size_bytes"])
+                identity = " / ".join(
+                    part for part in (str(disk.get("model", "")), str(disk.get("transport", "")))
+                    if part
+                )
+                mounts = ", ".join(disk.get("mountpoints", [])) or "None"
+                if disk.get("protected"):
+                    assessment = "PROTECTED — " + (
+                        ", ".join(disk.get("protection_reasons", [])) or "requires manual review"
+                    )
+                elif disk.get("manual_selection_allowed"):
+                    assessment = "Unprotected snapshot — manual review required"
+                else:
+                    assessment = "Not eligible for consideration"
+                for column, value in enumerate((device, size, identity, mounts, assessment)):
+                    item = QTableWidgetItem(value)
+                    item.setFlags(item.flags() & ~Qt.ItemFlag.ItemIsEditable)
+                    self.table.setItem(row, column, item)
+            self.status.setText(
+                "{} disk(s) read. This is not an install target selection.".format(len(disks))
+            )
+        except (OSError, RuntimeError, ValueError, KeyError, TypeError) as error:
+            self.table.setRowCount(0)
+            self.status.setText("Storage inventory unavailable: {}".format(error))
+        finally:
+            self.refresh_button.setEnabled(True)
