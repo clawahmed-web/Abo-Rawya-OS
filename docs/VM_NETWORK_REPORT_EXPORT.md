@@ -99,3 +99,19 @@ non-negative integer counts excluding booleans. Duplicate category labels and
 lone Unicode surrogates are rejected instead of emitting a file that the
 strict viewer cannot reopen. Regression tests cover the boundaries and verify
 that serialized output is accepted by the strict parser.
+
+
+## Patch 179 — local privacy audit before sharing
+
+The redacted-export helper cannot guarantee that arbitrary free-text errors or
+unexpected nested fields contain no identifiers. Patch 179 adds an explicit
+local audit helper for a diagnostic report before sharing. It scans string
+values and object keys for UUID, MAC, IPv4 and IPv6 patterns, reports only the
+field location and identifier type (never the matched value), and bounds the
+walk by caller-supplied positive node/depth limits. Findings are capped at 256;
+truncation is disclosed so an incomplete scan is not mistaken for a clean one.
+
+This is a heuristic review aid, not a proof of privacy: unusual encodings,
+obfuscated values and identifiers outside the supported patterns may be missed.
+It performs no file write, network request, libvirt call or VM action. Review the
+actual export manually even when the audit reports no findings.
