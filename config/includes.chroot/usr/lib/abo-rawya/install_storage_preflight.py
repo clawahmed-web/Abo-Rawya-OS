@@ -147,3 +147,49 @@ def collect_storage_inventory(runner=subprocess.run):
     if not isinstance(output, str):
         raise RuntimeError("Block-device inventory returned no text output")
     return parse_lsblk_inventory(output)
+
+
+def estimate_install_capacity(disks, required_bytes, reserve_bytes=0):
+    """Compare raw device capacity with a requested threshold; never infer free space.
+
+    Protected, mounted, read-only, malformed, or zero-capacity devices are never
+    reported as having install capacity. This is arithmetic on an lsblk snapshot,
+    not filesystem free-space measurement or install-target approval.
+    """
+    _positive_limit(required_bytes, "required_bytes")
+    if not isinstance(reserve_bytes, int) or isinstance(reserve_bytes, bool) or reserve_bytes < 0:
+        raise ValueError("reserve_bytes must be a non-negative integer")
+    if required_bytes > (2**63 - 1) - reserve_bytes:
+        raise ValueError("required and reserve byte counts exceed the supported limit")
+    if not isinstance(disks, list) or len(disks) > _MAX_NODES:
+        raise ValueError("disks must be a bounded list")
+    threshold = required_bytes + reserve_bytes
+    results = []
+    for disk in disks:
+        if not isinstance(disk, dict):
+            raise ValueError("disk entry must be an object")
+        path = disk.get("path")
+        size = disk.get("size_bytes")
+        if not isinstance(path, str) or not path.startswith("/dev/") or len(path) > 256:
+            raise ValueError("disk path is invalid")
+        if not isinstance(size, int) or isinstance(size, bool) or size < 0 or size > 2**63 - 1:
+            raise ValueError("disk capacity is invalid")
+        protected = disk.get("protected")
+        eligible = disk.get("manual_selection_allowed")
+        if not isinstance(protected, bool) or not isinstance(eligible, bool):
+            raise ValueError("disk protection flags are invalid")
+        if protected or not eligible or size == 0:
+            status = "protected-or-ineligible"
+        elif size < threshold:
+            status = "insufficient-raw-capacity"
+        else:
+            status = "raw-capacity-meets-threshold"
+        results.append({
+            "path": path,
+            "device_capacity_bytes": size,
+            "required_bytes": required_bytes,
+            "reserve_bytes": reserve_bytes,
+            "threshold_bytes": threshold,
+            "status": status,
+        })
+    return results
