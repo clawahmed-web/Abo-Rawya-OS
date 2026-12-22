@@ -1410,4 +1410,42 @@ class QtSmoke(unittest.TestCase):
             finally:
                 w.close()
 
+
+
+    def test_windows_bridge_local_privacy_audit_hides_values_and_handles_missing_report(self):
+        from PyQt6.QtWidgets import QPushButton
+        from windows_bridge import WindowsBridge
+        uuid="12345678-1234-1234-1234-123456789abc"
+        mac="52:54:00:12:34:56"
+        ipv4="192.168.122.10"
+        ipv6="2001:db8::1"
+        w=WindowsBridge(provider=lambda _uri:[])
+        try:
+            w.show();app.processEvents()
+            button=next(b for b in w.findChildren(QPushButton)
+                        if b.text()=="Audit last network report for identifiers (local)")
+            self.assertFalse(w.audit_last_network_diagnostic())
+            self.assertIn("before auditing",w.status.text())
+            w.last_network_diagnostic={
+                "uuid":uuid,
+                "errors":{"guest_agent":"failed for "+mac+" at "+ipv4+"; peer "+ipv6},
+                "state":"partial",
+            }
+            QTest.mouseClick(button,Qt.MouseButton.LeftButton)
+            result=w.last_network_privacy_audit
+            self.assertEqual(result["finding_count"],4)
+            self.assertEqual({item["type"] for item in result["findings"]},
+                             {"uuid","mac","ipv4","ipv6"})
+            self.assertIn("Matched values are hidden",w.status.text())
+            self.assertIn("review the actual export manually",w.status.text())
+            self.assertEqual(w.status.textFormat(),Qt.TextFormat.PlainText)
+            for secret in (uuid,mac,ipv4,ipv6):
+                self.assertNotIn(secret,w.status.text())
+            w.items.addItem("selection reset fixture")
+            w.items.setCurrentRow(0)
+            self.assertIsNone(w.last_network_privacy_audit)
+        finally:
+            w.close()
+
+
 if __name__=="__main__":unittest.main()
