@@ -115,3 +115,19 @@ This is a heuristic review aid, not a proof of privacy: unusual encodings,
 obfuscated values and identifiers outside the supported patterns may be missed.
 It performs no file write, network request, libvirt call or VM action. Review the
 actual export manually even when the audit reports no findings.
+
+
+## Patch 180 — Windows Bridge privacy-audit action
+
+Windows Bridge now exposes **Audit last network report for identifiers (local)**
+after a successful read-only guest-network diagnosis. The action runs the Patch
+179 bounded scanner against the in-memory report and displays only the count and
+types of potential identifier locations; matched values are never copied into
+the status label. It explicitly warns that this heuristic can miss unusual or
+encoded values and that the actual export still requires manual review. The
+result is cleared when the selected guest or connection changes. The action
+performs no file write, libvirt operation, guest command or network request.
+
+Qt smoke coverage verifies the visible action, missing-report behavior, UUID/MAC/
+IPv4/IPv6 detection, no-value disclosure in the UI, and reset behavior. This is
+an audit aid, not a privacy guarantee or automatic export blocker.
