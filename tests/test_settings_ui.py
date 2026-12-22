@@ -6,3 +6,16 @@ class SettingsTests(unittest.TestCase):
         s=(root/"usr/lib/abo-rawya/settings.py").read_text();ast.parse(s)
         for k in ("setRange(48,180)","setRange(.2,2)","save(p)","fill(DEFAULTS)"):self.assertIn(k,s)
         self.assertIn("settings.py",(root/"usr/share/applications/abo-rawya-settings.desktop").read_text())
+    def test_storage_preflight_is_exposed_as_read_only_settings_dialog(self):
+        root=Path(__file__).resolve().parents[1]/"config/includes.chroot"
+        settings=(root/"usr/lib/abo-rawya/settings.py").read_text()
+        ui=(root/"usr/lib/abo-rawya/storage_preflight_ui.py").read_text()
+        ast.parse(settings);ast.parse(ui)
+        self.assertIn("StoragePreflightDialog",settings)
+        self.assertIn("open_storage_preflight",settings)
+        self.assertIn("No disk is selected",ui)
+        self.assertIn("Rescan devices",ui)
+        self.assertIn("NoSelection",ui)
+        self.assertNotIn("subprocess.run",ui)
+        self.assertNotIn("parted",ui)
+        self.assertNotIn("mkfs",ui)
