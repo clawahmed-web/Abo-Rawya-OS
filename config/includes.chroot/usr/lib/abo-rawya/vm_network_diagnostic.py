@@ -276,7 +276,7 @@ def serialize_saved_network_comparison(result):
             raise ValueError("Comparison {} must be a bounded object".format(field))
         if any(not valid_text(key, 128) or not isinstance(value, int)
                or isinstance(value, bool) or value < 0 for key, value in values.items()):
-            raise ValueError("Comparison {} contains invalid counts".format(field))
+            raise ValueError("Comparison {} counts must be non-negative integers with bounded UTF-8 keys".format(field))
         normalized[field] = dict(sorted(values.items()))
     return json.dumps(normalized, ensure_ascii=False, indent=2, sort_keys=True, allow_nan=False) + chr(10)
 
