@@ -19,3 +19,6 @@ Patch 157 candidate adds automated lifecycle coverage for explicitly selected ex
 
 
 Patch 181 adds a bounded read-only storage inventory preflight for the future installer. It parses a fixed `lsblk --json --bytes` inventory, omits serial numbers, marks disks protected when they or child partitions are mounted or read-only, and permits only an advisory manual-selection flag for unmounted writable disks. No partitioning, formatting, mounting, unmounting or disk write occurs. See `docs/INSTALL_STORAGE_PREFLIGHT.md`; physical-device safety and installer acceptance remain unverified.
+
+
+Patch 182 exposes the read-only storage inventory dialog from Settings. It is a visibility and review aid only: no disk selection or installation action is provided, and rescanning is required to refresh the snapshot. The dialog does not perform any storage mutation. See `docs/STORAGE_PREFLIGHT_UI.md`.
