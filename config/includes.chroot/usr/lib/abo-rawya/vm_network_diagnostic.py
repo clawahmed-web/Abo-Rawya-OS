@@ -236,6 +236,92 @@ def redact_network_diagnostic(report):
     return walk(result)
 
 
+
+def audit_network_diagnostic_privacy(report, max_nodes=10000, max_depth=32):
+    """Find likely UUID, MAC and IP values without returning the values themselves."""
+    import ipaddress
+
+    if not isinstance(report, (dict, list)):
+        raise ValueError("A diagnostic report object or list is required")
+    if (not isinstance(max_nodes, int) or isinstance(max_nodes, bool) or max_nodes <= 0
+            or not isinstance(max_depth, int) or isinstance(max_depth, bool) or max_depth <= 0):
+        raise ValueError("Audit traversal limits must be positive integers")
+
+    patterns = (
+        ("uuid", re.compile(r"(?i)(?<![0-9a-f])[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}(?![0-9a-f])")),
+        ("mac", re.compile(r"(?i)(?<![0-9a-f])(?:[0-9a-f]{2}[:-]){5}[0-9a-f]{2}(?![0-9a-f])")),
+        ("ipv4", re.compile(r"(?<![0-9.])(?:[0-9]{1,3}\\.){3}[0-9]{1,3}(?![0-9.])")),
+        ("ipv6", re.compile(r"(?i)(?<![0-9a-f:])(?:[0-9a-f]{1,4}:){2,7}[0-9a-f]{0,4}(?![0-9a-f:])|(?<![0-9a-f:])(?:[0-9a-f]{1,4}:){1,7}:(?![0-9a-f:])")),
+    )
+    findings = []
+    seen = set()
+    visited = 0
+    truncated = False
+
+    def inspect_text(value, path):
+        nonlocal truncated
+        for kind, pattern in patterns:
+            for match in pattern.finditer(value):
+                token = match.group(0)
+                valid = True
+                if kind == "ipv4":
+                    try:
+                        ipaddress.IPv4Address(token)
+                    except ValueError:
+                        valid = False
+                elif kind == "ipv6":
+                    try:
+                        ipaddress.IPv6Address(token)
+                    except ValueError:
+                        valid = False
+                if not valid:
+                    continue
+                item = (path, kind)
+                if item in seen:
+                    continue
+                seen.add(item)
+                if len(findings) < 256:
+                    findings.append({"path": path, "type": kind})
+                else:
+                    truncated = True
+
+    def walk(value, path, depth):
+        nonlocal visited, truncated
+        if visited >= max_nodes:
+            truncated = True
+            return
+        visited += 1
+        if depth > max_depth:
+            truncated = True
+            return
+        if isinstance(value, dict):
+            for index, (key, item) in enumerate(value.items()):
+                if visited >= max_nodes:
+                    truncated = True
+                    break
+                key_path = "{}[key:{}]".format(path, index)
+                if isinstance(key, str):
+                    inspect_text(key, key_path)
+                walk(item, "{}[{}]".format(path, index), depth + 1)
+        elif isinstance(value, list):
+            for index, item in enumerate(value):
+                if visited >= max_nodes:
+                    truncated = True
+                    break
+                walk(item, "{}[{}]".format(path, index), depth + 1)
+        elif isinstance(value, str):
+            inspect_text(value, path)
+
+    walk(report, "$", 0)
+    return {
+        "findings": findings,
+        "finding_count": len(seen),
+        "visited_nodes": visited,
+        "truncated": truncated,
+        "boundary": "Local text scan only; no values are returned and no network or VM is contacted.",
+    }
+
+
 def serialize_saved_network_comparison(result):
     """Serialize a bounded allowlisted offline comparison summary."""
     import json
