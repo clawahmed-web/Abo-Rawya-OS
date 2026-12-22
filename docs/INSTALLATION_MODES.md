@@ -16,3 +16,6 @@ Patch 154 verified (50324399181, actual EN/AR captures reviewed). Patch 155 cand
 
 
 Patch 157 candidate adds automated lifecycle coverage for explicitly selected existing local libvirt guests: start only when shut off, graceful shutdown only when running, and console launch planning only for a running guest. Tests include invalid UUID, remote URI, missing viewer, wrong-state and libvirt-failure cases. These are isolated mocked lifecycle tests; they do not boot or install a licensed Windows guest and do not prove guest networking or application compatibility. Fresh exact-SHA triple QA and actual licensed-guest VM evidence remain separate requirements.
+
+
+Patch 181 adds a bounded read-only storage inventory preflight for the future installer. It parses a fixed `lsblk --json --bytes` inventory, omits serial numbers, marks disks protected when they or child partitions are mounted or read-only, and permits only an advisory manual-selection flag for unmounted writable disks. No partitioning, formatting, mounting, unmounting or disk write occurs. See `docs/INSTALL_STORAGE_PREFLIGHT.md`; physical-device safety and installer acceptance remain unverified.
