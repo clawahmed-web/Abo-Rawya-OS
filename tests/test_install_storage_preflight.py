@@ -6,7 +6,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "config/includes.chroot/usr/lib/abo-rawya"))
-from install_storage_preflight import collect_storage_inventory, parse_lsblk_inventory
+from install_storage_preflight import collect_storage_inventory, parse_lsblk_inventory, estimate_install_capacity
 
 
 def fixture():
