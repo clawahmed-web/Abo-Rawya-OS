@@ -36,6 +36,8 @@ class Settings(QWidget):
         InstallationModes(self).exec()
     def open_defensive_lab(self):
         DefensiveLab(self).exec()
+    def open_storage_preflight(self):
+        StoragePreflightDialog(self).exec()
     def compare_file_managers(self):
         FileManagerSetup(self).exec()
         self.file_manager.setCurrentIndex(self.file_manager.findData(load()['file_manager']))
