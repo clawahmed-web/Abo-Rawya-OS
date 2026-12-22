@@ -1204,6 +1204,18 @@ class QtSmoke(unittest.TestCase):
             self.assertIn("installed status unknown",w.review_result.toPlainText())
         finally:w.close()
 
+    def test_storage_preflight_settings_entry(self):
+        from PyQt6.QtWidgets import QPushButton
+        w=Settings()
+        try:
+            button=next(b for b in w.findChildren(QPushButton)
+                        if b.text()=="Storage preflight — read-only")
+            with patch("settings.StoragePreflightDialog") as dialog:
+                QTest.mouseClick(button,Qt.MouseButton.LeftButton)
+                dialog.assert_called_once_with(w)
+                dialog.return_value.exec.assert_called_once()
+        finally:w.close()
+
     def test_defensive_lab_settings_entry(self):
         w=Settings()
         try:
