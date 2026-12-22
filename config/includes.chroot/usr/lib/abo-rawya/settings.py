@@ -5,6 +5,7 @@ from file_manager import set_default,available
 from file_manager_setup import FileManagerSetup
 from install_profiles_ui import InstallationModes
 from defense_lab_ui import DefensiveLab
+from storage_preflight_ui import StoragePreflightDialog
 from subprocess import TimeoutExpired
 class Settings(QWidget):
     def __init__(self):
@@ -21,6 +22,7 @@ class Settings(QWidget):
         change=QPushButton("Apply file manager default");change.clicked.connect(self.apply_file_manager);outer.addWidget(change)
         compare=QPushButton("Compare file managers");compare.clicked.connect(self.compare_file_managers);outer.addWidget(compare)
         modes=QPushButton("Installation modes | مودات التثبيت");modes.clicked.connect(self.open_installation_modes);outer.addWidget(modes)
+        storage=QPushButton("Storage preflight — read-only");storage.clicked.connect(self.open_storage_preflight);outer.addWidget(storage)
         self.lab_button=QPushButton("Cybersecurity Lab | معمل الأمن السيبراني");self.lab_button.clicked.connect(self.open_defensive_lab);outer.addWidget(self.lab_button)
         apply=QPushButton("Save settings");apply.clicked.connect(self.apply);outer.addWidget(apply)
         reset=QPushButton("Reset controls");reset.clicked.connect(lambda:self.fill(DEFAULTS));outer.addWidget(reset)
