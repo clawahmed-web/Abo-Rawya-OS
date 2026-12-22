@@ -1,7 +1,7 @@
 import sys, unittest
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "config/includes.chroot/usr/lib/abo-rawya"))
-from vm_network_diagnostic import diagnose_guest_network, serialize_network_diagnostic, redact_network_diagnostic, parse_network_diagnostic_json, compare_saved_network_diagnostics, serialize_saved_network_comparison, parse_saved_network_comparison_json
+from vm_network_diagnostic import diagnose_guest_network, serialize_network_diagnostic, redact_network_diagnostic, parse_network_diagnostic_json, compare_saved_network_diagnostics, serialize_saved_network_comparison, parse_saved_network_comparison_json, audit_network_diagnostic_privacy
 
 UUID = "12345678-1234-1234-1234-123456789abc"
 LEASES = {"uuid": UUID, "leases": [{"mac":"52:54:00:12:34:56","ip":"192.168.122.10"}]}
@@ -348,6 +348,36 @@ class GuestNetworkDiagnosticTests(unittest.TestCase):
               "comparison_boundary":"Offline only"}
         encoded=serialize_saved_network_comparison(base)
         self.assertEqual(parse_saved_network_comparison_json(encoded),parse_saved_network_comparison_json(encoded.encode("utf-8")))
+
+
+    def test_privacy_audit_finds_identifiers_in_free_text_without_returning_values(self):
+        report = {
+            "uuid": UUID,
+            "errors": {
+                "guest_agent": "failed for 52:54:00:12:34:56 at 192.168.122.10",
+                "details": "peer 2001:db8::1 could not be reached",
+            },
+            "version": "9.2.0",
+        }
+        result = audit_network_diagnostic_privacy(report)
+        kinds = {item["type"] for item in result["findings"]}
+        self.assertEqual(kinds, {"uuid", "mac", "ipv4", "ipv6"})
+        rendered = repr(result)
+        for secret in (UUID, "52:54:00:12:34:56", "192.168.122.10", "2001:db8::1"):
+            self.assertNotIn(secret, rendered)
+        self.assertFalse(result["truncated"])
+        self.assertIn("no values are returned", result["boundary"])
+
+    def test_privacy_audit_ignores_invalid_ip_and_reports_bounded_traversal(self):
+        report = {"message": "not an address 999.999.999.999", "nested": [{"ok": True}]}
+        result = audit_network_diagnostic_privacy(report, max_nodes=2)
+        self.assertEqual(result["finding_count"], 0)
+        self.assertTrue(result["truncated"])
+        for limits in ((0, 32), (10, 0), (True, 32), (10, False)):
+            with self.subTest(limits=limits):
+                with self.assertRaisesRegex(ValueError, "positive integers"):
+                    audit_network_diagnostic_privacy(report, *limits)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -384,3 +384,6 @@
 - 178 retry1: exact-head QA run `50841857806` exposed a test-contract mismatch: boolean correlation counts were correctly rejected, but the exporter error omitted the documented non-negative-integer wording asserted by the negative test. Correct the validation message to state the actual accepted type; rerun all three gates on the new exact SHA. No feature behavior or VM/network operation changes.
 
 - 178 retry2: the first repair surfaced a second assertion-contract mismatch for malformed Unicode count keys. Preserve both useful diagnostics in one stable message (`invalid counts`, bounded UTF-8 keys, non-negative integer values); the validation behavior itself was already correctly rejecting the input. Fresh exact-head triple QA required.
+
+
+- 179 candidate: add a bounded, local privacy-audit helper for diagnostic reports before sharing. It scans nested string fields and keys for UUID/MAC/IPv4/IPv6 patterns, returns only opaque locations and identifier types (never matched values), caps findings at 256 and explicitly marks traversal truncation. Adds positive, negative, no-value-leak and traversal-limit tests plus documentation. Branch qa/patch-179, parent exact Patch 178 SHA 1cbf4b432580552678a6d3a7d644a963232f1ec4. Heuristic only; no guarantee of complete privacy, no UI integration, no VM/network calls. Fresh exact-SHA triple QA required.
