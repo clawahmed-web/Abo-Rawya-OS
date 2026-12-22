@@ -377,3 +377,10 @@
 
 
 - 177 candidate: harden offline comparison of imported report metadata before set operations and sorting. Validate bounded UTF-8 source/error labels, bounded report states and map sizes, and correlation count keys/values; reject mixed key types, lone surrogates, negative values and booleans. Added positive-path-preserving negative tests and documentation. Branch qa/patch-177, parent exact Patch 176 SHA e3dff08f4c4dcbf6a1a19a72021714f55f59fa60; fresh exact-SHA triple QA pending. No live VM or manual Qt UI acceptance claimed.
+
+
+- 178 candidate: align offline comparison-summary serialization with the strict importer's schema limits. The exporter now validates bounded UTF-8 state/boundary/category text, list/count cardinality, duplicate category labels, and non-negative integer counters before writing; malformed surrogates and oversized values are rejected. Added negative boundary tests and serializer-to-parser compatibility coverage. Branch qa/patch-178, parent exact Patch 177 SHA 3d35262b11eff0662ef1cba039ff2bc536067901; fresh exact-head triple QA pending. No live VM/manual Qt UI acceptance claimed.
+
+- 178 retry1: exact-head QA run `50841857806` exposed a test-contract mismatch: boolean correlation counts were correctly rejected, but the exporter error omitted the documented non-negative-integer wording asserted by the negative test. Correct the validation message to state the actual accepted type; rerun all three gates on the new exact SHA. No feature behavior or VM/network operation changes.
+
+- 178 retry2: the first repair surfaced a second assertion-contract mismatch for malformed Unicode count keys. Preserve both useful diagnostics in one stable message (`invalid counts`, bounded UTF-8 keys, non-negative integer values); the validation behavior itself was already correctly rejecting the input. Fresh exact-head triple QA required.

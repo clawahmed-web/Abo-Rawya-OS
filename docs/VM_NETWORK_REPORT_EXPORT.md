@@ -88,3 +88,14 @@ needed for later analysis.
 ## Offline comparison input validation
 
 The saved-report comparison validates metadata before computing set differences or sorting keys. Source/error labels must be non-empty bounded UTF-8 strings, report state is capped at 512 characters, source/error maps are capped at 256 entries, and correlation counts are capped at 128 non-negative integer entries. Invalid types, mixed key types, lone Unicode surrogates, negative counts and boolean counts are rejected with a controlled validation error. The comparison remains offline and does not load source payloads or contact a VM.
+
+
+## Patch 178 — serializer/parser contract alignment
+
+The offline comparison-summary exporter now applies the same bounds as its strict
+importer before writing JSON: UTF-8-valid bounded states and category labels,
+maximum 256 entries per category list, maximum 128 correlation counters, and
+non-negative integer counts excluding booleans. Duplicate category labels and
+lone Unicode surrogates are rejected instead of emitting a file that the
+strict viewer cannot reopen. Regression tests cover the boundaries and verify
+that serialized output is accepted by the strict parser.
