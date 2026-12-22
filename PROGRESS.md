@@ -390,3 +390,6 @@
 
 
 - 180 candidate: integrate the Patch 179 local identifier audit into Windows Bridge. Adds a visible action for the last in-memory read-only network diagnostic; reports only potential identifier count/types, hides matched values, warns about heuristic limits and manual review, and clears audit state when guest/connection selection changes. Adds Qt smoke coverage for missing report, UUID/MAC/IPv4/IPv6 detection, UI no-value-leak and reset. Branch qa/patch-180, parent exact Patch 179 SHA 16f0a2bb612661687fd60dd925af8365f847ac5c. No automatic blocking/redaction, file write, guest operation or network call. Fresh exact-SHA triple QA required.
+
+
+- 181 candidate: add a bounded read-only installer storage preflight. A fixed `lsblk --json --bytes` command (no shell, five-second timeout) feeds a strict parser with byte/node/depth limits and duplicate-key rejection. Disk summaries omit serial numbers and flag any disk with mounted descendants or read-only state as protected; removable unmounted writable disks remain advisory manual-selection candidates. Adds positive/negative synthetic inventory tests and explicit no-write documentation. Branch `qa/patch-181`, parent exact Patch 180 SHA `2e5d35ba401c5dd0d42484d85146d2942d5ad975`. No partitioning, formatting, mount operation, physical-disk test, or installer certification. Fresh exact-SHA triple QA required.
