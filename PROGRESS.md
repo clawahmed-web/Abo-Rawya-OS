@@ -387,3 +387,6 @@
 
 
 - 179 candidate: add a bounded, local privacy-audit helper for diagnostic reports before sharing. It scans nested string fields and keys for UUID/MAC/IPv4/IPv6 patterns, returns only opaque locations and identifier types (never matched values), caps findings at 256 and explicitly marks traversal truncation. Adds positive, negative, no-value-leak and traversal-limit tests plus documentation. Branch qa/patch-179, parent exact Patch 178 SHA 1cbf4b432580552678a6d3a7d644a963232f1ec4. Heuristic only; no guarantee of complete privacy, no UI integration, no VM/network calls. Fresh exact-SHA triple QA required.
+
+
+- 180 candidate: integrate the Patch 179 local identifier audit into Windows Bridge. Adds a visible action for the last in-memory read-only network diagnostic; reports only potential identifier count/types, hides matched values, warns about heuristic limits and manual review, and clears audit state when guest/connection selection changes. Adds Qt smoke coverage for missing report, UUID/MAC/IPv4/IPv6 detection, UI no-value-leak and reset. Branch qa/patch-180, parent exact Patch 179 SHA 16f0a2bb612661687fd60dd925af8365f847ac5c. No automatic blocking/redaction, file write, guest operation or network call. Fresh exact-SHA triple QA required.
