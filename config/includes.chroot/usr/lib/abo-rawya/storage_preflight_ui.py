@@ -2,9 +2,9 @@
 from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import (
     QDialog, QVBoxLayout, QHBoxLayout, QLabel, QPushButton,
-    QTableWidget, QTableWidgetItem, QMessageBox,
+    QTableWidget, QTableWidgetItem, QMessageBox, QSpinBox,
 )
-from install_storage_preflight import collect_storage_inventory
+from install_storage_preflight import collect_storage_inventory, estimate_install_capacity
 
 
 class StoragePreflightDialog(QDialog):
@@ -69,12 +69,20 @@ class StoragePreflightDialog(QDialog):
                     assessment = "Unprotected snapshot — manual review required"
                 else:
                     assessment = "Not eligible for consideration"
-                for column, value in enumerate((device, size, identity, mounts, assessment)):
+                capacity_status = {
+                    "protected-or-ineligible": "Not assessed — protected / ineligible",
+                    "insufficient-raw-capacity": "Below raw-capacity threshold",
+                    "raw-capacity-meets-threshold": "Raw capacity meets threshold only",
+                }[estimate["status"]]
+                for column, value in enumerate((device, size, identity, mounts, assessment, capacity_status)):
                     item = QTableWidgetItem(value)
                     item.setFlags(item.flags() & ~Qt.ItemFlag.ItemIsEditable)
                     self.table.setItem(row, column, item)
             self.status.setText(
-                "{} disk(s) read. This is not an install target selection.".format(len(disks))
+                "{} disk(s) read. Threshold: {} GiB + {} GiB reserve. "
+                "Raw capacity only — not free space or target approval.".format(
+                    len(disks), self.required_gib.value(), self.reserve_gib.value()
+                )
             )
         except (OSError, RuntimeError, ValueError, KeyError, TypeError) as error:
             self.table.setRowCount(0)
