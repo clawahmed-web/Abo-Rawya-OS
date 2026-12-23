@@ -43,9 +43,17 @@ class StoragePreflightDialog(QDialog):
             "Mountpoints", "Protection", "Capacity estimate",
         ])
         self.table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
-        self.table.setSelectionMode(QTableWidget.SelectionMode.NoSelection)
+        self.table.setSelectionMode(QTableWidget.SelectionMode.SingleSelection)
+        self.table.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows)
         self.table.setAlternatingRowColors(True)
+        self.table.currentCellChanged.connect(self.preview_candidate)
         outer.addWidget(self.table, 1)
+
+        self.candidate_preview = QLabel(
+            "Candidate preview only. No installation target is selected or saved."
+        )
+        self.candidate_preview.setWordWrap(True)
+        outer.addWidget(self.candidate_preview)
 
         self.status = QLabel("Inventory has not been read yet.")
         self.status.setWordWrap(True)
@@ -63,6 +71,24 @@ class StoragePreflightDialog(QDialog):
         self.close_button.clicked.connect(self.reject)
         self.refresh()
 
+    def preview_candidate(self, row, _column, _previous_row, _previous_column):
+        if row < 0 or self.table.item(row, 0) is None:
+            self.candidate_preview.setText(
+                "Candidate preview only. No installation target is selected or saved."
+            )
+            return
+        values = [
+            self.table.item(row, column).text() if self.table.item(row, column) else ""
+            for column in range(self.table.columnCount())
+        ]
+        self.candidate_preview.setText(
+            "PREVIEW ONLY — not an installation target and not saved. "
+            "Device: {} | Raw capacity: {} bytes | Model/transport: {} | "
+            "Mountpoints: {} | Protection: {} | Capacity: {}. "
+            "A fresh scan and a separate future confirmation would still be required."
+            .format(*values)
+        )
+
     def refresh(self):
         self.refresh_button.setEnabled(False)
         try:
@@ -77,6 +103,11 @@ class StoragePreflightDialog(QDialog):
                 disks,
                 self.required_gib.value() * (1024 ** 3),
                 self.reserve_gib.value() * (1024 ** 3),
+            )
+            self.table.clearSelection()
+            self.table.setCurrentCell(-1, -1)
+            self.candidate_preview.setText(
+                "Candidate preview only. No installation target is selected or saved."
             )
             self.table.setRowCount(len(disks))
             for row, (disk, estimate) in enumerate(zip(disks, estimates)):
@@ -128,6 +159,9 @@ class StoragePreflightDialog(QDialog):
             self.status.setText(status)
         except (OSError, RuntimeError, ValueError, KeyError, TypeError) as error:
             self.table.setRowCount(0)
+            self.table.clearSelection()
+            self.table.setCurrentCell(-1, -1)
+            self.preview_candidate(-1, -1, -1, -1)
             self.status.setText("Storage inventory unavailable: {}".format(error))
         finally:
             self.refresh_button.setEnabled(True)
