@@ -193,3 +193,79 @@ def estimate_install_capacity(disks, required_bytes, reserve_bytes=0):
             "status": status,
         })
     return results
+
+
+_IDENTITY_FIELDS = ("path", "size_bytes", "model", "transport", "removable")
+
+
+def compare_storage_snapshots(previous, current):
+    """Compare two bounded lsblk snapshots without claiming stable hardware identity.
+
+    Only attributes already collected by the read-only inventory are compared.
+    Serial numbers and other unique hardware identifiers are deliberately absent.
+    Returned details contain paths and field names, never raw identity values.
+    """
+    for label, snapshot in (("previous", previous), ("current", current)):
+        if not isinstance(snapshot, list) or len(snapshot) > _MAX_NODES:
+            raise ValueError("{} snapshot must be a bounded list".format(label))
+    def index_snapshot(snapshot):
+        indexed = {}
+        for item in snapshot:
+            if not isinstance(item, dict):
+                raise ValueError("snapshot entry must be an object")
+            path = item.get("path")
+            if not isinstance(path, str) or not path.startswith("/dev/") or len(path) > 256:
+                raise ValueError("snapshot device path is invalid")
+            if path in indexed:
+                raise ValueError("snapshot contains duplicate device paths")
+            for field in ("size_bytes",):
+                value = item.get(field)
+                if not isinstance(value, int) or isinstance(value, bool) or value < 0 or value > 2**63 - 1:
+                    raise ValueError("snapshot capacity is invalid")
+            for field in ("model", "transport"):
+                value = item.get(field)
+                if not isinstance(value, str) or len(value) > (128 if field == "model" else 32):
+                    raise ValueError("snapshot identity text is invalid")
+            for field in ("removable", "read_only", "protected", "manual_selection_allowed"):
+                if not isinstance(item.get(field), bool):
+                    raise ValueError("snapshot state flags are invalid")
+            mounts = item.get("mountpoints")
+            if not isinstance(mounts, list) or len(mounts) > 16 or any(
+                not isinstance(mount, str) or len(mount) > 256 for mount in mounts
+            ):
+                raise ValueError("snapshot mountpoints are invalid")
+            indexed[path] = item
+        return indexed
+
+    old = index_snapshot(previous)
+    new = index_snapshot(current)
+    old_paths, new_paths = set(old), set(new)
+    added = sorted(new_paths - old_paths)
+    removed = sorted(old_paths - new_paths)
+    identity_changed = []
+    safety_state_changed = []
+    unchanged = []
+    for path in sorted(old_paths & new_paths):
+        changed_fields = [
+            field for field in _IDENTITY_FIELDS
+            if old[path].get(field) != new[path].get(field)
+        ]
+        if changed_fields:
+            identity_changed.append({"path": path, "changed_fields": changed_fields})
+        else:
+            state_fields = [
+                field for field in ("read_only", "protected", "manual_selection_allowed", "mountpoints")
+                if old[path].get(field) != new[path].get(field)
+            ]
+            if state_fields:
+                safety_state_changed.append({"path": path, "changed_fields": state_fields})
+            else:
+                unchanged.append(path)
+    return {
+        "added": added,
+        "removed": removed,
+        "identity_changed": identity_changed,
+        "safety_state_changed": safety_state_changed,
+        "unchanged": unchanged,
+        "identity_guarantee": False,
+    }
