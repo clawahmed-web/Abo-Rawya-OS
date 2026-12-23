@@ -34,7 +34,7 @@ class QtSmoke(unittest.TestCase):
         from install_storage_preflight import parse_lsblk_inventory
         import json
         fixture={"blockdevices":[
-            {"path":"/dev/test0","type":"disk","size":50000000000,"model":"Fixture","tran":"usb","rm":True,"ro":False,"mountpoints":[],"children":[]},
+            {"path":"/dev/test0","type":"disk","size":60000000000,"model":"Fixture","tran":"usb","rm":True,"ro":False,"mountpoints":[],"children":[]},
             {"path":"/dev/test1","type":"disk","size":100000000000,"model":"Protected","tran":"sata","rm":False,"ro":False,"mountpoints":["/"],"children":[]}
         ]}
         disks=parse_lsblk_inventory(json.dumps(fixture))
