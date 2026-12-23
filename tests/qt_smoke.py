@@ -27,6 +27,31 @@ from settings import Settings
 from runtime_window import RuntimeWindow
 app=QApplication([])
 class QtSmoke(unittest.TestCase):
+
+    def test_storage_preflight_capacity_threshold_is_advisory_and_recalculates(self):
+        from storage_preflight_ui import StoragePreflightDialog
+        from PyQt6.QtWidgets import QTableWidget
+        from install_storage_preflight import parse_lsblk_inventory
+        import json
+        fixture={"blockdevices":[
+            {"path":"/dev/test0","type":"disk","size":60000000000,"model":"Fixture","tran":"usb","rm":True,"ro":False,"mountpoints":[],"children":[]},
+            {"path":"/dev/test1","type":"disk","size":100000000000,"model":"Protected","tran":"sata","rm":False,"ro":False,"mountpoints":["/"],"children":[]}
+        ]}
+        disks=parse_lsblk_inventory(json.dumps(fixture))
+        w=StoragePreflightDialog(reader=lambda:disks)
+        try:
+            w.show();app.processEvents()
+            self.assertEqual(w.table.columnCount(),6)
+            self.assertIn("meets threshold",w.table.item(0,5).text())
+            self.assertIn("protected",w.table.item(1,5).text().lower())
+            w.required_gib.setValue(60)
+            app.processEvents()
+            self.assertIn("Below raw-capacity",w.table.item(0,5).text())
+            self.assertIn("Raw capacity only",w.status.text())
+            self.assertEqual(w.table.editTriggers(),QTableWidget.EditTrigger.NoEditTriggers)
+            self.assertEqual(w.table.selectionMode(),QTableWidget.SelectionMode.NoSelection)
+        finally:w.close()
+
     def test_widgets_construct_and_paint(self):
         for kind in (Hub,Bubble,Mascot,Playground,ReaderWindow,TrashWindow,Settings,RuntimeWindow,MascotStudio):
             with self.subTest(widget=kind.__name__):

@@ -6,7 +6,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "config/includes.chroot/usr/lib/abo-rawya"))
-from install_storage_preflight import collect_storage_inventory, parse_lsblk_inventory
+from install_storage_preflight import collect_storage_inventory, parse_lsblk_inventory, estimate_install_capacity
 
 
 def fixture():
@@ -38,6 +38,36 @@ def fixture():
 
 
 class StoragePreflightTests(unittest.TestCase):
+
+    def test_capacity_estimate_distinguishes_threshold_and_protected_devices(self):
+        disks = parse_lsblk_inventory(json.dumps(fixture()))
+        estimates = estimate_install_capacity(disks, 40000000000, 5000000000)
+        by_path = {item["path"]: item for item in estimates}
+        self.assertEqual(by_path["/dev/sda"]["status"], "protected-or-ineligible")
+        self.assertEqual(by_path["/dev/sdb"]["status"], "raw-capacity-meets-threshold")
+        self.assertEqual(by_path["/dev/sdc"]["status"], "protected-or-ineligible")
+        self.assertEqual(by_path["/dev/sdb"]["threshold_bytes"], 45000000000)
+
+    def test_capacity_estimate_reports_insufficient_raw_capacity(self):
+        disks = parse_lsblk_inventory(json.dumps(fixture()))
+        result = estimate_install_capacity(disks, 600000000000, 0)
+        external = next(item for item in result if item["path"] == "/dev/sdb")
+        self.assertEqual(external["status"], "insufficient-raw-capacity")
+
+    def test_capacity_estimate_rejects_invalid_limits_and_records(self):
+        disks = parse_lsblk_inventory(json.dumps(fixture()))
+        for required in (0, -1, True, 1.5, "10"):
+            with self.assertRaises(ValueError):
+                estimate_install_capacity(disks, required)
+        for reserve in (-1, True, 1.5, "10"):
+            with self.assertRaises(ValueError):
+                estimate_install_capacity(disks, 1, reserve)
+        with self.assertRaises(ValueError):
+            estimate_install_capacity(disks, 2**63 - 1, 1)
+        with self.assertRaises(ValueError):
+            estimate_install_capacity([{"path": "/dev/sda", "size_bytes": True,
+                                        "protected": False, "manual_selection_allowed": True}], 1)
+
     def test_protects_disk_with_root_or_boot_partition(self):
         disks = parse_lsblk_inventory(json.dumps(fixture()))
         system = next(item for item in disks if item["path"] == "/dev/sda")

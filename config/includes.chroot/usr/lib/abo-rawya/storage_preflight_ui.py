@@ -1,35 +1,51 @@
-"""Read-only storage inventory dialog for installer preparation."""
+"""Read-only storage inventory and raw-capacity estimate dialog."""
 from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import (
     QDialog, QVBoxLayout, QHBoxLayout, QLabel, QPushButton,
-    QTableWidget, QTableWidgetItem, QMessageBox,
+    QTableWidget, QTableWidgetItem, QSpinBox,
 )
-from install_storage_preflight import collect_storage_inventory
+from install_storage_preflight import collect_storage_inventory, estimate_install_capacity
 
 
 class StoragePreflightDialog(QDialog):
-    """Display a fresh inventory snapshot; never selects or modifies a disk."""
+    """Display advisory raw-capacity comparisons; never selects or modifies a disk."""
 
     def __init__(self, parent=None, *, reader=collect_storage_inventory):
         super().__init__(parent)
         self.reader = reader
         self.setWindowTitle("Storage preflight — read-only")
-        self.resize(760, 430)
+        self.resize(900, 480)
         outer = QVBoxLayout(self)
         self.notice = QLabel(
-            "Read-only inventory. No disk is selected, mounted, partitioned, "
-            "formatted, or modified. This snapshot is advisory and can become stale."
+            "Read-only inventory. Estimates use raw device capacity only, not free space. "
+            "No disk is selected, mounted, partitioned, formatted, or modified."
         )
         self.notice.setWordWrap(True)
         outer.addWidget(self.notice)
-        self.table = QTableWidget(0, 5)
-        self.table.setHorizontalHeaderLabels(
-            ["Device", "Capacity (bytes)", "Model / transport", "Mountpoints", "Assessment"]
-        )
+
+        thresholds = QHBoxLayout()
+        thresholds.addWidget(QLabel("Required capacity (GiB):"))
+        self.required_gib = QSpinBox()
+        self.required_gib.setRange(1, 1000000)
+        self.required_gib.setValue(40)
+        thresholds.addWidget(self.required_gib)
+        thresholds.addWidget(QLabel("Safety reserve (GiB):"))
+        self.reserve_gib = QSpinBox()
+        self.reserve_gib.setRange(0, 1000000)
+        self.reserve_gib.setValue(10)
+        thresholds.addWidget(self.reserve_gib)
+        outer.addLayout(thresholds)
+
+        self.table = QTableWidget(0, 6)
+        self.table.setHorizontalHeaderLabels([
+            "Device", "Raw capacity (bytes)", "Model / transport",
+            "Mountpoints", "Protection", "Capacity estimate",
+        ])
         self.table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
         self.table.setSelectionMode(QTableWidget.SelectionMode.NoSelection)
         self.table.setAlternatingRowColors(True)
         outer.addWidget(self.table, 1)
+
         self.status = QLabel("Inventory has not been read yet.")
         self.status.setWordWrap(True)
         outer.addWidget(self.status)
@@ -41,6 +57,8 @@ class StoragePreflightDialog(QDialog):
         actions.addWidget(self.close_button)
         outer.addLayout(actions)
         self.refresh_button.clicked.connect(self.refresh)
+        self.required_gib.valueChanged.connect(self.refresh)
+        self.reserve_gib.valueChanged.connect(self.refresh)
         self.close_button.clicked.connect(self.reject)
         self.refresh()
 
@@ -50,8 +68,13 @@ class StoragePreflightDialog(QDialog):
             disks = self.reader()
             if not isinstance(disks, list):
                 raise ValueError("Inventory reader returned an invalid result")
+            estimates = estimate_install_capacity(
+                disks,
+                self.required_gib.value() * (1024 ** 3),
+                self.reserve_gib.value() * (1024 ** 3),
+            )
             self.table.setRowCount(len(disks))
-            for row, disk in enumerate(disks):
+            for row, (disk, estimate) in enumerate(zip(disks, estimates)):
                 if not isinstance(disk, dict):
                     raise ValueError("Inventory contains an invalid device record")
                 device = str(disk["path"])
@@ -62,19 +85,29 @@ class StoragePreflightDialog(QDialog):
                 )
                 mounts = ", ".join(disk.get("mountpoints", [])) or "None"
                 if disk.get("protected"):
-                    assessment = "PROTECTED — " + (
-                        ", ".join(disk.get("protection_reasons", [])) or "requires manual review"
+                    protection = "PROTECTED — " + (
+                        ", ".join(disk.get("protection_reasons", [])) or "manual review required"
                     )
                 elif disk.get("manual_selection_allowed"):
-                    assessment = "Unprotected snapshot — manual review required"
+                    protection = "Unprotected snapshot — review required"
                 else:
-                    assessment = "Not eligible for consideration"
-                for column, value in enumerate((device, size, identity, mounts, assessment)):
+                    protection = "Not eligible for consideration"
+                capacity_status = {
+                    "protected-or-ineligible": "Not assessed — protected / ineligible",
+                    "insufficient-raw-capacity": "Below raw-capacity threshold",
+                    "raw-capacity-meets-threshold": "Raw capacity meets threshold only",
+                }[estimate["status"]]
+                for column, value in enumerate(
+                    (device, size, identity, mounts, protection, capacity_status)
+                ):
                     item = QTableWidgetItem(value)
                     item.setFlags(item.flags() & ~Qt.ItemFlag.ItemIsEditable)
                     self.table.setItem(row, column, item)
             self.status.setText(
-                "{} disk(s) read. This is not an install target selection.".format(len(disks))
+                "{} disk(s) read. Threshold: {} GiB + {} GiB reserve. "
+                "Raw capacity only — not free space or target approval.".format(
+                    len(disks), self.required_gib.value(), self.reserve_gib.value()
+                )
             )
         except (OSError, RuntimeError, ValueError, KeyError, TypeError) as error:
             self.table.setRowCount(0)
