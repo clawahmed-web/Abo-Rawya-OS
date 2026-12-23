@@ -4,7 +4,7 @@ from PyQt6.QtWidgets import (
     QDialog, QVBoxLayout, QHBoxLayout, QLabel, QPushButton,
     QTableWidget, QTableWidgetItem, QSpinBox,
 )
-from install_storage_preflight import collect_storage_inventory, estimate_install_capacity
+from install_storage_preflight import (collect_storage_inventory, estimate_install_capacity, compare_storage_snapshots)
 
 
 class StoragePreflightDialog(QDialog):
@@ -13,6 +13,7 @@ class StoragePreflightDialog(QDialog):
     def __init__(self, parent=None, *, reader=collect_storage_inventory):
         super().__init__(parent)
         self.reader = reader
+        self.previous_inventory = None
         self.setWindowTitle("Storage preflight — read-only")
         self.resize(900, 480)
         outer = QVBoxLayout(self)
@@ -68,6 +69,10 @@ class StoragePreflightDialog(QDialog):
             disks = self.reader()
             if not isinstance(disks, list):
                 raise ValueError("Inventory reader returned an invalid result")
+            snapshot_delta = None
+            if self.previous_inventory is not None:
+                snapshot_delta = compare_storage_snapshots(self.previous_inventory, disks)
+            self.previous_inventory = [dict(disk) for disk in disks]
             estimates = estimate_install_capacity(
                 disks,
                 self.required_gib.value() * (1024 ** 3),
@@ -103,12 +108,24 @@ class StoragePreflightDialog(QDialog):
                     item = QTableWidgetItem(value)
                     item.setFlags(item.flags() & ~Qt.ItemFlag.ItemIsEditable)
                     self.table.setItem(row, column, item)
-            self.status.setText(
+            status = (
                 "{} disk(s) read. Threshold: {} GiB + {} GiB reserve. "
-                "Raw capacity only — not free space or target approval.".format(
-                    len(disks), self.required_gib.value(), self.reserve_gib.value()
+                "Raw capacity only — not free space or target approval."
+            ).format(len(disks), self.required_gib.value(), self.reserve_gib.value())
+            if snapshot_delta is None:
+                status += " No previous successful snapshot to compare."
+            else:
+                status += (
+                    " Since previous scan: {} added, {} removed, {} identity-field "
+                    "changes, {} safety-state changes. Available attributes only; "
+                    "a matching snapshot is NOT stable hardware identity."
+                ).format(
+                    len(snapshot_delta["added"]),
+                    len(snapshot_delta["removed"]),
+                    len(snapshot_delta["identity_changed"]),
+                    len(snapshot_delta["safety_state_changed"]),
                 )
-            )
+            self.status.setText(status)
         except (OSError, RuntimeError, ValueError, KeyError, TypeError) as error:
             self.table.setRowCount(0)
             self.status.setText("Storage inventory unavailable: {}".format(error))
