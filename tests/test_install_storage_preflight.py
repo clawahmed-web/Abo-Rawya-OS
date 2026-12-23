@@ -6,7 +6,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "config/includes.chroot/usr/lib/abo-rawya"))
-from install_storage_preflight import collect_storage_inventory, parse_lsblk_inventory, estimate_install_capacity
+from install_storage_preflight import (collect_storage_inventory, parse_lsblk_inventory, estimate_install_capacity, compare_storage_snapshots)
 
 
 def fixture():
@@ -149,6 +149,53 @@ class StoragePreflightTests(unittest.TestCase):
                     "mountpoints": [], "children": [node]}
         with self.assertRaises(ValueError):
             parse_lsblk_inventory(json.dumps({"blockdevices": [node]}))
+
+
+    def test_snapshot_comparison_detects_added_removed_and_identity_changes(self):
+        baseline = parse_lsblk_inventory(json.dumps(fixture()))
+        current = [dict(item) for item in baseline if item["path"] != "/dev/sdc"]
+        current[0]["size_bytes"] += 4096
+        current.append({
+            "path": "/dev/sdd", "size_bytes": 64000000000, "model": "New disk",
+            "transport": "usb", "removable": True, "read_only": False,
+            "protected": False, "manual_selection_allowed": True,
+            "mountpoints": [], "protected_mounts": [], "protection_reasons": [],
+        })
+        result = compare_storage_snapshots(baseline, current)
+        self.assertEqual(result["added"], ["/dev/sdd"])
+        self.assertEqual(result["removed"], ["/dev/sdc"])
+        self.assertEqual(result["identity_changed"], [
+            {"path": "/dev/sda", "changed_fields": ["size_bytes"]}
+        ])
+        self.assertFalse(result["identity_guarantee"])
+
+    def test_snapshot_comparison_separates_safety_state_from_identity(self):
+        baseline = parse_lsblk_inventory(json.dumps(fixture()))
+        current = [dict(item) for item in baseline]
+        current[1]["read_only"] = True
+        current[1]["protected"] = True
+        current[1]["manual_selection_allowed"] = False
+        result = compare_storage_snapshots(baseline, current)
+        self.assertEqual(result["identity_changed"], [])
+        self.assertEqual(result["safety_state_changed"], [
+            {"path": "/dev/sdb", "changed_fields": [
+                "read_only", "protected", "manual_selection_allowed"
+            ]}
+        ])
+
+    def test_snapshot_comparison_rejects_duplicate_paths_and_malformed_records(self):
+        baseline = parse_lsblk_inventory(json.dumps(fixture()))
+        duplicate = baseline + [dict(baseline[0])]
+        with self.assertRaises(ValueError):
+            compare_storage_snapshots(baseline, duplicate)
+        invalid = [dict(baseline[1])]
+        invalid[0]["size_bytes"] = True
+        with self.assertRaises(ValueError):
+            compare_storage_snapshots(baseline, invalid)
+        invalid = [dict(baseline[1])]
+        invalid[0]["removable"] = 1
+        with self.assertRaises(ValueError):
+            compare_storage_snapshots(baseline, invalid)
 
 
 if __name__ == "__main__":
