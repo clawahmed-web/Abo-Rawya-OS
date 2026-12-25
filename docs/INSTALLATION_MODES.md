@@ -12,3 +12,13 @@ Patch 152 retry verified, QA 49825728623 and visual review complete. Patch 153 c
 Patch 153 verified (50321806970; actual UI screenshot visually reviewed). Patch 154 candidate: [Defensive Cybersecurity Lab](DEFENSIVE_LAB.md), local inventory and user-consented SHA-256 file verification. No attack automation or isolated VM. Fresh triple QA and actual English/Arabic screenshot review pending.
 
 Patch 154 verified (50324399181, actual EN/AR captures reviewed). Patch 155 candidate adds [safe profile lifecycle](PROFILE_LIFECYCLE.md): saved revisions, activation/deactivation preview, kept packages, atomic per-user preference-only commits, bounded history and staged restoration. No automatic uninstall or real installer transaction; fresh triple QA and visual review pending.
+\n\nPatch 156 candidate adds an offline package-size estimate action to the profile planner. It reads the existing local APT cache only and reports known archive sizes plus estimated additional installed payload for missing selected packages. Unknown package sizes remain explicit; estimates exclude dependency closure, recommends, upgrades, already-installed payload, filesystem overhead and compression variance. No index refresh, network, download, install or removal occurs. See `package_estimates.py`; exact-SHA QA and VM visual review remain required.
+
+
+Patch 157 candidate adds automated lifecycle coverage for explicitly selected existing local libvirt guests: start only when shut off, graceful shutdown only when running, and console launch planning only for a running guest. Tests include invalid UUID, remote URI, missing viewer, wrong-state and libvirt-failure cases. These are isolated mocked lifecycle tests; they do not boot or install a licensed Windows guest and do not prove guest networking or application compatibility. Fresh exact-SHA triple QA and actual licensed-guest VM evidence remain separate requirements.
+
+
+Patch 181 adds a bounded read-only storage inventory preflight for the future installer. It parses a fixed `lsblk --json --bytes` inventory, omits serial numbers, marks disks protected when they or child partitions are mounted or read-only, and permits only an advisory manual-selection flag for unmounted writable disks. No partitioning, formatting, mounting, unmounting or disk write occurs. See `docs/INSTALL_STORAGE_PREFLIGHT.md`; physical-device safety and installer acceptance remain unverified.
+
+
+Patch 182 exposes the read-only storage inventory dialog from Settings. It is a visibility and review aid only: no disk selection or installation action is provided, and rescanning is required to refresh the snapshot. The dialog does not perform any storage mutation. See `docs/STORAGE_PREFLIGHT_UI.md`.
