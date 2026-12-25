@@ -42,3 +42,14 @@ Evidence: 089 actual Android emulator fixture success, not Waydroid. 090 actual 
 122 retry: serialize Rawya same-user creation requests with an advisory lock. Other libvirt clients are not serialized; unique UUID and libvirt conflict checks remain required.
 
 138 candidate: Universal Runtime offers Prepare Windows VM transfer ISO only for a VM-review recommendation with xorriso detected. After explicit consent, a scanned and reviewed EXE is packaged as APP.EXE in a standalone ISO; the extracted payload is checked against the approved hash, and the new ISO is published without overwriting an existing file. Attach the ISO read-only using the local VM manager to a disposable licensed Windows guest with networking, host shares and clipboard disabled. Run APP.EXE manually inside the guest. The export does not verify those guest settings, attach media, install Windows, start a VM, or automatically execute an application. Only single-file applications are supported by this handoff; companion DLLs and installers with external dependencies require later work.
+
+
+169: Windows Bridge adds a consolidated read-only guest network diagnosis. It combines libvirt NIC definitions, DHCP leases, QEMU guest-agent interfaces and guest-agent capability information; correlates DHCP and guest addresses when both snapshots are available; and preserves partial evidence when a source is unavailable. It performs no DNS, gateway, TLS or internet probe and makes no guest or host changes. See docs/VM_NETWORK_DIAGNOSTICS.md.
+
+
+170: export the latest consolidated read-only network diagnosis as UTF-8 JSON via an explicit save dialog and atomic file write. Guest selection/connection changes invalidate the cached report. The exported file may contain guest UUID, MAC and private IP details; inspect before sharing. No automatic upload is performed. See docs/VM_NETWORK_REPORT_EXPORT.md.
+
+
+175: Windows Bridge can review an exported offline comparison summary from a local JSON file. The importer is bounded to 2 MiB, validates the exact versioned allowlist, rejects duplicate keys/non-finite numbers/unknown fields and displays plain text only. It does not contact a guest or network. See docs/VM_NETWORK_REPORT_EXPORT.md.
+
+176: harden the offline comparison-summary parser against unencodable Python strings and lone Unicode surrogates, and validate that configurable byte limits are positive integers (excluding booleans/floats). Add malformed-Unicode and invalid-limit regression tests. No guest, libvirt or network access is involved.

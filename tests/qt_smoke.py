@@ -27,6 +27,43 @@ from settings import Settings
 from runtime_window import RuntimeWindow
 app=QApplication([])
 class QtSmoke(unittest.TestCase):
+
+    def test_storage_preflight_capacity_threshold_is_advisory_and_recalculates(self):
+        from storage_preflight_ui import StoragePreflightDialog
+        from PyQt6.QtWidgets import QTableWidget
+        from install_storage_preflight import parse_lsblk_inventory
+        import json
+        fixture={"blockdevices":[
+            {"path":"/dev/test0","type":"disk","size":60000000000,"model":"Fixture","tran":"usb","rm":True,"ro":False,"mountpoints":[],"children":[]},
+            {"path":"/dev/test1","type":"disk","size":100000000000,"model":"Protected","tran":"sata","rm":False,"ro":False,"mountpoints":["/"],"children":[]}
+        ]}
+        disks=parse_lsblk_inventory(json.dumps(fixture))
+        w=StoragePreflightDialog(reader=lambda:disks)
+        try:
+            w.show();app.processEvents()
+            self.assertEqual(w.table.columnCount(),6)
+            self.assertIn("meets threshold",w.table.item(0,5).text())
+            self.assertIn("protected",w.table.item(1,5).text().lower())
+            w.required_gib.setValue(60)
+            app.processEvents()
+            self.assertIn("Below raw-capacity",w.table.item(0,5).text())
+            self.assertIn("Raw capacity only",w.status.text())
+            self.assertEqual(w.table.editTriggers(),QTableWidget.EditTrigger.NoEditTriggers)
+            self.assertEqual(w.table.selectionMode(),QTableWidget.SelectionMode.SingleSelection)
+            self.assertEqual(w.table.selectionBehavior(),QTableWidget.SelectionBehavior.SelectRows)
+            self.assertIn("No installation target is selected",w.candidate_preview.text())
+            w.table.setCurrentCell(0,0)
+            app.processEvents()
+            self.assertIn("PREVIEW ONLY",w.candidate_preview.text())
+            self.assertIn("/dev/test0",w.candidate_preview.text())
+            self.assertIn("not saved",w.candidate_preview.text())
+            self.assertFalse(hasattr(w,"selected_install_target"))
+            w.refresh()
+            app.processEvents()
+            self.assertIn("No installation target is selected",w.candidate_preview.text())
+            self.assertFalse(hasattr(w,"selected_install_target"))
+        finally:w.close()
+
     def test_widgets_construct_and_paint(self):
         for kind in (Hub,Bubble,Mascot,Playground,ReaderWindow,TrashWindow,Settings,RuntimeWindow,MascotStudio):
             with self.subTest(widget=kind.__name__):
@@ -1204,6 +1241,18 @@ class QtSmoke(unittest.TestCase):
             self.assertIn("installed status unknown",w.review_result.toPlainText())
         finally:w.close()
 
+    def test_storage_preflight_settings_entry(self):
+        from PyQt6.QtWidgets import QPushButton
+        w=Settings()
+        try:
+            button=next(b for b in w.findChildren(QPushButton)
+                        if b.text()=="Storage preflight — read-only")
+            with patch("settings.StoragePreflightDialog") as dialog:
+                QTest.mouseClick(button,Qt.MouseButton.LeftButton)
+                dialog.assert_called_once_with(w)
+                dialog.return_value.exec.assert_called_once()
+        finally:w.close()
+
     def test_defensive_lab_settings_entry(self):
         w=Settings()
         try:
@@ -1236,7 +1285,9 @@ class QtSmoke(unittest.TestCase):
             self.assertFalse(w.check_button.isEnabled())
             QTest.mouseClick(w.inventory_button,Qt.MouseButton.LeftButton)
             wait()
-            self.assertEqual(w.inventory["clamav"],"installed")
+            from defense_lab import tool_inventory
+            self.assertNotIn("unknown",w.inventory.values())
+            self.assertEqual(w.inventory,tool_inventory())
             with tempfile.TemporaryDirectory() as directory:
                 path=Path(directory)/"sample.txt"
                 path.write_bytes(b"defensive lab fixture")
@@ -1369,12 +1420,83 @@ class QtSmoke(unittest.TestCase):
                 saved=json.loads(output.read_text(encoding="utf-8"))
                 self.assertEqual(saved["schema"],"abo-rawya.network-comparison.v1")
                 self.assertNotIn(uuid,output.read_text(encoding="utf-8"))
-                self.assertNotIn("guest_agent",saved["error_categories_removed"])
+                self.assertIn("guest_agent",saved["error_categories_removed"])
                 with patch.object(QFileDialog,"getOpenFileName",return_value=("", "")):
                     self.assertFalse(w.compare_saved_network_reports())
                 self.assertIsNone(w.last_saved_network_comparison)
                 self.assertFalse(w.export_saved_network_comparison())
             finally:
                 w.close()
+
+
+    def test_windows_bridge_reviews_exported_offline_comparison_summary(self):
+        import json
+        from PyQt6.QtWidgets import QFileDialog, QPushButton
+        from windows_bridge import WindowsBridge
+        with tempfile.TemporaryDirectory() as directory:
+            summary=Path(directory)/"comparison.json"
+            summary.write_text(json.dumps({
+                "schema":"abo-rawya.network-comparison.v1","identity":"unknown-or-redacted",
+                "before_state":"partial","after_state":"snapshots-collected",
+                "sources_added":["dhcp_leases"],"sources_removed":[],
+                "error_categories_added":[],"error_categories_removed":["guest_agent"],
+                "correlation_counts_before":{"matched":0},"correlation_counts_after":{"matched":1},
+                "comparison_boundary":"Offline metadata comparison only."
+            }),encoding="utf-8")
+            w=WindowsBridge(provider=lambda _uri:[])
+            try:
+                w.show();app.processEvents()
+                button=next(b for b in w.findChildren(QPushButton)
+                            if b.text()=="Review saved comparison summary (offline)")
+                with patch.object(QFileDialog,"getOpenFileName",return_value=(str(summary),"")):
+                    QTest.mouseClick(button,Qt.MouseButton.LeftButton)
+                self.assertIn("unknown-or-redacted",w.status.text())
+                self.assertIn("dhcp_leases",w.status.text())
+                self.assertIn("no source report",w.status.text())
+                self.assertEqual(w.status.textFormat(),Qt.TextFormat.PlainText)
+                summary.write_text('{"schema":"wrong"}',encoding="utf-8")
+                with patch.object(QFileDialog,"getOpenFileName",return_value=(str(summary),"")):
+                    self.assertFalse(w.review_saved_network_comparison())
+                self.assertIn("rejected",w.status.text())
+            finally:
+                w.close()
+
+
+
+    def test_windows_bridge_local_privacy_audit_hides_values_and_handles_missing_report(self):
+        from PyQt6.QtWidgets import QPushButton
+        from windows_bridge import WindowsBridge
+        uuid="12345678-1234-1234-1234-123456789abc"
+        mac="52:54:00:12:34:56"
+        ipv4="192.168.122.10"
+        ipv6="2001:db8::1"
+        w=WindowsBridge(provider=lambda _uri:[])
+        try:
+            w.show();app.processEvents()
+            button=next(b for b in w.findChildren(QPushButton)
+                        if b.text()=="Audit last network report for identifiers (local)")
+            self.assertFalse(w.audit_last_network_diagnostic())
+            self.assertIn("before auditing",w.status.text())
+            w.last_network_diagnostic={
+                "uuid":uuid,
+                "errors":{"guest_agent":"failed for "+mac+" at "+ipv4+"; peer "+ipv6},
+                "state":"partial",
+            }
+            QTest.mouseClick(button,Qt.MouseButton.LeftButton)
+            result=w.last_network_privacy_audit
+            self.assertEqual(result["finding_count"],4)
+            self.assertEqual({item["type"] for item in result["findings"]},
+                             {"uuid","mac","ipv4","ipv6"})
+            self.assertIn("Matched values are hidden",w.status.text())
+            self.assertIn("review the actual export manually",w.status.text())
+            self.assertEqual(w.status.textFormat(),Qt.TextFormat.PlainText)
+            for secret in (uuid,mac,ipv4,ipv6):
+                self.assertNotIn(secret,w.status.text())
+            w.items.addItem("selection reset fixture")
+            w.items.setCurrentRow(0)
+            self.assertIsNone(w.last_network_privacy_audit)
+        finally:
+            w.close()
+
 
 if __name__=="__main__":unittest.main()

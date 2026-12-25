@@ -1,12 +1,19 @@
 import sys,subprocess,os
 from pathlib import Path
 from PyQt6.QtWidgets import QApplication,QWidget,QVBoxLayout,QLabel,QComboBox,QListWidget,QListWidgetItem,QPushButton,QMessageBox,QFileDialog
-from PyQt6.QtCore import Qt,QProcess
+from PyQt6.QtCore import Qt,QProcess,QSaveFile,QIODevice
 from vm_readiness import inspect_host,describe
 from vm_resources import recommend,validate
 from vm_firmware import describe_firmware,describe_secure
 from vm_tpm import probe as probe_tpm
 from vm_definition import build_xml
+from libvirt_network import inspect_default_network,start_default_nat
+from vm_network_inspection import inspect_guest_interfaces
+from vm_dhcp_leases import inspect_guest_dhcp_leases
+from vm_guest_agent import inspect_guest_agent_interfaces
+from vm_network_compare import compare_guest_network_reports
+from vm_guest_agent_info import inspect_guest_agent_capabilities
+from vm_network_diagnostic import diagnose_guest_network,serialize_network_diagnostic,redact_network_diagnostic,parse_network_diagnostic_json,compare_saved_network_diagnostics,serialize_saved_network_comparison,parse_saved_network_comparison_json,audit_network_diagnostic_privacy
 from vm_create import define_new
 from vm_disk import create_disk,inspect_disk
 from vm_install_media import inspect_iso
@@ -30,13 +37,34 @@ class WindowsBridge(QWidget):
         media_button=QPushButton('Review installer ISO');media_button.clicked.connect(self.choose_install_media);layout.addWidget(media_button)
         preview=QPushButton('Review and create Windows VM');preview.clicked.connect(self.preview_definition);layout.addWidget(preview)
         self.connection=QComboBox();self.connection.addItems(URIS);layout.addWidget(self.connection)
+        self.network_status=QLabel("Default NAT network has not been checked.");self.network_status.setWordWrap(True);layout.addWidget(self.network_status)
+        network_check=QPushButton("Check default NAT network");network_check.clicked.connect(self.check_default_network);layout.addWidget(network_check)
+        network_start=QPushButton("Start default NAT network");network_start.clicked.connect(self.start_default_network);layout.addWidget(network_start)
+        guest_nics=QPushButton("Inspect selected guest NICs");guest_nics.clicked.connect(self.inspect_selected_guest_nics);layout.addWidget(guest_nics)
+        guest_leases=QPushButton("Inspect selected guest DHCP leases");guest_leases.clicked.connect(self.inspect_selected_guest_leases);layout.addWidget(guest_leases)
+        guest_agent=QPushButton("Inspect guest-reported network interfaces");guest_agent.clicked.connect(self.inspect_selected_guest_agent);layout.addWidget(guest_agent)
+        compare_network=QPushButton("Compare guest addresses with DHCP leases");compare_network.clicked.connect(self.compare_selected_guest_network);layout.addWidget(compare_network)
+        agent_info=QPushButton("Check QEMU guest-agent health and capabilities");agent_info.clicked.connect(self.inspect_selected_guest_agent_info);layout.addWidget(agent_info)
+        self.last_network_diagnostic=None
+        self.last_network_privacy_audit=None
+        privacy_audit=QPushButton("Audit last network report for identifiers (local)")
+        privacy_audit.clicked.connect(self.audit_last_network_diagnostic);layout.addWidget(privacy_audit)
+        network_diagnosis=QPushButton("Diagnose selected guest network (read-only)");network_diagnosis.clicked.connect(self.diagnose_selected_guest_network);layout.addWidget(network_diagnosis)
+        export_diagnostic=QPushButton("Export last network report (includes guest IP/MAC details)");export_diagnostic.clicked.connect(self.export_network_diagnostic);layout.addWidget(export_diagnostic)
+        export_redacted=QPushButton("Export privacy-redacted network report");export_redacted.clicked.connect(lambda: self.export_network_diagnostic(redact=True));layout.addWidget(export_redacted)
+        import_diagnostic=QPushButton("Review saved network report (offline)");import_diagnostic.clicked.connect(self.import_network_diagnostic);layout.addWidget(import_diagnostic)
+        compare_saved=QPushButton("Compare two saved network reports (offline)");compare_saved.clicked.connect(self.compare_saved_network_reports);layout.addWidget(compare_saved)
+        self.last_saved_network_comparison=None
+        export_comparison=QPushButton("Export last offline comparison (metadata only)");export_comparison.clicked.connect(self.export_saved_network_comparison);layout.addWidget(export_comparison)
+        review_comparison=QPushButton("Review saved comparison summary (offline)");review_comparison.clicked.connect(self.review_saved_network_comparison);layout.addWidget(review_comparison)
         self.items=QListWidget();layout.addWidget(self.items)
-        self.connection.currentIndexChanged.connect(lambda _:self.items.clear())
+        self.connection.currentIndexChanged.connect(lambda _: (self.items.clear(), setattr(self,"last_network_diagnostic",None), setattr(self,"last_network_privacy_audit",None)))
+        self.items.currentItemChanged.connect(lambda *_: (setattr(self,"last_network_diagnostic",None), setattr(self,"last_network_privacy_audit",None)))
         for label,callback in (("Refresh local guests",self.refresh),("Start selected guest",lambda:self.action("start")),("Request graceful shutdown",lambda:self.action("stop")),("Open guest display",self.open_console)):
             button=QPushButton(label);button.clicked.connect(callback);layout.addWidget(button)
         self.status=QLabel("No guest queried. Windows must already be configured.");self.status.setWordWrap(True);layout.addWidget(self.status)
     def check_host(self):
-        self.host_status.setText(describe(self.readiness())+'\n'+describe_firmware()+'\n'+probe_tpm()[1]+'\n'+describe_secure())
+        self.host_status.setText(describe(self.readiness())+'\\n'+describe_firmware()+'\\n'+probe_tpm()[1]+'\\n'+describe_secure())
     def estimate_resources(self):
         try:
             info=self.readiness();cpu=self.cpu_count()
@@ -94,6 +122,303 @@ class WindowsBridge(QWidget):
             self.status.setText('Guest defined, not started: '+key)
             return True
         except (ValueError,OSError,subprocess.SubprocessError) as e:self.status.setText(str(e));return False
+    def check_default_network(self):
+        try:
+            state=inspect_default_network(self.connection.currentText())
+            dhcp = ", ".join("{}–{}".format(item["start"], item["end"]) for item in state["dhcp_ranges"]) or "not declared"
+            dns = ", ".join(state["dns_forwarders"]) or "not declared"
+            self.network_status.setText("Default libvirt NAT: "+("active" if state["active"] else "inactive")+"; bridge "+state["bridge"]+"; DHCP "+dhcp+"; DNS forwarders "+dns+". Configuration only; packet flow not tested.")
+            return state
+        except (ValueError,OSError,RuntimeError,subprocess.SubprocessError) as e:
+            self.network_status.setText("NAT check failed: "+str(e));return None
+    def start_default_network(self):
+        state=self.check_default_network()
+        if state is None:return False
+        if state["active"]:
+            self.network_status.setText("Default NAT network is already active; no change made.");return True
+        answer=QMessageBox.question(self,"Start isolated NAT network?","Start libvirt's predefined default NAT network for local virtual machines? This does not create a host bridge or expose the physical LAN.")
+        if answer!=QMessageBox.StandardButton.Yes:return False
+        try:
+            result=start_default_nat(self.connection.currentText())
+            self.network_status.setText("Default NAT network "+("started." if result=="started" else "already active.")+" Guest DHCP/DNS/internet still require separate validation.")
+            return True
+        except (ValueError,OSError,RuntimeError,subprocess.SubprocessError) as e:
+            self.network_status.setText("NAT start failed: "+str(e));return False
+    def inspect_selected_guest_nics(self):
+        item=self.items.currentItem()
+        if item is None:
+            self.status.setText("Select a guest first.")
+            return None
+        try:
+            report=inspect_guest_interfaces(item.data(Qt.ItemDataRole.UserRole),self.connection.currentText())
+            if not report["interfaces"]:
+                self.status.setText("Selected guest has no network interfaces in its current libvirt XML.")
+                return report
+            lines=[]
+            for index,nic in enumerate(report["interfaces"],1):
+                source=", ".join("{}={}".format(k,v) for k,v in nic["source"].items()) or "source unspecified"
+                lines.append("NIC {}: {} / {} / MAC {} / link {} / {}".format(index,nic["type"],nic["model"],nic["mac"] or "not declared",nic["link_state"],source))
+            self.status.setText("\\n".join(lines)+"\\nRead-only XML inspection; DHCP lease, DNS and internet are not tested.")
+            return report
+        except (ValueError,OSError,RuntimeError,subprocess.SubprocessError) as e:
+            self.status.setText("Guest NIC inspection failed: "+str(e))
+            return None
+    def inspect_selected_guest_leases(self):
+        item=self.items.currentItem()
+        if item is None:
+            self.status.setText("Select a guest first.")
+            return None
+        try:
+            report=inspect_guest_dhcp_leases(item.data(Qt.ItemDataRole.UserRole),self.connection.currentText())
+            if not report["leases"]:
+                self.status.setText("No DHCP lease is currently reported for the selected guest. This does not rule out a static guest address.")
+                return report
+            lines=["{} — {} — {} — {}".format(lease["interface"],lease["mac"],lease["protocol"],lease["address"]) for lease in report["leases"]]
+            self.status.setText("\\n".join(lines)+"\\nRead-only libvirt DHCP lease table; DNS resolution and internet access are not tested.")
+            return report
+        except (ValueError,OSError,RuntimeError,subprocess.SubprocessError) as e:
+            self.status.setText("Guest DHCP lease inspection failed: "+str(e))
+            return None
+    def inspect_selected_guest_agent(self):
+        item=self.items.currentItem()
+        if item is None:
+            self.status.setText("Select a guest first.")
+            return None
+        try:
+            report=inspect_guest_agent_interfaces(item.data(Qt.ItemDataRole.UserRole),self.connection.currentText())
+            if not report["interfaces"]:
+                self.status.setText("The guest agent reported no network interfaces.")
+                return report
+            lines=[]
+            for nic in report["interfaces"]:
+                addresses=", ".join("{} /{}".format(address["ip"],address["prefix"]) for address in nic["addresses"]) or "no addresses reported"
+                lines.append("{} — {} — {}".format(nic["name"],nic["mac"] or "MAC not reported",addresses))
+            self.status.setText("\\n".join(lines)+"\\nRead-only QEMU guest-agent report. Guest-agent presence and addresses do not prove DNS resolution or internet access.")
+            return report
+        except (ValueError,OSError,RuntimeError,subprocess.SubprocessError) as e:
+            self.status.setText("Guest-agent inspection failed: "+str(e))
+            return None
+    def compare_selected_guest_network(self):
+        item=self.items.currentItem()
+        if item is None:
+            self.status.setText("Select a guest first.")
+            return None
+        uuid=item.data(Qt.ItemDataRole.UserRole)
+        uri=self.connection.currentText()
+        try:
+            leases=inspect_guest_dhcp_leases(uuid,uri)
+            guest=inspect_guest_agent_interfaces(uuid,uri)
+            report=compare_guest_network_reports(leases,guest)
+            lines=[]
+            for row in report["comparisons"]:
+                lines.append("{} — {} — {}".format(row["interface"],row["status"],row["mac"] or "MAC unavailable"))
+            lines.append("Unmatched DHCP lease MACs: "+(", ".join(report["unmatched_lease_macs"]) or "none"))
+            lines.append("Correlation only: this does not test DNS, gateway reachability or internet access.")
+            self.status.setText("\n".join(lines))
+            return report
+        except (ValueError,OSError,RuntimeError,subprocess.SubprocessError) as e:
+            self.status.setText("Guest/DHCP comparison failed: "+str(e))
+            return None
+    def inspect_selected_guest_agent_info(self):
+        item=self.items.currentItem()
+        if item is None:
+            self.status.setText("Select a guest first.")
+            return None
+        try:
+            report=inspect_guest_agent_capabilities(item.data(Qt.ItemDataRole.UserRole),self.connection.currentText())
+            network="available" if report["network_interfaces_supported"] else "not advertised/enabled"
+            self.status.setText("QEMU guest agent responded. Version: {}. Supported commands: {}. Network interface query: {}. Read-only capability report; no guest changes.".format(report["version"] or "not reported",report["command_count"],network))
+            return report
+        except (ValueError,OSError,RuntimeError,subprocess.SubprocessError) as e:
+            self.status.setText("Guest-agent health check failed: "+str(e))
+            return None
+    def diagnose_selected_guest_network(self):
+        item=self.items.currentItem()
+        if item is None:
+            self.status.setText("Select a guest first.")
+            return None
+        try:
+            report=diagnose_guest_network(item.data(Qt.ItemDataRole.UserRole),self.connection.currentText())
+            self.last_network_diagnostic=report
+            lines=["Network evidence: "+report["state"]]
+            for key,source in report["reports"].items():
+                if key=="libvirt_nics":
+                    lines.append("Libvirt NIC definitions: "+str(source.get("interface_count",len(source.get("interfaces",[])))))
+                elif key=="dhcp_leases":
+                    lines.append("DHCP leases: "+str(source.get("lease_count",len(source.get("leases",[])))))
+                elif key=="guest_agent":
+                    lines.append("Guest-agent interfaces: "+str(source.get("interface_count",len(source.get("interfaces",[])))))
+                elif key=="guest_agent_capabilities":
+                    lines.append("Guest agent: "+str(source.get("version") or "version not reported")+"; network query "+("available" if source.get("network_interfaces_supported") else "not advertised/enabled"))
+            if report["correlation"] is not None:
+                counts=report["correlation"]["counts"]
+                lines.append("DHCP correlation: "+", ".join("{}={}".format(k,v) for k,v in counts.items()))
+            for key,error in report["errors"].items():
+                lines.append("Unavailable — {}: {}".format(key,error))
+            lines.append(report["evidence_boundary"])
+            self.status.setText("\\n".join(lines))
+            return report
+        except (ValueError,OSError,RuntimeError,subprocess.SubprocessError) as e:
+            self.status.setText("Guest network diagnosis failed: "+str(e))
+            return None
+    def compare_saved_network_reports(self):
+        self.last_saved_network_comparison=None
+        before_path,_=QFileDialog.getOpenFileName(self,"Choose earlier network report","","JSON report (*.json)")
+        if not before_path:
+            return False
+        after_path,_=QFileDialog.getOpenFileName(self,"Choose later network report","","JSON report (*.json)")
+        if not after_path:
+            return False
+        try:
+            before=parse_network_diagnostic_json(Path(before_path).read_bytes())
+            after=parse_network_diagnostic_json(Path(after_path).read_bytes())
+            result=compare_saved_network_diagnostics(before,after)
+            self.last_saved_network_comparison=result
+            lines=[
+                "Offline report comparison — identity: {}".format(result["identity"]),
+                "State: {} -> {}".format(result["before_state"],result["after_state"]),
+                "Sources added: {}".format(", ".join(result["sources_added"]) or "none"),
+                "Sources removed: {}".format(", ".join(result["sources_removed"]) or "none"),
+                "Error categories added: {}".format(", ".join(result["error_categories_added"]) or "none"),
+                "Error categories removed: {}".format(", ".join(result["error_categories_removed"]) or "none"),
+                "Correlation counts (earlier): {}".format(result["correlation_counts_before"] or "unavailable"),
+                "Correlation counts (later): {}".format(result["correlation_counts_after"] or "unavailable"),
+                result["comparison_boundary"],
+            ]
+            self.status.setTextFormat(Qt.TextFormat.PlainText)
+            self.status.setText("\\n".join(lines))
+            return result
+        except (OSError,ValueError) as e:
+            self.status.setTextFormat(Qt.TextFormat.PlainText)
+            self.status.setText("Offline report comparison rejected: "+str(e))
+            return False
+    def export_saved_network_comparison(self):
+        result=self.last_saved_network_comparison
+        if result is None:
+            self.status.setText("Compare two saved network reports before exporting a comparison.")
+            return False
+        target,_=QFileDialog.getSaveFileName(self,"Export offline comparison summary","","JSON report (*.json)")
+        if not target:
+            return False
+        if not target.lower().endswith(".json"):
+            target += ".json"
+        try:
+            payload=serialize_saved_network_comparison(result).encode("utf-8")
+            output=QSaveFile(target)
+            if not output.open(QIODevice.OpenModeFlag.WriteOnly):
+                self.status.setText("Unable to open comparison destination: "+output.errorString())
+                return False
+            written=output.write(payload)
+            if written != len(payload):
+                output.cancelWriting()
+                self.status.setText("Unable to write the complete comparison: "+output.errorString())
+                return False
+            if not output.commit():
+                self.status.setText("Unable to finalize comparison: "+output.errorString())
+                return False
+            self.status.setText("Offline metadata comparison exported to "+target+". No guest identifiers or raw addresses are included.")
+            return True
+        except (ValueError,OSError,RuntimeError) as e:
+            self.status.setText("Comparison export failed: "+str(e))
+            return False
+    def review_saved_network_comparison(self):
+        path,_=QFileDialog.getOpenFileName(self,"Review saved comparison summary (offline)","","JSON report (*.json)")
+        if not path:
+            return False
+        try:
+            report=parse_saved_network_comparison_json(Path(path).read_bytes())
+            lines=[
+                "Offline comparison summary — identity: {}".format(report["identity"]),
+                "State: {} -> {}".format(report["before_state"],report["after_state"]),
+                "Sources added: {}".format(", ".join(report["sources_added"]) or "none"),
+                "Sources removed: {}".format(", ".join(report["sources_removed"]) or "none"),
+                "Error categories added: {}".format(", ".join(report["error_categories_added"]) or "none"),
+                "Error categories removed: {}".format(", ".join(report["error_categories_removed"]) or "none"),
+                "Correlation counts (earlier): {}".format(report["correlation_counts_before"] or "unavailable"),
+                "Correlation counts (later): {}".format(report["correlation_counts_after"] or "unavailable"),
+                report["comparison_boundary"],
+                "Imported summary only; no source report, guest command, libvirt call or network request was used.",
+            ]
+            self.status.setTextFormat(Qt.TextFormat.PlainText)
+            self.status.setText("\\n".join(lines))
+            return report
+        except (OSError,ValueError) as e:
+            self.status.setTextFormat(Qt.TextFormat.PlainText)
+            self.status.setText("Offline comparison summary rejected: "+str(e))
+            return False
+    def import_network_diagnostic(self):
+        path,_=QFileDialog.getOpenFileName(self,"Review saved network report (offline)","","JSON report (*.json)")
+        if not path:
+            return False
+        try:
+            report=parse_network_diagnostic_json(Path(path).read_bytes())
+            sources=", ".join(sorted(report["reports"])) or "none"
+            errors=len(report["errors"])
+            self.status.setTextFormat(Qt.TextFormat.PlainText)
+            self.status.setText(
+                "Offline report reviewed — state: {}; sources: {}; recorded errors: {}. "
+                "Untrusted file only; no guest command or network request was run.\n{}".format(
+                    report["state"],sources,errors,report["evidence_boundary"])
+            )
+            return report
+        except (OSError,ValueError) as e:
+            self.status.setText("Offline report rejected: "+str(e))
+            return False
+    def audit_last_network_diagnostic(self):
+        report=self.last_network_diagnostic
+        if report is None:
+            self.last_network_privacy_audit=None
+            self.status.setText("Run a guest network diagnosis before auditing its privacy.")
+            return False
+        try:
+            result=audit_network_diagnostic_privacy(report)
+            self.last_network_privacy_audit=result
+            kinds=", ".join(sorted({item["type"] for item in result["findings"]})) or "none detected"
+            completeness="Scan incomplete; inspect the report manually." if result["truncated"] else "Traversal limits were not reached."
+            self.status.setTextFormat(Qt.TextFormat.PlainText)
+            self.status.setText(
+                "Local privacy audit: {} potential identifier locations; types: {}. "
+                "Matched values are hidden. {} This heuristic can miss unusual or encoded identifiers; "
+                "review the actual export manually before sharing.".format(
+                    result["finding_count"],kinds,completeness)
+            )
+            return result
+        except (TypeError,ValueError) as e:
+            self.last_network_privacy_audit=None
+            self.status.setText("Local privacy audit could not inspect this report: "+str(e))
+            return False
+
+    def export_network_diagnostic(self,redact=False):
+        report=self.last_network_diagnostic
+        if report is None:
+            self.status.setText("Run a guest network diagnosis before exporting.")
+            return False
+        target,_=QFileDialog.getSaveFileName(self,"Export guest network evidence","","JSON report (*.json)")
+        if not target:
+            return False
+        if not target.lower().endswith(".json"):
+            target += ".json"
+        try:
+            export_report=redact_network_diagnostic(report) if redact else report
+            payload=serialize_network_diagnostic(export_report).encode("utf-8")
+            output=QSaveFile(target)
+            if not output.open(QIODevice.OpenModeFlag.WriteOnly):
+                self.status.setText("Unable to open report destination: "+output.errorString())
+                return False
+            written=output.write(payload)
+            if written != len(payload):
+                output.cancelWriting()
+                self.status.setText("Unable to write the complete diagnostic report: "+output.errorString())
+                return False
+            if not output.commit():
+                self.status.setText("Unable to finalize diagnostic report: "+output.errorString())
+                return False
+            label="Privacy-redacted" if redact else "Full"
+            self.status.setText(label+" network evidence exported to "+target+". Review the file before sharing.")
+            return True
+        except (ValueError,OSError,RuntimeError) as e:
+            self.status.setText("Diagnostic report export failed: "+str(e))
+            return False
     def refresh(self):
         self.items.clear()
         try:
