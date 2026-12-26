@@ -365,9 +365,15 @@ class Mascot(QWidget):
         elif selected==files:self.open_files()
         elif selected==home:self.open_home()
         elif selected==close: self.close()
+def open_home_at_start(mascot):
+    """The companion opens its home as soon as the machine starts."""
+    mascot.open_home()
+    return mascot.home
+
+
 def main():
     app=QApplication(sys.argv)
     if not load()['mascot_enabled']:return 0
-    mascot=Mascot(); mascot.show(); return app.exec()
+    mascot=Mascot(); mascot.show(); open_home_at_start(mascot); return app.exec()
 if __name__=="__main__":
     sys.exit(main())

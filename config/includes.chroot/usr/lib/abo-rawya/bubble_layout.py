@@ -2,6 +2,12 @@
 
 COMPACT_WIDTH = 300
 EXPANDED_WIDTH = 560
+TOP_MARGIN = 8
+# Measured heights of the two states; the home keeps clear of the taller one so
+# the two windows never overlap whichever state the bubble is in.
+COMPACT_HEIGHT = 36
+EXPANDED_HEIGHT = 160
+GAP = 10
 
 
 def bubble_width(expanded: bool, screen_width: int | None = None) -> int:
@@ -20,3 +26,16 @@ def bubble_position(screen_x: int, screen_y: int, screen_width: int,
     x = screen_x + max(0, (screen_width - width) // 2)
     y = screen_y + max(0, top_margin)
     return x, y
+
+
+def bubble_rect(screen_x: int, screen_y: int, screen_width: int, expanded: bool):
+    """(x, y, width, height) of the top bubble for a screen."""
+    width = bubble_width(expanded, screen_width)
+    height = EXPANDED_HEIGHT if expanded else COMPACT_HEIGHT
+    x, y = bubble_position(screen_x, screen_y, screen_width, width, height, TOP_MARGIN)
+    return x, y, width, height
+
+
+def home_top_offset():
+    """Where the companion's home may start, clear of the bubble in any state."""
+    return TOP_MARGIN + EXPANDED_HEIGHT + GAP

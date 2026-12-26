@@ -6,6 +6,7 @@ from PyQt6.QtWidgets import QApplication,QWidget,QHBoxLayout,QVBoxLayout,QLabel,
 from mascot_catalog import MascotSelection
 from mascot_art import draw_body
 from home_layout import home_rect
+from bubble_layout import home_top_offset
 from preferences import load,save
 from localization import bridge as _bridge,load_language as _load_language,apply_direction as _apply_direction,apply_font as _apply_font
 
@@ -65,7 +66,7 @@ class MascotHome(QWidget):
         screen=self.screen() or QApplication.primaryScreen()
         if screen is None:return
         g=screen.availableGeometry()
-        x,y,w,h=home_rect(g.x(),g.y(),g.width(),g.height(),self.width_choice.currentData()/100,self.collapsed)
+        x,y,w,h=home_rect(g.x(),g.y(),g.width(),g.height(),self.width_choice.currentData()/100,self.collapsed,home_top_offset())
         self.setFixedSize(w,h);self.move(x,y)
     def refresh_food(self):
         if self.mascot is None:
