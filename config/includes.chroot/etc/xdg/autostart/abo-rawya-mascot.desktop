@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Abshdy Mascot
+Name[ar]=ماسكوت الأبجدي
+Comment=Your companion appears on the desktop at login
+Comment[ar]=رفيقك بيظهر على سطح المكتب أول ما الجهاز يشتغل
+Exec=/usr/bin/python3 /usr/lib/abo-rawya/mascot.py
+OnlyShowIn=KDE;
+Terminal=false

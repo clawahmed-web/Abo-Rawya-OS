@@ -80,14 +80,7 @@ class DesktopEntryTests(unittest.TestCase):
                 self.assertIn(group.get("Type"), ("Application",), f"{path.name} is not an Application")
 
     def test_the_session_starts_the_bubble_and_the_mascot(self):
-        """Autostart has to cover the two things that live on the desktop.
-
-        Today only the bubble starts at login; the mascot is reachable from the
-        menu but nothing launches it. Whether the companion should open by
-        itself at login is a product decision, so this records the gap instead
-        of failing the build.
-        """
-        raise unittest.SkipTest("open question: only the bubble autostarts today")
+        """The user's decision: the mascot opens as soon as the machine starts."""
         lines = []
         for path in AUTOSTART.glob("*.desktop"):
             exec_line = _parse(path)["Desktop Entry"].get("Exec", "")
