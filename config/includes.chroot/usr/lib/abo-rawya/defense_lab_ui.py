@@ -7,7 +7,8 @@ from PyQt6.QtWidgets import (QDialog, QVBoxLayout, QHBoxLayout, QLabel, QPushBut
                             QComboBox, QTableWidget, QTableWidgetItem, QHeaderView,
                             QAbstractItemView, QGroupBox, QLineEdit, QCheckBox, QFileDialog)
 from defense_lab import LAB_PACKAGES, validate_expected, LabError
-from preferences import load
+from preferences import load,save
+from localization import dialog_language
 
 TOOLS = {
     "aide": ("File-integrity monitoring", "مراقبة سلامة الملفات"),
@@ -151,7 +152,10 @@ class DefensiveLab(QDialog):
         self.close_button.clicked.connect(self.reject)
         outer.addWidget(self.close_button)
         self.language.currentIndexChanged.connect(self.render)
-        self.language.setCurrentIndex(self.language.findData(prefs["installation_modes_language"]))
+        self.language.blockSignals(True)
+        self.language.setCurrentIndex(self.language.findData(dialog_language(prefs.get("installation_modes_language"))))
+        self.language.blockSignals(False)
+        self.language.currentIndexChanged.connect(self.remember_language)
         self.render()
 
     @staticmethod
@@ -220,6 +224,13 @@ class DefensiveLab(QDialog):
             self.consent.setChecked(False)
             self.clear_result()
 
+    def remember_language(self,*_):
+        """An explicit pick wins over the interface language from now on."""
+        prefs=load();prefs["installation_modes_language"]=self.language.currentData()
+        prefs["installation_modes_language_set"]=True
+        try:save(prefs)
+        except OSError:return False
+        return True
     def check_inventory(self):
         if self.pending is not None or self.process.state() != QProcess.ProcessState.NotRunning:
             return

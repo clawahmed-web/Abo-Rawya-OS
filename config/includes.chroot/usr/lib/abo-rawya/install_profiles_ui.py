@@ -6,7 +6,8 @@ from PyQt6.QtCore import Qt, QProcess
 from PyQt6.QtWidgets import (QDialog,QVBoxLayout,QHBoxLayout,QGridLayout,QLabel,
                              QComboBox,QCheckBox,QPushButton,QPlainTextEdit)
 from install_profiles import PROFILES,plan
-from preferences import load,commit_profile_change
+from localization import dialog_language
+from preferences import load,commit_profile_change,save
 from profile_lifecycle import read_state,transition_preview,ProfileConflict,ProfileStateError
 
 COPY={
@@ -111,7 +112,10 @@ class InstallationModes(QDialog):
         buttons.addWidget(self.save_button);buttons.addWidget(self.cancel_button)
         self.save_button.clicked.connect(self.save_choices);self.cancel_button.clicked.connect(self.reject)
         self.language.currentIndexChanged.connect(self.refresh)
-        self.language.setCurrentIndex(self.language.findData(current["installation_modes_language"]))
+        self.language.blockSignals(True)
+        self.language.setCurrentIndex(self.language.findData(dialog_language(current.get("installation_modes_language"))))
+        self.language.blockSignals(False)
+        self.language.currentIndexChanged.connect(self.remember_language)
         self.refresh()
 
     def selected(self):
@@ -235,6 +239,13 @@ class InstallationModes(QDialog):
         close=QPushButton(c["close"]);close.clicked.connect(dialog.accept);layout.addWidget(close)
         return dialog
 
+    def remember_language(self,*_):
+        """An explicit pick wins over the interface language from now on."""
+        prefs=load();prefs["installation_modes_language"]=self.language.currentData()
+        prefs["installation_modes_language_set"]=True
+        try:save(prefs)
+        except OSError:return False
+        return True
     def open_history(self):
         self.history_dialog().exec()
 
@@ -306,4 +317,7 @@ class InstallationModes(QDialog):
             self.status.setText(LIFE_COPY[self.language.currentData()]["corrupt"]);return False
         except (OSError,ValueError):
             self.status.setText(COPY[self.language.currentData()][8]);return False
+        prefs=load();prefs["installation_modes_language_set"]=True
+        try:save(prefs)
+        except OSError:pass
         self.accept();return True

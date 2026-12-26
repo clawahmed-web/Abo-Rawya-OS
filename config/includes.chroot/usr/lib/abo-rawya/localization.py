@@ -104,6 +104,21 @@ def translate(key, language=None):
     return entry.get(language) or entry.get(DEFAULT_LANGUAGE) or key
 
 
+def dialog_language(stored=None):
+    """Language a dialog should open in: the user's own pick, else the interface.
+
+    The stored default is English, so an English value alone cannot tell an
+    explicit choice from "never chosen"; the saved flag does. A stored Arabic
+    value is always the user's own pick.
+    """
+    prefs = load()
+    if stored == "ar":
+        return "ar"
+    if prefs.get("installation_modes_language_set"):
+        return prefs.get("installation_modes_language") or load_language()
+    return load_language()
+
+
 def localize(widget, language=None):
     """Translate the labels a window already built. Unknown text is left alone."""
     language = language or load_language()

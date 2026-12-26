@@ -130,3 +130,68 @@ class ArabicCoverageTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class DialogLanguageTests(unittest.TestCase):
+    """A dialog follows the interface until the user picks a language itself."""
+
+    def setUp(self):
+        self._dir = tempfile.TemporaryDirectory()
+        self.addCleanup(self._dir.cleanup)
+        self._previous = os.environ.get("XDG_CONFIG_HOME")
+        os.environ["XDG_CONFIG_HOME"] = self._dir.name
+        self.addCleanup(self._restore)
+
+    def _restore(self):
+        if self._previous is None:
+            os.environ.pop("XDG_CONFIG_HOME", None)
+        else:
+            os.environ["XDG_CONFIG_HOME"] = self._previous
+
+    def _dialogs(self):
+        import defense_lab_ui, install_profiles_ui
+        return [("installation_modes", install_profiles_ui.InstallationModes),
+                ("defensive_lab", defense_lab_ui.DefensiveLab)]
+
+    def test_an_arabic_interface_opens_the_dialogs_in_arabic(self):
+        localization.save_language("ar")
+        for name, build in self._dialogs():
+            with self.subTest(window=name):
+                window = build()
+                try:
+                    self.assertEqual(window.language.currentData(), "ar")
+                    localization.localize(window)
+                    self.assertEqual(untranslated(window), set())
+                finally:
+                    window.close()
+
+    def test_an_english_interface_opens_them_in_english(self):
+        localization.save_language("en")
+        for name, build in self._dialogs():
+            with self.subTest(window=name):
+                window = build()
+                try:
+                    self.assertEqual(window.language.currentData(), "en")
+                finally:
+                    window.close()
+
+    def test_an_explicit_choice_survives_a_change_of_interface_language(self):
+        localization.save_language("ar")
+        for name, build in self._dialogs():
+            with self.subTest(window=name):
+                window = build()
+                try:
+                    window.language.setCurrentIndex(window.language.findData("en"))
+                    app.processEvents()
+                finally:
+                    window.close()
+                from preferences import load
+                self.assertTrue(load()["installation_modes_language_set"])
+                self.assertEqual(load()["installation_modes_language"], "en")
+                localization.save_language("ar")
+                again = build()
+                try:
+                    self.assertEqual(again.language.currentData(), "en",
+                                     "the user's own pick must win over the interface")
+                finally:
+                    again.close()
