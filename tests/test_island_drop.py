@@ -12,7 +12,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 try:
     from PyQt6.QtCore import QMimeData, QUrl
-    from PyQt6.QtWidgets import QApplication
+    from PyQt6.QtWidgets import QApplication, QWidget
 except ModuleNotFoundError as exc:  # the source-only review jobs have no Qt
     raise unittest.SkipTest("PyQt6 is not installed here") from exc
 
@@ -202,6 +202,83 @@ class IslandWindowTests(unittest.TestCase):
             self.assertEqual(island_tasks.load(self.store), [])
         finally:
             island.close()
+
+class FakeCompanion(QWidget):
+    """Just enough of the companion for the island to move it around."""
+
+    def __init__(self):
+        super().__init__()
+        self.setFixedSize(96, 96)
+        self.state = type("State", (), {"paused": True, "x": 0.0, "y": 0.0})()
+        self.nutrition = type("Nutrition", (), {"fullness": 40.0, "basket": 1,
+                                                "label": "Fullness 40%"})()
+        self.spoken = []
+
+    def show_feedback(self, mood, message):
+        self.spoken.append((mood, message))
+
+
+class DetachTests(unittest.TestCase):
+    def test_sending_the_companion_out_leaves_it_awake_and_on_screen(self):
+        companion = FakeCompanion()
+        island = Island(mascot=companion)
+        try:
+            self.assertTrue(island.release_companion())
+            self.assertFalse(companion.state.paused, "a companion on the screen keeps moving")
+            self.assertTrue(companion.isVisible())
+        finally:
+            island.close()
+            companion.close()
+
+    def test_bringing_it_home_parks_it_on_the_island(self):
+        companion = FakeCompanion()
+        island = Island(mascot=companion)
+        try:
+            island.release_companion()
+            self.assertTrue(island.recall())
+            self.assertTrue(companion.state.paused)
+            self.assertGreaterEqual(companion.y(), island.y())
+        finally:
+            island.close()
+            companion.close()
+
+    def test_the_portrait_can_be_dragged(self):
+        companion = FakeCompanion()
+        island = Island(mascot=companion)
+        try:
+            self.assertEqual(island.mascot_label.owner, island)
+            self.assertTrue(island.mascot_label.toolTip())
+        finally:
+            island.close()
+            companion.close()
+
+
+class CommandLineTests(unittest.TestCase):
+    def setUp(self):
+        self.dir = tempfile.TemporaryDirectory()
+        self.addCleanup(self.dir.cleanup)
+        self.previous = os.environ.get("XDG_STATE_HOME")
+        os.environ["XDG_STATE_HOME"] = self.dir.name
+        self.addCleanup(lambda: os.environ.__setitem__("XDG_STATE_HOME", self.previous)
+                        if self.previous else os.environ.pop("XDG_STATE_HOME", None))
+
+    def test_a_shell_script_can_report_a_task(self):
+        import contextlib
+        import io
+
+        buffer = io.StringIO()
+        with contextlib.redirect_stdout(buffer):
+            island_tasks.main(["add", "--label", "apt upgrade"])
+        task_id = buffer.getvalue().strip()
+        self.assertTrue(task_id)
+        island_tasks.main(["update", task_id, "--progress", "0.4"])
+        self.assertEqual(island_tasks.load()[0]["progress"], 0.4)
+        island_tasks.main(["done", task_id])
+        self.assertEqual(island_tasks.load()[0]["state"], "done")
+        listing = io.StringIO()
+        with contextlib.redirect_stdout(listing):
+            island_tasks.main(["list"])
+        self.assertIn("apt upgrade", listing.getvalue())
 
 
 if __name__ == "__main__":

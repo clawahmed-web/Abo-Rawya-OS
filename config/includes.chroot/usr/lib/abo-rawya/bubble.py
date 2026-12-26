@@ -14,8 +14,8 @@ import sys
 from pathlib import Path
 
 from PyQt6.QtCore import QDateTime, QProcess, QRectF, QSize, Qt, QTimer
-from PyQt6.QtGui import QColor, QIcon, QPainter, QPen
-from PyQt6.QtWidgets import (QApplication, QHBoxLayout, QLabel, QProgressBar,
+from PyQt6.QtGui import QColor, QCursor, QIcon, QPainter, QPen
+from PyQt6.QtWidgets import (QApplication, QHBoxLayout, QLabel, QMenu, QProgressBar,
                              QPushButton, QSlider, QVBoxLayout, QWidget)
 
 from preferences import load, save
@@ -60,6 +60,41 @@ def _brand_shortcut(button, name):
         button.setIconSize(QSize(16, 16))
 
 
+class MascotPortrait(QLabel):
+    """The companion's picture inside the island; dragging it out sets it free."""
+
+    def __init__(self, owner):
+        super().__init__()
+        self.owner = owner
+        self.pressing = False
+        self.setCursor(Qt.CursorShape.OpenHandCursor)
+        self.setToolTip("Drag the companion onto the screen")
+
+    def mousePressEvent(self, event):
+        if event.button() == Qt.MouseButton.LeftButton:
+            self.pressing = True
+            self.owner.detaching = True
+            event.accept()
+            return
+        super().mousePressEvent(event)
+
+    def mouseMoveEvent(self, event):
+        if self.pressing:
+            self.owner.follow_pointer()
+            event.accept()
+            return
+        super().mouseMoveEvent(event)
+
+    def mouseReleaseEvent(self, event):
+        if self.pressing:
+            self.pressing = False
+            self.owner.detaching = False
+            self.owner.release_companion()
+            event.accept()
+            return
+        super().mouseReleaseEvent(event)
+
+
 class Island(QWidget):
     def __init__(self, launcher=None, status_provider=read_status, mascot=None,
                  window_provider=None):
@@ -93,7 +128,8 @@ class Island(QWidget):
         row = QHBoxLayout()
         row.setSpacing(8)
         panel.addLayout(row)
-        self.mascot_label = QLabel()
+        self.detaching = False
+        self.mascot_label = MascotPortrait(self)
         self.mascot_label.setObjectName("islandMascot")
         self.mascot_label.setAccessibleName("Abshdy companion")
         self.mascot_label.setFixedSize(40, 40)
@@ -494,6 +530,42 @@ class Island(QWidget):
         if self.mascot is not None:
             self.mascot.nutrition.refill()
             self.refresh_home()
+
+    def follow_pointer(self):
+        """The companion follows the pointer while it is being dragged out."""
+        if self.mascot is None:
+            return False
+        position = QCursor.pos()
+        self.mascot.move(position.x() - self.mascot.width() // 2,
+                         position.y() - self.mascot.height() // 2)
+        self.mascot.show()
+        return True
+
+    def release_companion(self):
+        """Leave the companion where it was dropped; it does not walk home."""
+        if self.mascot is None:
+            return False
+        screen = QApplication.primaryScreen()
+        if screen is not None:
+            geometry = screen.availableGeometry()
+            x = min(max(self.mascot.x(), geometry.x()), geometry.right() - self.mascot.width())
+            y = min(max(self.mascot.y(), geometry.y()), geometry.bottom() - self.mascot.height())
+            self.mascot.move(x, y)
+            self.mascot.state.x = max(0, x - geometry.x())
+            self.mascot.state.y = max(0, y - geometry.y())
+        self.mascot.state.paused = False
+        self.mascot.show()
+        return True
+
+    def contextMenuEvent(self, event):
+        menu = QMenu(self)
+        out = menu.addAction("Send the companion onto the screen")
+        home = menu.addAction("Bring the companion home")
+        chosen = menu.exec(event.globalPos())
+        if chosen == out:
+            self.release_companion()
+        elif chosen == home:
+            self.recall()
 
     def recall(self):
         """Bring the walking companion onto the island and hold it there."""

@@ -232,3 +232,35 @@ def transfer_in_background(url, destination=None, path=None):
     thread = threading.Thread(target=work, name="island-transfer", daemon=True)
     thread.start()
     return task_id
+
+
+def main(argv=None):
+    """Let a shell script report a system task without importing anything."""
+    import argparse
+    import sys
+
+    parser = argparse.ArgumentParser(description="Report a task to the island")
+    parser.add_argument("command", choices=("add", "update", "done", "failed", "list"))
+    parser.add_argument("task_id", nargs="?")
+    parser.add_argument("--label", default="Task")
+    parser.add_argument("--progress", type=float)
+    parser.add_argument("--detail", default="")
+    args = parser.parse_args(argv)
+
+    if args.command == "add":
+        print(add(args.label))
+    elif args.command == "update":
+        update(args.task_id, progress=args.progress, detail=args.detail)
+    elif args.command == "done":
+        finish(args.task_id, DONE, detail=args.detail)
+    elif args.command == "failed":
+        finish(args.task_id, FAILED, detail=args.detail)
+    else:
+        for task in load():
+            print(f"{task['id']}\t{task['state']}\t{task.get('progress')}\t{task['label']}")
+    return 0
+
+
+if __name__ == "__main__":
+    import sys
+    sys.exit(main())
