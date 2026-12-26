@@ -6,16 +6,20 @@ from file_manager_setup import FileManagerSetup
 from install_profiles_ui import InstallationModes
 from defense_lab_ui import DefensiveLab
 from storage_preflight_ui import StoragePreflightDialog
+from localization import LANGUAGES,translate,label,load_language,apply_direction,is_rtl
 from subprocess import TimeoutExpired
 class Settings(QWidget):
     def __init__(self):
-        super().__init__();self.setWindowTitle("Rawya Design Studio — Controls");self.resize(440,380)
-        outer=QVBoxLayout(self);outer.addWidget(QLabel("Personalize your interactive workspace"))
-        form=QFormLayout();outer.addLayout(form)
+        super().__init__();self.language=load_language();self.setWindowTitle("Rawya Design Studio — Controls");self.resize(440,380)
+        outer=QVBoxLayout(self);self.intro=QLabel("Personalize your interactive workspace");outer.addWidget(self.intro)
+        form=QFormLayout();self.form=form;outer.addLayout(form)
         self.mascot=QCheckBox();self.bubble=QCheckBox();self.motion=QCheckBox()
         self.size=QSpinBox();self.size.setRange(48,180);self.size.setSuffix(" px")
         self.speed=QDoubleSpinBox();self.speed.setRange(.2,2);self.speed.setSingleStep(.1)
-        for label,widget in (("Mascot enabled",self.mascot),("Top bubble enabled",self.bubble),("Reduced motion",self.motion),("Mascot size",self.size),("Movement speed",self.speed)):form.addRow(label,widget)
+        self.language_choice=QComboBox()
+        for code,name in LANGUAGES.items():self.language_choice.addItem(name,code)
+        form.addRow("Language",self.language_choice)
+        for text,widget in (("Mascot enabled",self.mascot),("Top bubble enabled",self.bubble),("Reduced motion",self.motion),("Mascot size",self.size),("Movement speed",self.speed)):form.addRow(text,widget)
         self.file_manager=QComboBox()
         for name,key in (("Dolphin","dolphin"),("Nemo","nemo")):self.file_manager.addItem(name,key)
         form.addRow("Default file manager",self.file_manager)
@@ -26,9 +30,24 @@ class Settings(QWidget):
         self.lab_button=QPushButton("Cybersecurity Lab | معمل الأمن السيبراني");self.lab_button.clicked.connect(self.open_defensive_lab);outer.addWidget(self.lab_button)
         apply=QPushButton("Save settings");apply.clicked.connect(self.apply);outer.addWidget(apply)
         reset=QPushButton("Reset controls");reset.clicked.connect(lambda:self.fill(DEFAULTS));outer.addWidget(reset)
-        self.status=QLabel("Restart the mascot and bubble to apply changes.");outer.addWidget(self.status)
+        self.status=QLabel("Restart the mascot and bubble to apply changes.");self.status_default=self.status.text();outer.addWidget(self.status)
+        self.language_choice.currentIndexChanged.connect(self.apply_language_direction)
         self.fill(load())
+        self.retranslate()
+    def apply_language_direction(self,*_args):
+        code=self.language_choice.currentData()
+        apply_direction(self,code)
+        return code
+    def retranslate(self):
+        code=self.language_choice.currentData() or self.language
+        self.setWindowTitle(translate("settings_title",code))
+        self.intro.setText(translate("settings_intro",code))
+        for text,widget in (("Mascot enabled",self.mascot),("Top bubble enabled",self.bubble),("Reduced motion",self.motion),("Mascot size",self.size),("Movement speed",self.speed)):
+            widget.setToolTip(translate({"Mascot enabled":"mascot_enabled","Top bubble enabled":"bubble_enabled","Reduced motion":"reduced_motion","Mascot size":"mascot_size","Movement speed":"mascot_speed"}[text],code))
+        self.status.setText(translate("saved_restart",code) if self.status.text()!=self.status_default else self.status.text())
+        apply_direction(self,code)
     def fill(self,p):
+        if "interface_language" in p:self.language_choice.setCurrentIndex(max(0,self.language_choice.findData(p["interface_language"])))
         self.mascot.setChecked(p["mascot_enabled"]);self.bubble.setChecked(p["bubble_enabled"]);self.motion.setChecked(p["reduced_motion"])
         self.size.setValue(p["mascot_size"]);self.speed.setValue(p["mascot_speed"])
         self.file_manager.setCurrentIndex(self.file_manager.findData(p["file_manager"]))
@@ -52,8 +71,8 @@ class Settings(QWidget):
         except (OSError,ValueError,TimeoutExpired) as error:
             self.status.setText(str(error));return False
     def apply(self):
-        p=load();p.update(mascot_enabled=self.mascot.isChecked(),bubble_enabled=self.bubble.isChecked(),reduced_motion=self.motion.isChecked(),mascot_size=self.size.value(),mascot_speed=self.speed.value())
-        try:save(p);self.status.setText("Saved. Restart components to apply.")
+        p=load();p.update(mascot_enabled=self.mascot.isChecked(),bubble_enabled=self.bubble.isChecked(),reduced_motion=self.motion.isChecked(),mascot_size=self.size.value(),mascot_speed=self.speed.value(),interface_language=self.language_choice.currentData())
+        try:save(p);self.language=load_language();self.retranslate();self.status.setText(translate("saved_restart",self.language))
         except OSError as error:self.status.setText(str(error))
 def main():
     app=QApplication(sys.argv);window=Settings();window.show();return app.exec()

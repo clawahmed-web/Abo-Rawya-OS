@@ -1,0 +1,97 @@
+"""Arabic and English words for the Rawya desktop shell.
+
+This module selects and stores interface words for the project's own windows.
+It does not translate third-party applications, and selecting Arabic here is not
+a claim that every desktop flow is fully localized.
+"""
+from preferences import load, save
+
+LANGUAGES = {"en": "English", "ar": "العربية"}
+RTL_LANGUAGES = frozenset({"ar"})
+DEFAULT_LANGUAGE = "en"
+
+STRINGS = {
+    "bubble_more": {"en": "More", "ar": "المزيد"},
+    "bubble_less": {"en": "Less", "ar": "أقل"},
+    "bubble_close": {"en": "×", "ar": "×"},
+    "bubble_close_hint": {"en": "Close top bubble", "ar": "إغلاق الفقاعة العلوية"},
+    "workspace": {"en": "Workspace", "ar": "مساحة العمل"},
+    "mascot_studio": {"en": "Mascot Studio", "ar": "استوديو الشخصية"},
+    "runtime": {"en": "Runtime", "ar": "التشغيل"},
+    "design": {"en": "Design", "ar": "التصميم"},
+    "files": {"en": "Files", "ar": "الملفات"},
+    "opacity": {"en": "Opacity", "ar": "الشفافية"},
+    "language": {"en": "Language", "ar": "اللغة"},
+    "settings_title": {"en": "Rawya Design Studio — Controls", "ar": "استوديو التصميم — الإعدادات"},
+    "settings_intro": {"en": "Personalize your interactive workspace", "ar": "خصّص مساحة عملك"},
+    "mascot_enabled": {"en": "Mascot enabled", "ar": "تشغيل الشخصية"},
+    "bubble_enabled": {"en": "Top bubble enabled", "ar": "تشغيل الفقاعة العلوية"},
+    "reduced_motion": {"en": "Reduced motion", "ar": "تقليل الحركة"},
+    "mascot_size": {"en": "Mascot size", "ar": "حجم الشخصية"},
+    "mascot_speed": {"en": "Movement speed", "ar": "سرعة الحركة"},
+    "default_file_manager": {"en": "Default file manager", "ar": "مدير الملفات الافتراضي"},
+    "save_settings": {"en": "Save settings", "ar": "حفظ الإعدادات"},
+    "reset_controls": {"en": "Reset controls", "ar": "إرجاع الإعدادات"},
+    "saved_restart": {"en": "Saved. Restart components to apply.", "ar": "اتحفظ. أعد تشغيل المكوّنات للتطبيق."},
+    "files_opened": {"en": "File manager opened", "ar": "اتفتح مدير الملفات"},
+    "files_unavailable": {"en": "Selected file manager unavailable", "ar": "مدير الملفات المختار غير متاح"},
+}
+
+# Arabic weekday names, indexed by Qt's dayOfWeek (1 = Monday).
+ARABIC_WEEKDAYS = {1: "الاتنين", 2: "التلات", 3: "الأربع", 4: "الخميس", 5: "الجمعة", 6: "السبت", 7: "الأحد"}
+
+
+def normalize(language):
+    """Return a supported language code, or English for anything else."""
+    return language if isinstance(language, str) and language in LANGUAGES else DEFAULT_LANGUAGE
+
+
+def is_rtl(language):
+    return normalize(language) in RTL_LANGUAGES
+
+
+def translate(key, language=None):
+    """Return the word for key. Unknown keys come back unchanged so nothing disappears."""
+    entry = STRINGS.get(key)
+    if not isinstance(entry, dict):
+        return key
+    language = normalize(language)
+    return entry.get(language) or entry.get(DEFAULT_LANGUAGE) or key
+
+
+def label(text, language=None):
+    """Translate a known English interface word, else keep the text as given."""
+    for key, entry in STRINGS.items():
+        if entry.get(DEFAULT_LANGUAGE) == text:
+            return translate(key, language)
+    return text
+
+
+def clock_text(datetime, language=None):
+    if not is_rtl(language):
+        return datetime.toString("ddd  HH:mm:ss")
+    weekday = ARABIC_WEEKDAYS.get(datetime.date().dayOfWeek(), "")
+    return f"{weekday}  {datetime.toString('HH:mm:ss')}"
+
+
+def load_language():
+    return normalize(load().get("interface_language"))
+
+
+def save_language(language):
+    """Persist the chosen language. An unsupported value is rejected, not silently stored."""
+    if not isinstance(language, str) or language not in LANGUAGES:
+        raise ValueError("Unsupported interface language")
+    prefs = load()
+    prefs["interface_language"] = language
+    save(prefs)
+    return language
+
+
+def apply_direction(widget, language=None):
+    """Flip a widget's layout direction for right-to-left languages."""
+    from PyQt6.QtCore import Qt
+
+    direction = Qt.LayoutDirection.RightToLeft if is_rtl(language) else Qt.LayoutDirection.LeftToRight
+    widget.setLayoutDirection(direction)
+    return direction
