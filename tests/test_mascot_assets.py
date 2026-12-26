@@ -34,6 +34,28 @@ class MascotAssetTests(unittest.TestCase):
                     checked += 1
         self.assertGreater(checked, 90)
 
+    def test_every_anchor_lands_on_the_character(self):
+        """The bubble draws its overlay at the anchor; a miss puts it off the face."""
+        root = LIB / "assets" / "mascots"
+        try:
+            from PyQt6.QtGui import QImage
+        except ModuleNotFoundError as exc:
+            raise unittest.SkipTest("PyQt6 is not installed here") from exc
+        misses = []
+        for species in SPECIES:
+            for mode in FORMS:
+                path = mascot_assets.asset_file(species, mode)
+                self.assertIsNotNone(path, f"{species}/{mode} has no artwork")
+                image = QImage(str(root / path) if not path.is_absolute() else str(path))
+                image = image.convertToFormat(QImage.Format.Format_ARGB32)
+                cx, cy, _ = mascot_assets.anchor(species, mode)
+                x = min(max(int(cx * image.width()), 0), image.width() - 1)
+                y = min(max(int(cy * image.height()), 0), image.height() - 1)
+                alpha = (image.pixel(x, y) >> 24) & 0xFF
+                if alpha < 200:
+                    misses.append(f"{species}/{mode}: anchor at {x},{y} is transparent (alpha {alpha})")
+        self.assertEqual(misses, [], "anchors off the character:\n" + "\n".join(misses))
+
     def test_every_manifest_mode_is_a_catalog_mode(self):
         for species, modes in mascot_assets._MANIFEST.items():
             for mode in modes:
