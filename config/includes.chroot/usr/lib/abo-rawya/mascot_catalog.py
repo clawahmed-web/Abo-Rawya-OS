@@ -16,6 +16,7 @@ class Form:
     name: str
     arabic: str
     purpose: str
+    purpose_arabic: str = ""
 
 SPECIES=MappingProxyType({s.id:s for s in (
     Species("wolf","Wolf","ذئب","#8195bd","#c1e9ff"),
@@ -25,11 +26,11 @@ SPECIES=MappingProxyType({s.id:s for s in (
     Species("cat","Cat","قط","#ab9aed","#a5f2ed"),
 )})
 FORMS=MappingProxyType({f.id:f for f in (
-    Form("normal","Normal","عادي","Everyday companion"),
-    Form("hybrid","Hybrid","متوسط","Light technology accessories"),
-    Form("android","Android","أندرويد","Robotic appearance"),
-    Form("gaming","Gaming","ألعاب","Gaming appearance"),
-    Form("coding","Coding","برمجة","Developer companion appearance"),
+    Form("normal","Normal","عادي","Everyday companion","رفيق يومي"),
+    Form("hybrid","Hybrid","متوسط","Light technology accessories","إكسسوارات تقنية خفيفة"),
+    Form("android","Android","أندرويد","Robotic appearance","شكل روبوت"),
+    Form("gaming","Gaming","ألعاب","Gaming appearance","شكل ألعاب"),
+    Form("coding","Coding","برمجة","Developer companion appearance","رفيق المبرمج"),
 )})
 DEFAULT_SPECIES="cat"
 DEFAULT_FORM="normal"

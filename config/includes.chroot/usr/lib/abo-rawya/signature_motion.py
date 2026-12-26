@@ -34,3 +34,12 @@ def sample(species,t,reduced=False):
     if species=="cat":
         return Pose(profile.tilt*wave*envelope,profile.lift*envelope,1+profile.squash*envelope,1-profile.squash*.5*envelope)
     return Pose(profile.tilt*wave*envelope,profile.lift*abs(wave)*envelope,1-profile.squash*envelope,1+profile.squash*.5*envelope)
+
+
+ARABIC_MOTION={"wolf":"ميل راس حذر","tiger":"نطة مرحة","turtle":"تدخّل في القوقعة","fox":"خطوتين فضوليتين","cat":"تمدّد لطيف"}
+
+
+def motion_name(species,language="en"):
+    profile=PROFILES.get(species)
+    if profile is None:return ""
+    return ARABIC_MOTION.get(species,profile.name) if language=="ar" else profile.name

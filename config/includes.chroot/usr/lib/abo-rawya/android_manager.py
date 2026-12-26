@@ -16,6 +16,7 @@ class AndroidManager(QWidget):
         for action in ("start","stop"):
             button=QPushButton(_t({"start":"Start Android session","stop":"Stop Android session","restart":"Restart Android session"}.get(action,action)) );button.clicked.connect(lambda checked=False,a=action:self.session_action(a));layout.addWidget(button)
         self.apps=QListWidget();layout.addWidget(self.apps)
+        self.empty_hint=QLabel(_t("No Android applications listed yet. Press “Refresh installed apps”."));self.empty_hint.setWordWrap(True);layout.addWidget(self.empty_hint)
         self.open_button=QPushButton(_t("Launch selected"));self.open_button.clicked.connect(self.launch);layout.addWidget(self.open_button)
         self.status=QLabel(_t("Select Refresh to query the configured session."));self.status.setWordWrap(True);layout.addWidget(self.status)
         _apply_font(self,_load_language());_apply_direction(self,_load_language())
@@ -33,7 +34,7 @@ class AndroidManager(QWidget):
         try:
             for app in self.provider():
                 item=QListWidgetItem(app.name+" — "+app.package);item.setData(Qt.ItemDataRole.UserRole,app.package);self.apps.addItem(item)
-            self.status.setText(f"{self.apps.count()} applications");return True
+            self.status.setText(_t(" applications").join(["",str(self.apps.count())]) if False else f"{self.apps.count()}"+_t(" applications"));self.empty_hint.setVisible(self.apps.count()==0);return True
         except (OSError,ValueError,subprocess.TimeoutExpired) as exc:self.status.setText(str(exc));return False
     def launch(self):
         item=self.apps.currentItem()

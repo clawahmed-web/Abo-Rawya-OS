@@ -1,5 +1,6 @@
 import sys
 from dataclasses import replace
+from PyQt6.QtWidgets import QLabel
 from PyQt6.QtWidgets import QWidget,QVBoxLayout,QFormLayout,QLineEdit,QComboBox,QSpinBox,QCheckBox,QPushButton,QLabel,QApplication,QColorDialog,QHBoxLayout
 from PyQt6.QtGui import QColor
 from themes import AURORA,Theme,LAYOUTS,DOCKS
@@ -13,12 +14,16 @@ class ThemeEditor(QWidget):
     def __init__(self,base=AURORA,installer=install_theme):
         super().__init__();self.base=base;self.installer=installer;self.resize(520,600);self.setWindowTitle(_t("Rawya — Theme Editor"))
         layout=QVBoxLayout(self);form=QFormLayout();layout.addLayout(form)
-        self.fields={}
+        self.fields={};self.swatches={}
         for key in ("id","name","background","surface","accent","text","hover"):
             w=QLineEdit(str(getattr(base,key)));self.fields[key]=w
             if key in ("id","name"):form.addRow(_t(key),w)
             else:
-                row=QHBoxLayout();row.addWidget(w);pick=QPushButton(_t("Pick"));pick.clicked.connect(lambda _=False,k=key:self.pick_color(k));row.addWidget(pick);form.addRow(_t(key),row)
+                row=QHBoxLayout()
+                swatch=QLabel();swatch.setFixedSize(22,22);swatch.setStyleSheet("background:"+str(getattr(base,key))+";border:1px solid #ffffff66;border-radius:4px;")
+                self.swatches[key]=swatch;row.addWidget(swatch);row.addWidget(w)
+                pick=QPushButton(_t("Pick"));pick.clicked.connect(lambda _=False,k=key:self.pick_color(k));row.addWidget(pick);form.addRow(_t(key),row)
+                w.textChanged.connect(lambda text,k=key:self.refresh_swatch(k,text))
             w.textChanged.connect(self.preview)
         self.fields["id"].setText("my-theme")
         self.layout_choice=QComboBox();self.layout_choice.addItems(LAYOUTS);self.layout_choice.setCurrentText(base.layout);form.addRow(_t("Layout"),self.layout_choice)
@@ -48,6 +53,13 @@ class ThemeEditor(QWidget):
     def save_theme(self):
         try:self.installer(self.current());self.status.setText(_t("Saved. Reopen Workspace to select."));return True
         except (OSError,ValueError) as e:self.status.setText(str(e));return False
+    def refresh_swatch(self,key,text):
+        swatch=self.swatches.get(key)
+        if swatch is not None:
+            swatch.setStyleSheet("background:"+str(text)+";border:1px solid #ffffff66;border-radius:4px;")
+
+
 def main():
     app=QApplication(sys.argv);w=ThemeEditor();w.show();return app.exec()
 if __name__=="__main__":sys.exit(main())
+

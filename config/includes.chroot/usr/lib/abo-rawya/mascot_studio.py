@@ -6,7 +6,7 @@ from PyQt6.QtWidgets import QApplication,QWidget,QVBoxLayout,QHBoxLayout,QFormLa
 from mascot_catalog import SPECIES,FORMS,MascotSelection
 from mascot_art import draw_body
 from preferences import load,save
-from signature_motion import PROFILES,sample
+from signature_motion import PROFILES,sample,motion_name
 from mascot_references import reference_path,import_reference
 from localization import bridge as _bridge,load_language as _load_language,apply_direction as _apply_direction,apply_font as _apply_font
 
@@ -51,8 +51,8 @@ class MascotStudio(QWidget):
         controls=QVBoxLayout();row.addLayout(controls,1)
         form=QFormLayout();controls.addLayout(form)
         self.species=QComboBox();self.form=QComboBox()
-        for entry in SPECIES.values():self.species.addItem(entry.name+" / "+entry.arabic,entry.id)
-        for entry in FORMS.values():self.form.addItem(entry.name+" / "+entry.arabic,entry.id)
+        for entry in SPECIES.values():self.species.addItem((entry.arabic+" ("+entry.name+")") if _load_language()=="ar" else (entry.name+" / "+entry.arabic),entry.id)
+        for entry in FORMS.values():self.form.addItem((entry.arabic+" ("+entry.name+")") if _load_language()=="ar" else (entry.name+" / "+entry.arabic),entry.id)
         form.addRow(_t("Animal"),self.species);form.addRow(_t("Appearance"),self.form)
         self.description=QLabel();self.description.setWordWrap(True);controls.addWidget(self.description)
         self.motion_button=QPushButton(_t('Preview signature motion'));self.motion_button.clicked.connect(self.preview.start_motion);controls.addWidget(self.motion_button)
@@ -68,7 +68,10 @@ class MascotStudio(QWidget):
         return MascotSelection(self.species.currentData(),self.form.currentData())
     def refresh(self,*_):
         choice=self.selected();self.preview.stop_motion();self.preview.selection=choice;self.preview.update()
-        self.description.setText(choice.character.name+" — "+choice.appearance.name+"\n"+choice.appearance.purpose+"\nSignature: "+PROFILES[choice.species].name)
+        if _load_language()=="ar":
+            self.description.setText(choice.character.arabic+" — "+choice.appearance.arabic+" · "+choice.appearance.purpose_arabic+" · الحركة المميزة: "+motion_name(choice.species,"ar"))
+        else:
+            self.description.setText(choice.character.name+" — "+choice.appearance.name+"\n"+choice.appearance.purpose+"\nSignature: "+PROFILES[choice.species].name)
         self.refresh_reference()
     def refresh_reference(self):
         path=reference_path(self.selected())
