@@ -48,6 +48,12 @@ jobs:
           cd ..
           python3 scripts/checkpoint_manifest.py artifacts "$GITHUB_SHA"
           python3 scripts/checkpoint_manifest.py artifacts "$GITHUB_SHA" --verify
+      - name: Privacy gate (fail closed)
+        run: |
+          work="$(mktemp -d)"
+          trap 'rm -rf "$work"' EXIT
+          python3 scripts/privacy_gate.py --iso "$(find artifacts -name '*.iso' -print -quit)" \
+            --workdir "$work" --output artifacts/privacy-gate.json
       - uses: actions/upload-artifact@v4
         with:
           name: abo-rawya-live-iso
@@ -71,6 +77,13 @@ jobs:
       - run: sudo apt-get update && sudo apt-get install -y qemu-system-x86 xorriso
       - run: python3 scripts/checkpoint_manifest.py artifacts "$GITHUB_SHA" --verify
       - run: bash tests/qemu-live-smoke.sh artifacts "${{ matrix.mode }}"
+      - name: Convert captures to PNG
+        if: always()
+        run: |
+          shopt -s nullglob
+          for f in boot-evidence/*.ppm; do
+            python3 scripts/ppm_to_png.py "$f" "${f%.ppm}.png" || true
+          done
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -95,6 +108,13 @@ jobs:
       - run: sudo apt-get update && sudo apt-get install -y qemu-system-x86 ovmf
       - run: python3 scripts/checkpoint_manifest.py artifacts "$GITHUB_SHA" --verify
       - run: python3 tests/firmware_boot.py artifacts "${{ matrix.firmware }}"
+      - name: Convert captures to PNG
+        if: always()
+        run: |
+          shopt -s nullglob
+          for f in firmware-evidence/*.ppm; do
+            python3 scripts/ppm_to_png.py "$f" "${f%.ppm}.png" || true
+          done
       - uses: actions/upload-artifact@v4
         if: always()
         with:
