@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Abo Rawya Panel
+Name[ar]=شريط أبو راوية
+Comment=Thin auto-hiding panel so the floating bubble is the top bar
+Comment[ar]=شريط رفيع بيختفي لوحده عشان الشريط العائم يبقى هو العلوي
+Exec=/bin/sh /usr/lib/abo-rawya/desktop_panel.sh
+OnlyShowIn=KDE;
+Terminal=false
+NoDisplay=true

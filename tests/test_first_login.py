@@ -59,8 +59,17 @@ class FirstLoginScriptTests(unittest.TestCase):
         self.assertIn(WALLPAPER.name, text)
         self.assertIn("exit 0", text)
 
+    def test_the_panel_script_only_hides_the_panel(self):
+        text = self._script("desktop_panel.sh")
+        self.assertIn("panel.done", text)
+        self.assertIn("autohide", text, "the panel is not set to hide")
+        self.assertIn("height = 28", text)
+        code = "\n".join(line for line in text.splitlines() if not line.strip().startswith("#"))
+        for forbidden in ("remove", "delete", "rm -"):
+            self.assertNotIn(forbidden, code, f"the panel script can {forbidden}")
+
     def test_both_scripts_are_wired_into_the_session(self):
-        for name in ("abo-rawya-desktop-wallpaper.desktop",):
+        for name in ("abo-rawya-desktop-wallpaper.desktop", "abo-rawya-desktop-panel.desktop"):
             entry = _read(AUTOSTART / name)["Desktop Entry"]
             self.assertIn("desktop_", entry["Exec"])
             self.assertEqual(entry.get("OnlyShowIn"), "KDE;")
