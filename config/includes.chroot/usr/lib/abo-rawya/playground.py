@@ -4,6 +4,7 @@ from PyQt6.QtCore import Qt,QTimer,QRectF
 from PyQt6.QtGui import QPainter,QColor
 from PyQt6.QtWidgets import QApplication,QWidget
 from mascot_state import MascotState
+from preferences import load
 from collision import Icon,CollisionTracker
 
 class Playground(QWidget):
@@ -12,8 +13,12 @@ class Playground(QWidget):
         self.state=MascotState(x=20,y=80,vx=155,vy=95)
         self.icons=[Icon("Files",180,150),Icon("Photos",350,200),Icon("Games",480,110)]
         self.tracker=CollisionTracker(); self.flash={}
-        self.timer=QTimer(self); self.timer.timeout.connect(self.tick); self.timer.start(40)
+        self.timer=QTimer(self); self.timer.timeout.connect(self.tick)
+        if not load()['reduced_motion']: self.timer.start(40)
     def tick(self):
+        if load()['reduced_motion']:
+            # Reduced motion is honoured live: the scene freezes where it is.
+            self.timer.stop(); self.update(); return
         self.state.step(.04,self.width(),self.height(),48)
         for k in list(self.flash): self.flash[k]=max(0,self.flash[k]-1)
         for k in self.tracker.update(self.state.x,self.state.y,48,self.icons): self.flash[k]=18
