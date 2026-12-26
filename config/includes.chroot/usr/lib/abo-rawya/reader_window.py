@@ -11,7 +11,7 @@ class ReaderWindow(QWidget):
         super().__init__(); self.setWindowTitle(_t("Abshdy document reader")); self.resize(560,430); self.setAcceptDrops(True)
         layout=QVBoxLayout(self); layout.addWidget(QLabel(_t("Drop a local text document, or choose a file.")))
         button=QPushButton(_t("Choose document")); button.clicked.connect(self.choose); layout.addWidget(button)
-        self.text=QPlainTextEdit(); self.text.setReadOnly(True); layout.addWidget(self.text)
+        self.text=QPlainTextEdit(); self.text.setReadOnly(True); self.text.setPlaceholderText(_t("No document open yet. Drop a file or press “Choose document”.")); layout.addWidget(self.text)
         _apply_font(self,_load_language());_apply_direction(self,_load_language())
 
     def choose(self):

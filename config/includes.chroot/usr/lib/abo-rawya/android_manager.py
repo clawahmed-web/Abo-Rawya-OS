@@ -14,7 +14,7 @@ class AndroidManager(QWidget):
         layout=QVBoxLayout(self)
         refresh=QPushButton(_t("Refresh installed apps"));refresh.clicked.connect(self.refresh);layout.addWidget(refresh)
         for action in ("start","stop"):
-            button=QPushButton(action.capitalize()+" Android session");button.clicked.connect(lambda checked=False,a=action:self.session_action(a));layout.addWidget(button)
+            button=QPushButton(_t({"start":"Start Android session","stop":"Stop Android session","restart":"Restart Android session"}.get(action,action)) );button.clicked.connect(lambda checked=False,a=action:self.session_action(a));layout.addWidget(button)
         self.apps=QListWidget();layout.addWidget(self.apps)
         self.open_button=QPushButton(_t("Launch selected"));self.open_button.clicked.connect(self.launch);layout.addWidget(self.open_button)
         self.status=QLabel(_t("Select Refresh to query the configured session."));self.status.setWordWrap(True);layout.addWidget(self.status)

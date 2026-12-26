@@ -16,9 +16,9 @@ class ThemeEditor(QWidget):
         self.fields={}
         for key in ("id","name","background","surface","accent","text","hover"):
             w=QLineEdit(str(getattr(base,key)));self.fields[key]=w
-            if key in ("id","name"):form.addRow(key.title(),w)
+            if key in ("id","name"):form.addRow(_t(key),w)
             else:
-                row=QHBoxLayout();row.addWidget(w);pick=QPushButton(_t("Pick"));pick.clicked.connect(lambda _=False,k=key:self.pick_color(k));row.addWidget(pick);form.addRow(key.title(),row)
+                row=QHBoxLayout();row.addWidget(w);pick=QPushButton(_t("Pick"));pick.clicked.connect(lambda _=False,k=key:self.pick_color(k));row.addWidget(pick);form.addRow(_t(key),row)
             w.textChanged.connect(self.preview)
         self.fields["id"].setText("my-theme")
         self.layout_choice=QComboBox();self.layout_choice.addItems(LAYOUTS);self.layout_choice.setCurrentText(base.layout);form.addRow(_t("Layout"),self.layout_choice)
@@ -44,9 +44,9 @@ class ThemeEditor(QWidget):
         if not hasattr(self,"save_button"):return
         try:t=self.current()
         except ValueError as e:self.status.setText(str(e));self.save_button.setEnabled(False);return
-        self.setStyleSheet(t.stylesheet());self.save_button.setEnabled(True);self.status.setText("Valid theme")
+        self.setStyleSheet(t.stylesheet());self.save_button.setEnabled(True);self.status.setText(_t("Valid theme"))
     def save_theme(self):
-        try:self.installer(self.current());self.status.setText("Saved. Reopen Workspace to select.");return True
+        try:self.installer(self.current());self.status.setText(_t("Saved. Reopen Workspace to select."));return True
         except (OSError,ValueError) as e:self.status.setText(str(e));return False
 def main():
     app=QApplication(sys.argv);w=ThemeEditor();w.show();return app.exec()
