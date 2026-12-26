@@ -29,7 +29,7 @@ from bubble_layout import (ISLAND_PADDING, ISLAND_RADIUS, island_rect_state,
                            island_size, island_state, mascot_rect)
 from localization import (apply_direction, apply_font, clock_text, is_rtl,
                           load_language, save_language, translate)
-from mascot_render import mascot_pixmap
+from mascot_render import shaded_pixmap
 import island_tasks
 import island_windows
 
@@ -1014,7 +1014,7 @@ class Island(QWidget):
         if size is None:
             size = 52 if self.shape == "expanded" else 40
         self.mascot_label.setFixedSize(size, size)
-        pixmap = mascot_pixmap(self.species, self.form, size)
+        pixmap = shaded_pixmap(self.species, self.form, size)
         if pixmap is None or pixmap.isNull():
             self.mascot_label.clear()
             return False

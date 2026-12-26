@@ -20,7 +20,7 @@ from PyQt6.QtGui import (QColor, QFont, QImage, QLinearGradient, QPainter,  # no
 from PyQt6.QtWidgets import QApplication  # noqa: E402
 
 import bubble  # noqa: E402
-from mascot_render import mascot_pixmap  # noqa: E402
+from mascot_render import mascot_pixmap, shaded_pixmap  # noqa: E402
 
 W, H = 1280, 520
 ACCENT = QColor("#7b6cf6")
@@ -71,22 +71,60 @@ def progress_ring(painter, rect, radius, fraction):
 
 
 def avatar(painter, centre, size, species="white_cat", form="normal"):
+    """The companion in its lens: lit glass, a standing shadow, a solid animal."""
     radius = size / 2
+    painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+
     halo = QRadialGradient(QPointF(centre), radius * 1.5)
     halo.setColorAt(0.0, QColor(95, 211, 216, 70))
     halo.setColorAt(1.0, QColor(95, 211, 216, 0))
     painter.setPen(Qt.PenStyle.NoPen)
     painter.setBrush(halo)
     painter.drawEllipse(QPointF(centre), radius * 1.5, radius * 1.5)
-    painter.setBrush(QColor(255, 255, 255, 12))
+
+    # The lens itself: light pooling at the top-left, deeper toward the base.
+    lens = QRadialGradient(QPointF(centre.x() - radius * 0.34, centre.y() - radius * 0.42),
+                           radius * 1.9)
+    lens.setColorAt(0.0, QColor(255, 255, 255, 40))
+    lens.setColorAt(0.45, QColor(255, 255, 255, 16))
+    lens.setColorAt(1.0, QColor(12, 14, 22, 60))
+    painter.setBrush(lens)
     painter.drawEllipse(QPointF(centre), radius, radius)
-    painter.setBrush(Qt.BrushStyle.NoBrush)
-    painter.setPen(QPen(QColor(95, 211, 216, 130), 1))
-    painter.drawEllipse(QPointF(centre), radius, radius)
-    pixmap = mascot_pixmap(species, form, int(size * 0.78))
+
+    # Keep the floor shadow inside the glass.
+    clip = QPainterPath()
+    clip.addEllipse(QPointF(centre), radius - 0.5, radius - 0.5)
+    painter.save()
+    painter.setClipPath(clip)
+    floor = QRadialGradient(QPointF(centre.x(), centre.y() + radius * 0.52), radius * 0.62)
+    floor.setColorAt(0.0, QColor(0, 0, 0, 130))
+    floor.setColorAt(0.55, QColor(0, 0, 0, 62))
+    floor.setColorAt(1.0, QColor(0, 0, 0, 0))
+    painter.setBrush(floor)
+    painter.drawEllipse(QPointF(centre.x(), centre.y() + radius * 0.52),
+                        radius * 0.62, radius * 0.26)
+    painter.restore()
+
+    pixmap = shaded_pixmap(species, form, int(size * 0.78))
     if pixmap is not None and not pixmap.isNull():
         painter.drawPixmap(int(centre.x() - pixmap.width() / 2),
                            int(centre.y() - pixmap.height() / 2), pixmap)
+
+    # A thin lighter rim above, so the glass reads as a dome and not a disc.
+    painter.setBrush(Qt.BrushStyle.NoBrush)
+    rim = QLinearGradient(centre.x(), centre.y() - radius, centre.x(), centre.y() + radius)
+    rim.setColorAt(0.0, QColor(255, 255, 255, 170))
+    rim.setColorAt(0.45, QColor(95, 211, 216, 90))
+    rim.setColorAt(1.0, QColor(95, 211, 216, 120))
+    painter.setPen(QPen(rim, 1.2))
+    painter.drawEllipse(QPointF(centre), radius, radius)
+
+    top = QLinearGradient(centre.x(), centre.y() - radius, centre.x(), centre.y())
+    top.setColorAt(0.0, QColor(255, 255, 255, 60))
+    top.setColorAt(1.0, QColor(255, 255, 255, 0))
+    painter.setPen(QPen(top, 2.4))
+    painter.drawArc(QRectF(centre.x() - radius + 2, centre.y() - radius + 2,
+                           (radius - 2) * 2, (radius - 2) * 2), 30 * 16, 120 * 16)
 
 
 def text(painter, rect, value, size, weight=QFont.Weight.Normal, colour=TEXT,

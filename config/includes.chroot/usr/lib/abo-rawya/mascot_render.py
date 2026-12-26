@@ -8,8 +8,9 @@ are left exactly as they are.
 Only background that touches the image edge is removed, which is what keeps
 white fur inside the animal (white cat, white tiger, husky) intact.
 """
-from PyQt6.QtCore import Qt
-from PyQt6.QtGui import QImage, QPixmap
+from PyQt6.QtCore import QPointF, Qt
+from PyQt6.QtGui import (QColor, QImage, QLinearGradient, QPainter, QPixmap,
+                         QRadialGradient)
 
 import mascot_assets
 
@@ -81,6 +82,74 @@ def mascot_pixmap(species, form, size):
     image = image.scaled(int(size), int(size), Qt.AspectRatioMode.KeepAspectRatio,
                          Qt.TransformationMode.SmoothTransformation)
     pixmap = QPixmap.fromImage(image)
+    _CACHE[key] = pixmap
+    return pixmap
+
+
+def shade_volume(image):
+    """Give the flat artwork a rounded body: light above, shade below.
+
+    Every stroke is composited SourceAtop, so it only lands on pixels the
+    animal already owns. The silhouette, and therefore the size, never change;
+    a background is never introduced.
+    """
+    if image.isNull():
+        return image
+    image = image.convertToFormat(QImage.Format.Format_ARGB32_Premultiplied)
+    width, height = image.width(), image.height()
+    if width < 2 or height < 2:
+        return image
+    painter = QPainter(image)
+    painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+    painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_SourceAtop)
+    painter.setPen(Qt.PenStyle.NoPen)
+
+    # Key light from above: bright crown, neutral middle, shadowed base.
+    body = QLinearGradient(0.0, 0.0, 0.0, float(height))
+    body.setColorAt(0.00, QColor(255, 255, 255, 118))
+    body.setColorAt(0.34, QColor(255, 255, 255, 26))
+    body.setColorAt(0.55, QColor(255, 255, 255, 0))
+    body.setColorAt(0.74, QColor(0, 0, 0, 44))
+    body.setColorAt(1.00, QColor(0, 0, 0, 112))
+    painter.fillRect(0, 0, width, height, body)
+
+    # Volume: darken toward the silhouette edge, as a sphere does.
+    edge = QRadialGradient(QPointF(width * 0.46, height * 0.40), max(width, height) * 0.62)
+    edge.setColorAt(0.00, QColor(0, 0, 0, 0))
+    edge.setColorAt(0.58, QColor(0, 0, 0, 0))
+    edge.setColorAt(1.00, QColor(0, 0, 0, 120))
+    painter.setBrush(edge)
+    painter.drawEllipse(QPointF(width / 2.0, height / 2.0), width * 0.62, height * 0.62)
+
+    # Specular sheen on the crown, offset toward the light.
+    sheen = QRadialGradient(QPointF(width * 0.35, height * 0.25), max(1.0, width * 0.27))
+    sheen.setColorAt(0.00, QColor(255, 255, 255, 190))
+    sheen.setColorAt(0.50, QColor(255, 255, 255, 54))
+    sheen.setColorAt(1.00, QColor(255, 255, 255, 0))
+    painter.setBrush(sheen)
+    painter.drawEllipse(QPointF(width * 0.35, height * 0.25), width * 0.27, width * 0.27)
+
+    # A single catchlight on the eye, small enough to read as glass.
+    glint = QRadialGradient(QPointF(width * 0.365, height * 0.44), max(1.0, width * 0.075))
+    glint.setColorAt(0.00, QColor(255, 255, 255, 225))
+    glint.setColorAt(0.70, QColor(255, 255, 255, 150))
+    glint.setColorAt(1.00, QColor(255, 255, 255, 0))
+    painter.setBrush(glint)
+    painter.drawEllipse(QPointF(width * 0.365, height * 0.44), width * 0.075, width * 0.075)
+    painter.end()
+    return image
+
+
+def shaded_pixmap(species, form, size):
+    """The mascot with body lighting, so it reads as solid rather than flat."""
+    key = ("shaded", species, form, int(size))
+    if key in _CACHE:
+        return _CACHE[key]
+    flat = mascot_pixmap(species, form, size)
+    if flat is None or flat.isNull():
+        _CACHE[key] = None
+        return None
+    pixmap = QPixmap.fromImage(shade_volume(flat.toImage()))
     _CACHE[key] = pixmap
     return pixmap
 

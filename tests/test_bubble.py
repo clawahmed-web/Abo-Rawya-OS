@@ -19,7 +19,7 @@ class IslandTests(unittest.TestCase):
 
     def test_island_keeps_its_contract(self):
         for marker in ("QDateTime.currentDateTime()", "WindowStaysOnTopHint", "RAWYA",
-                       "island_rect_state(", "mascot_pixmap(", "island_state("):
+                       "island_rect_state(", "shaded_pixmap(", "island_state("):
             with self.subTest(marker=marker):
                 self.assertIn(marker, self.code)
 
