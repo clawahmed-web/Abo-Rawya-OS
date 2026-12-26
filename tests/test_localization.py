@@ -196,6 +196,15 @@ class BubbleArabicTests(unittest.TestCase):
         self.assertEqual(hub.dock_buttons["Files"].text(), "الملفات")
         hub.close()
 
+    def test_status_label_uses_arabic_digits(self):
+        from system_status import Status, label
+
+        save_language("ar")
+        text = label(Status(14, 0, None, None), "ar")
+        self.assertIn("١٤٪", text)
+        self.assertIn("٠س ٠د", text)
+        self.assertNotIn("14", text)
+
     def test_file_manager_chooser_is_arabic(self):
         from PyQt6.QtCore import Qt
         from file_manager_setup import FileManagerSetup

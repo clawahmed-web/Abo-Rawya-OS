@@ -64,6 +64,7 @@ class WindowsBridge(QWidget):
         self.last_saved_network_comparison=None
         export_comparison=QPushButton(_t("Export last offline comparison (metadata only)"));export_comparison.clicked.connect(self.export_saved_network_comparison);layout.addWidget(export_comparison)
         review_comparison=QPushButton(_t("Review saved comparison summary (offline)"));review_comparison.clicked.connect(self.review_saved_network_comparison);layout.addWidget(review_comparison)
+        self.items_label=QLabel(_t("Local virtual machines"));layout.addWidget(self.items_label)
         self.items=QListWidget();layout.addWidget(self.items)
         self.connection.currentIndexChanged.connect(lambda _: (self.items.clear(), setattr(self,"last_network_diagnostic",None), setattr(self,"last_network_privacy_audit",None)))
         self.items.currentItemChanged.connect(lambda *_: (setattr(self,"last_network_diagnostic",None), setattr(self,"last_network_privacy_audit",None)))

@@ -41,7 +41,7 @@ STRINGS = {
     "hub_dock": {"en": "Dock", "ar": "الشريط"},
     "fm_title": {"en": "Choose your file manager", "ar": "اختار مدير الملفات"},
     "fm_intro": {"en": "Choose your default folder app. Both can remain installed. KDE Plasma stays your desktop.", "ar": "اختار البرنامج اللي بيفتح الفولدرات افتراضيًا. الاتنين ينفع يفضلوا متسطّبين، وسطح المكتب KDE بيفضل زي ما هو."},
-    "fm_dolphin": {"en": "Dolphin — KDE integration, split view", "ar": "دولفين — تكامل مع KDE وتقسيم الشاشة"},
+    "fm_dolphin": {"en": "Dolphin — KDE integration, split view", "ar": "دولفين — تكامل مع كيدي وتقسيم النافذة"},
     "fm_nemo": {"en": "Nemo — traditional file browsing, tabs", "ar": "نيمو — تصفّح تقليدي بتبويبات"},
     "fm_not_installed": {"en": " (not installed)", "ar": " (مش متسطّب)"},
     "fm_use": {"en": "Use selected manager", "ar": "استخدم المدير المختار"},
@@ -229,7 +229,8 @@ _WINDOWS_BRIDGE_AR = {
     'Start selected guest': 'شغّل الجهاز المختار',
     'Request graceful shutdown': 'اطلب إغلاق آمن للجهاز',
     'Open guest display': 'افتح شاشة الجهاز',
-    'Dolphin — KDE': 'دولفين — KDE',
+    'Local virtual machines': 'الأجهزة الافتراضية الموجودة',
+    'Dolphin — KDE': 'دولفين — كيدي',
     'Nemo — traditional browsing': 'نيمو — تصفّح تقليدي',
     'Illustrative layout only — not a screenshot. Both apps support multiple views.': 'دي صورة توضيحية للشكل بس، مش سكرين شوت. الاتنين بيدعموا طرق عرض متعددة.',
     'Not installed': 'مش متسطّب',
@@ -241,3 +242,11 @@ _WINDOWS_BRIDGE_AR = {
 def bridge(text, language="en"):
     """Translate a Windows Bridge UI string; unknown strings pass through."""
     return _WINDOWS_BRIDGE_AR.get(text, text) if language == "ar" else text
+
+
+_ARABIC_DIGITS = str.maketrans("0123456789", "٠١٢٣٤٥٦٧٨٩")
+
+
+def digits(text, language="en"):
+    """Show numbers in Arabic-Indic digits when the UI is Arabic."""
+    return str(text).translate(_ARABIC_DIGITS) if language == "ar" else str(text)
