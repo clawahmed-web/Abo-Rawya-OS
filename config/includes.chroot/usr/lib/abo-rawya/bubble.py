@@ -30,7 +30,7 @@ class Bubble(QWidget):
         self.clock=QLabel()
         row.addWidget(self.clock)
         self.expand=QPushButton("More");self.expand.clicked.connect(self.toggle_shortcuts);row.addWidget(self.expand)
-        hide=self.close_button=QPushButton("×"); hide.setAccessibleName("Close top bubble"); hide.clicked.connect(self.close); row.addWidget(hide)
+        hide=self.close_button=QPushButton("×"); hide.setObjectName("bubbleClose"); hide.setAccessibleName("Close top bubble"); hide.clicked.connect(self.close); row.addWidget(hide)
         self.shortcuts=QWidget();extra=QHBoxLayout(self.shortcuts);panel.addWidget(self.shortcuts)
         self.shortcut_buttons={}
         for title,module in (("Workspace","hub.py"),("Mascot Studio","mascot_studio.py"),("Runtime","runtime_window.py"),("Design","settings.py")):
@@ -82,10 +82,10 @@ class Bubble(QWidget):
         theme=all_themes().get(load()["theme"],AURORA)
         if getattr(self,'active_theme',None)==theme:return theme
         self.active_theme=theme
-        self.body.setStyleSheet(f"#body{{background:{theme.surface};border:1px solid {theme.accent};border-radius:26px;}} QLabel{{color:{theme.text};padding:4px;}} QLabel#brand{{font-weight:800;letter-spacing:1px;}} QPushButton{{background:{theme.accent};color:{theme.text};border:0;border-radius:{theme.radius}px;padding:6px 10px;}} QPushButton:hover{{background:{theme.hover};}}")
+        self.body.setStyleSheet(f"#body{{background:{theme.surface};border:1px solid {theme.accent};border-radius:26px;}} QLabel{{color:{theme.text};padding:4px;}} QLabel#brand{{font-weight:800;letter-spacing:1px;}} QPushButton{{background:{theme.accent};color:{theme.text};border:0;border-radius:{theme.radius}px;padding:6px 10px;}} QPushButton:hover{{background:{theme.hover};}} QPushButton#bubbleClose{{background:transparent;padding:2px 8px;}} QPushButton#bubbleClose:hover{{background:{theme.hover};}}")
         return theme
     def refresh_status(self):
-        if not self.system_label.isHidden():self.system_label.setText(label(self.status_provider()))
+        if not self.system_label.isHidden():self.system_label.setText(label(self.status_provider(),self.language))
     def tick(self):
         self.clock.setText(clock_text(QDateTime.currentDateTime(),self.language))
         self.refresh_status()

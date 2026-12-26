@@ -18,51 +18,59 @@ from vm_create import define_new
 from vm_disk import create_disk,inspect_disk
 from vm_install_media import inspect_iso
 from windows_vm import URIS,guests,start_guest,shutdown_guest,console_plan
+from localization import bridge as _bridge, load_language as _load_language, apply_direction as _apply_direction, apply_font as _apply_font
+
+
+def _t(text):
+    """UI string in the language chosen at startup."""
+    return _bridge(text,_load_language())
 class WindowsBridge(QWidget):
     def __init__(self,provider=guests,starter=start_guest,stopper=shutdown_guest,viewer=console_plan,launcher=None,readiness=inspect_host,cpu_count=os.cpu_count,disk_creator=create_disk):
         super().__init__();self.provider=provider;self.starter=starter;self.stopper=stopper;self.viewer=viewer;self.readiness=readiness;self.cpu_count=cpu_count;self.disk_creator=disk_creator;self.launcher=launcher or QProcess.startDetached
-        self.setWindowTitle("Rawya — Windows Bridge");self.resize(570,430)
+        self.language=_load_language()
+        self.setWindowTitle(_t("Rawya — Windows Bridge"));self.resize(570,430)
         layout=QVBoxLayout(self)
-        notice=QLabel("Select an existing, licensed Windows VM. Rawya does not install or bundle Windows. Other guests may appear; verify your selection.");notice.setWordWrap(True);layout.addWidget(notice)
-        self.host_status=QLabel('Host readiness has not been checked.');self.host_status.setWordWrap(True);layout.addWidget(self.host_status)
-        check=QPushButton('Check host readiness');check.clicked.connect(self.check_host);layout.addWidget(check)
-        self.plan_status=QLabel("Guest resource estimate not calculated.");self.plan_status.setWordWrap(True);layout.addWidget(self.plan_status)
-        plan_button=QPushButton("Estimate Windows guest resources");plan_button.clicked.connect(self.estimate_resources);layout.addWidget(plan_button)
-        disk_button=QPushButton('Create new virtual disk');disk_button.clicked.connect(self.create_virtual_disk);layout.addWidget(disk_button)
+        notice=QLabel(_t("Select an existing, licensed Windows VM. Rawya does not install or bundle Windows. Other guests may appear; verify your selection."));notice.setWordWrap(True);layout.addWidget(notice)
+        self.host_status=QLabel(_t('Host readiness has not been checked.'));self.host_status.setWordWrap(True);layout.addWidget(self.host_status)
+        check=QPushButton(_t('Check host readiness'));check.clicked.connect(self.check_host);layout.addWidget(check)
+        self.plan_status=QLabel(_t("Guest resource estimate not calculated."));self.plan_status.setWordWrap(True);layout.addWidget(self.plan_status)
+        plan_button=QPushButton(_t("Estimate Windows guest resources"));plan_button.clicked.connect(self.estimate_resources);layout.addWidget(plan_button)
+        disk_button=QPushButton(_t('Create new virtual disk'));disk_button.clicked.connect(self.create_virtual_disk);layout.addWidget(disk_button)
         self.guest_disk=None
-        self.disk_status=QLabel('No virtual disk selected.');self.disk_status.setWordWrap(True);self.disk_status.setTextFormat(Qt.TextFormat.PlainText);layout.addWidget(self.disk_status)
-        review_disk=QPushButton('Review existing virtual disk');review_disk.clicked.connect(self.choose_guest_disk);layout.addWidget(review_disk)
+        self.disk_status=QLabel(_t('No virtual disk selected.'));self.disk_status.setWordWrap(True);self.disk_status.setTextFormat(Qt.TextFormat.PlainText);layout.addWidget(self.disk_status)
+        review_disk=QPushButton(_t('Review existing virtual disk'));review_disk.clicked.connect(self.choose_guest_disk);layout.addWidget(review_disk)
         self.install_media=None
-        self.media_status=QLabel('No installer ISO selected.');self.media_status.setWordWrap(True);self.media_status.setTextFormat(Qt.TextFormat.PlainText);layout.addWidget(self.media_status)
-        media_button=QPushButton('Review installer ISO');media_button.clicked.connect(self.choose_install_media);layout.addWidget(media_button)
-        preview=QPushButton('Review and create Windows VM');preview.clicked.connect(self.preview_definition);layout.addWidget(preview)
+        self.media_status=QLabel(_t('No installer ISO selected.'));self.media_status.setWordWrap(True);self.media_status.setTextFormat(Qt.TextFormat.PlainText);layout.addWidget(self.media_status)
+        media_button=QPushButton(_t('Review installer ISO'));media_button.clicked.connect(self.choose_install_media);layout.addWidget(media_button)
+        preview=QPushButton(_t('Review and create Windows VM'));preview.clicked.connect(self.preview_definition);layout.addWidget(preview)
         self.connection=QComboBox();self.connection.addItems(URIS);layout.addWidget(self.connection)
-        self.network_status=QLabel("Default NAT network has not been checked.");self.network_status.setWordWrap(True);layout.addWidget(self.network_status)
-        network_check=QPushButton("Check default NAT network");network_check.clicked.connect(self.check_default_network);layout.addWidget(network_check)
-        network_start=QPushButton("Start default NAT network");network_start.clicked.connect(self.start_default_network);layout.addWidget(network_start)
-        guest_nics=QPushButton("Inspect selected guest NICs");guest_nics.clicked.connect(self.inspect_selected_guest_nics);layout.addWidget(guest_nics)
-        guest_leases=QPushButton("Inspect selected guest DHCP leases");guest_leases.clicked.connect(self.inspect_selected_guest_leases);layout.addWidget(guest_leases)
-        guest_agent=QPushButton("Inspect guest-reported network interfaces");guest_agent.clicked.connect(self.inspect_selected_guest_agent);layout.addWidget(guest_agent)
-        compare_network=QPushButton("Compare guest addresses with DHCP leases");compare_network.clicked.connect(self.compare_selected_guest_network);layout.addWidget(compare_network)
-        agent_info=QPushButton("Check QEMU guest-agent health and capabilities");agent_info.clicked.connect(self.inspect_selected_guest_agent_info);layout.addWidget(agent_info)
+        self.network_status=QLabel(_t("Default NAT network has not been checked."));self.network_status.setWordWrap(True);layout.addWidget(self.network_status)
+        network_check=QPushButton(_t("Check default NAT network"));network_check.clicked.connect(self.check_default_network);layout.addWidget(network_check)
+        network_start=QPushButton(_t("Start default NAT network"));network_start.clicked.connect(self.start_default_network);layout.addWidget(network_start)
+        guest_nics=QPushButton(_t("Inspect selected guest NICs"));guest_nics.clicked.connect(self.inspect_selected_guest_nics);layout.addWidget(guest_nics)
+        guest_leases=QPushButton(_t("Inspect selected guest DHCP leases"));guest_leases.clicked.connect(self.inspect_selected_guest_leases);layout.addWidget(guest_leases)
+        guest_agent=QPushButton(_t("Inspect guest-reported network interfaces"));guest_agent.clicked.connect(self.inspect_selected_guest_agent);layout.addWidget(guest_agent)
+        compare_network=QPushButton(_t("Compare guest addresses with DHCP leases"));compare_network.clicked.connect(self.compare_selected_guest_network);layout.addWidget(compare_network)
+        agent_info=QPushButton(_t("Check QEMU guest-agent health and capabilities"));agent_info.clicked.connect(self.inspect_selected_guest_agent_info);layout.addWidget(agent_info)
         self.last_network_diagnostic=None
         self.last_network_privacy_audit=None
-        privacy_audit=QPushButton("Audit last network report for identifiers (local)")
+        privacy_audit=QPushButton(_t("Audit last network report for identifiers (local)"))
         privacy_audit.clicked.connect(self.audit_last_network_diagnostic);layout.addWidget(privacy_audit)
-        network_diagnosis=QPushButton("Diagnose selected guest network (read-only)");network_diagnosis.clicked.connect(self.diagnose_selected_guest_network);layout.addWidget(network_diagnosis)
-        export_diagnostic=QPushButton("Export last network report (includes guest IP/MAC details)");export_diagnostic.clicked.connect(self.export_network_diagnostic);layout.addWidget(export_diagnostic)
-        export_redacted=QPushButton("Export privacy-redacted network report");export_redacted.clicked.connect(lambda: self.export_network_diagnostic(redact=True));layout.addWidget(export_redacted)
-        import_diagnostic=QPushButton("Review saved network report (offline)");import_diagnostic.clicked.connect(self.import_network_diagnostic);layout.addWidget(import_diagnostic)
-        compare_saved=QPushButton("Compare two saved network reports (offline)");compare_saved.clicked.connect(self.compare_saved_network_reports);layout.addWidget(compare_saved)
+        network_diagnosis=QPushButton(_t("Diagnose selected guest network (read-only)"));network_diagnosis.clicked.connect(self.diagnose_selected_guest_network);layout.addWidget(network_diagnosis)
+        export_diagnostic=QPushButton(_t("Export last network report (includes guest IP/MAC details)"));export_diagnostic.clicked.connect(self.export_network_diagnostic);layout.addWidget(export_diagnostic)
+        export_redacted=QPushButton(_t("Export privacy-redacted network report"));export_redacted.clicked.connect(lambda: self.export_network_diagnostic(redact=True));layout.addWidget(export_redacted)
+        import_diagnostic=QPushButton(_t("Review saved network report (offline)"));import_diagnostic.clicked.connect(self.import_network_diagnostic);layout.addWidget(import_diagnostic)
+        compare_saved=QPushButton(_t("Compare two saved network reports (offline)"));compare_saved.clicked.connect(self.compare_saved_network_reports);layout.addWidget(compare_saved)
         self.last_saved_network_comparison=None
-        export_comparison=QPushButton("Export last offline comparison (metadata only)");export_comparison.clicked.connect(self.export_saved_network_comparison);layout.addWidget(export_comparison)
-        review_comparison=QPushButton("Review saved comparison summary (offline)");review_comparison.clicked.connect(self.review_saved_network_comparison);layout.addWidget(review_comparison)
+        export_comparison=QPushButton(_t("Export last offline comparison (metadata only)"));export_comparison.clicked.connect(self.export_saved_network_comparison);layout.addWidget(export_comparison)
+        review_comparison=QPushButton(_t("Review saved comparison summary (offline)"));review_comparison.clicked.connect(self.review_saved_network_comparison);layout.addWidget(review_comparison)
         self.items=QListWidget();layout.addWidget(self.items)
         self.connection.currentIndexChanged.connect(lambda _: (self.items.clear(), setattr(self,"last_network_diagnostic",None), setattr(self,"last_network_privacy_audit",None)))
         self.items.currentItemChanged.connect(lambda *_: (setattr(self,"last_network_diagnostic",None), setattr(self,"last_network_privacy_audit",None)))
         for label,callback in (("Refresh local guests",self.refresh),("Start selected guest",lambda:self.action("start")),("Request graceful shutdown",lambda:self.action("stop")),("Open guest display",self.open_console)):
             button=QPushButton(label);button.clicked.connect(callback);layout.addWidget(button)
-        self.status=QLabel("No guest queried. Windows must already be configured.");self.status.setWordWrap(True);layout.addWidget(self.status)
+        self.status=QLabel(_t("No guest queried. Windows must already be configured."));self.status.setWordWrap(True);layout.addWidget(self.status)
+        _apply_font(self,self.language);_apply_direction(self,self.language)
     def check_host(self):
         self.host_status.setText(describe(self.readiness())+'\\n'+describe_firmware()+'\\n'+probe_tpm()[1]+'\\n'+describe_secure())
     def estimate_resources(self):
@@ -84,7 +92,7 @@ class WindowsBridge(QWidget):
             self.status.setText("New empty virtual disk created: "+str(path));return True
         except (ValueError,OSError,subprocess.SubprocessError) as e:self.status.setText(str(e));return False
     def choose_guest_disk(self):
-        path,_=QFileDialog.getOpenFileName(self,"Review a standalone virtual disk","","QCOW2 (*.qcow2)")
+        path,_picked=QFileDialog.getOpenFileName(self,"Review a standalone virtual disk","","QCOW2 (*.qcow2)")
         if not path:return False
         self.guest_disk=None
         try:
@@ -93,7 +101,7 @@ class WindowsBridge(QWidget):
             return True
         except (ValueError,OSError,subprocess.SubprocessError) as e:self.disk_status.setText(str(e));return False
     def choose_install_media(self):
-        path,_=QFileDialog.getOpenFileName(self,"Select a licensed installer image","","ISO (*.iso)")
+        path,_picked=QFileDialog.getOpenFileName(self,"Select a licensed installer image","","ISO (*.iso)")
         if not path:return False
         self.install_media=None
         try:
@@ -104,7 +112,7 @@ class WindowsBridge(QWidget):
         except (ValueError,OSError) as e:self.media_status.setText(str(e));return False
     def preview_definition(self):
         if self.guest_disk is None or self.install_media is None:
-            self.status.setText("Review a virtual disk and licensed installer ISO first.");return False
+            self.status.setText(_t("Review a virtual disk and licensed installer ISO first."));return False
         try:
             plan=self.estimate_resources()
             if plan is None:return False
@@ -113,8 +121,8 @@ class WindowsBridge(QWidget):
             disk=inspect_disk(self.guest_disk.path)
             media=inspect_iso(self.install_media.path)
             xml=build_xml("Rawya-Windows",plan,disk.path,media.path)
-            dialog=QMessageBox(self);dialog.setWindowTitle("Review VM configuration")
-            dialog.setText("Review configuration. Creating the guest may allow later writes to the selected disk.");dialog.setDetailedText(xml)
+            dialog=QMessageBox(self);dialog.setWindowTitle(_t("Review VM configuration"))
+            dialog.setText(_t("Review configuration. Creating the guest may allow later writes to the selected disk."));dialog.setDetailedText(xml)
             dialog.setStandardButtons(QMessageBox.StandardButton.Yes|QMessageBox.StandardButton.Cancel)
             dialog.setDefaultButton(QMessageBox.StandardButton.Cancel)
             if dialog.exec()!=QMessageBox.StandardButton.Yes:return False
@@ -127,7 +135,7 @@ class WindowsBridge(QWidget):
             state=inspect_default_network(self.connection.currentText())
             dhcp = ", ".join("{}–{}".format(item["start"], item["end"]) for item in state["dhcp_ranges"]) or "not declared"
             dns = ", ".join(state["dns_forwarders"]) or "not declared"
-            self.network_status.setText("Default libvirt NAT: "+("active" if state["active"] else "inactive")+"; bridge "+state["bridge"]+"; DHCP "+dhcp+"; DNS forwarders "+dns+". Configuration only; packet flow not tested.")
+            self.network_status.setText("Default libvirt NAT: "+(_t("active") if state["active"] else _t("inactive"))+"; bridge "+state["bridge"]+"; DHCP "+dhcp+"; DNS forwarders "+dns+". Configuration only; packet flow not tested.")
             return state
         except (ValueError,OSError,RuntimeError,subprocess.SubprocessError) as e:
             self.network_status.setText("NAT check failed: "+str(e));return None
@@ -140,19 +148,19 @@ class WindowsBridge(QWidget):
         if answer!=QMessageBox.StandardButton.Yes:return False
         try:
             result=start_default_nat(self.connection.currentText())
-            self.network_status.setText("Default NAT network "+("started." if result=="started" else "already active.")+" Guest DHCP/DNS/internet still require separate validation.")
+            self.network_status.setText("Default NAT network "+(_t("started.") if result=="started" else _t("already active."))+" Guest DHCP/DNS/internet still require separate validation.")
             return True
         except (ValueError,OSError,RuntimeError,subprocess.SubprocessError) as e:
             self.network_status.setText("NAT start failed: "+str(e));return False
     def inspect_selected_guest_nics(self):
         item=self.items.currentItem()
         if item is None:
-            self.status.setText("Select a guest first.")
+            self.status.setText(_t("Select a guest first."))
             return None
         try:
             report=inspect_guest_interfaces(item.data(Qt.ItemDataRole.UserRole),self.connection.currentText())
             if not report["interfaces"]:
-                self.status.setText("Selected guest has no network interfaces in its current libvirt XML.")
+                self.status.setText(_t("Selected guest has no network interfaces in its current libvirt XML."))
                 return report
             lines=[]
             for index,nic in enumerate(report["interfaces"],1):
@@ -166,12 +174,12 @@ class WindowsBridge(QWidget):
     def inspect_selected_guest_leases(self):
         item=self.items.currentItem()
         if item is None:
-            self.status.setText("Select a guest first.")
+            self.status.setText(_t("Select a guest first."))
             return None
         try:
             report=inspect_guest_dhcp_leases(item.data(Qt.ItemDataRole.UserRole),self.connection.currentText())
             if not report["leases"]:
-                self.status.setText("No DHCP lease is currently reported for the selected guest. This does not rule out a static guest address.")
+                self.status.setText(_t("No DHCP lease is currently reported for the selected guest. This does not rule out a static guest address."))
                 return report
             lines=["{} — {} — {} — {}".format(lease["interface"],lease["mac"],lease["protocol"],lease["address"]) for lease in report["leases"]]
             self.status.setText("\\n".join(lines)+"\\nRead-only libvirt DHCP lease table; DNS resolution and internet access are not tested.")
@@ -182,12 +190,12 @@ class WindowsBridge(QWidget):
     def inspect_selected_guest_agent(self):
         item=self.items.currentItem()
         if item is None:
-            self.status.setText("Select a guest first.")
+            self.status.setText(_t("Select a guest first."))
             return None
         try:
             report=inspect_guest_agent_interfaces(item.data(Qt.ItemDataRole.UserRole),self.connection.currentText())
             if not report["interfaces"]:
-                self.status.setText("The guest agent reported no network interfaces.")
+                self.status.setText(_t("The guest agent reported no network interfaces."))
                 return report
             lines=[]
             for nic in report["interfaces"]:
@@ -201,7 +209,7 @@ class WindowsBridge(QWidget):
     def compare_selected_guest_network(self):
         item=self.items.currentItem()
         if item is None:
-            self.status.setText("Select a guest first.")
+            self.status.setText(_t("Select a guest first."))
             return None
         uuid=item.data(Qt.ItemDataRole.UserRole)
         uri=self.connection.currentText()
@@ -222,7 +230,7 @@ class WindowsBridge(QWidget):
     def inspect_selected_guest_agent_info(self):
         item=self.items.currentItem()
         if item is None:
-            self.status.setText("Select a guest first.")
+            self.status.setText(_t("Select a guest first."))
             return None
         try:
             report=inspect_guest_agent_capabilities(item.data(Qt.ItemDataRole.UserRole),self.connection.currentText())
@@ -235,7 +243,7 @@ class WindowsBridge(QWidget):
     def diagnose_selected_guest_network(self):
         item=self.items.currentItem()
         if item is None:
-            self.status.setText("Select a guest first.")
+            self.status.setText(_t("Select a guest first."))
             return None
         try:
             report=diagnose_guest_network(item.data(Qt.ItemDataRole.UserRole),self.connection.currentText())
@@ -263,10 +271,10 @@ class WindowsBridge(QWidget):
             return None
     def compare_saved_network_reports(self):
         self.last_saved_network_comparison=None
-        before_path,_=QFileDialog.getOpenFileName(self,"Choose earlier network report","","JSON report (*.json)")
+        before_path,_picked=QFileDialog.getOpenFileName(self,"Choose earlier network report","","JSON report (*.json)")
         if not before_path:
             return False
-        after_path,_=QFileDialog.getOpenFileName(self,"Choose later network report","","JSON report (*.json)")
+        after_path,_picked=QFileDialog.getOpenFileName(self,"Choose later network report","","JSON report (*.json)")
         if not after_path:
             return False
         try:
@@ -295,7 +303,7 @@ class WindowsBridge(QWidget):
     def export_saved_network_comparison(self):
         result=self.last_saved_network_comparison
         if result is None:
-            self.status.setText("Compare two saved network reports before exporting a comparison.")
+            self.status.setText(_t("Compare two saved network reports before exporting a comparison."))
             return False
         target,_=QFileDialog.getSaveFileName(self,"Export offline comparison summary","","JSON report (*.json)")
         if not target:
@@ -322,7 +330,7 @@ class WindowsBridge(QWidget):
             self.status.setText("Comparison export failed: "+str(e))
             return False
     def review_saved_network_comparison(self):
-        path,_=QFileDialog.getOpenFileName(self,"Review saved comparison summary (offline)","","JSON report (*.json)")
+        path,_picked=QFileDialog.getOpenFileName(self,_t("Review saved comparison summary (offline)"),"","JSON report (*.json)")
         if not path:
             return False
         try:
@@ -347,7 +355,7 @@ class WindowsBridge(QWidget):
             self.status.setText("Offline comparison summary rejected: "+str(e))
             return False
     def import_network_diagnostic(self):
-        path,_=QFileDialog.getOpenFileName(self,"Review saved network report (offline)","","JSON report (*.json)")
+        path,_picked=QFileDialog.getOpenFileName(self,_t("Review saved network report (offline)"),"","JSON report (*.json)")
         if not path:
             return False
         try:
@@ -368,7 +376,7 @@ class WindowsBridge(QWidget):
         report=self.last_network_diagnostic
         if report is None:
             self.last_network_privacy_audit=None
-            self.status.setText("Run a guest network diagnosis before auditing its privacy.")
+            self.status.setText(_t("Run a guest network diagnosis before auditing its privacy."))
             return False
         try:
             result=audit_network_diagnostic_privacy(report)
@@ -391,7 +399,7 @@ class WindowsBridge(QWidget):
     def export_network_diagnostic(self,redact=False):
         report=self.last_network_diagnostic
         if report is None:
-            self.status.setText("Run a guest network diagnosis before exporting.")
+            self.status.setText(_t("Run a guest network diagnosis before exporting."))
             return False
         target,_=QFileDialog.getSaveFileName(self,"Export guest network evidence","","JSON report (*.json)")
         if not target:
@@ -432,7 +440,7 @@ class WindowsBridge(QWidget):
         try:
             program,args=self.viewer(self.connection.currentText(),item.data(Qt.ItemDataRole.UserRole))
             ok,_=self.launcher(program,list(args))
-            self.status.setText("Guest display requested" if ok else "Guest display launch failed")
+            self.status.setText(_t("Guest display requested") if ok else _t("Guest display launch failed"))
             return bool(ok)
         except (ValueError,OSError,RuntimeError,subprocess.TimeoutExpired) as e:
             self.status.setText(str(e));return False
@@ -444,7 +452,7 @@ class WindowsBridge(QWidget):
         if QMessageBox.question(self,"Confirm VM request",("Start" if action=="start" else "Request graceful shutdown of")+" this guest? "+item.text())!=QMessageBox.StandardButton.Yes:return False
         try:
             (self.starter if action=="start" else self.stopper)(uri,key)
-            self.status.setText("Request submitted. Refresh to verify guest state.");return True
+            self.status.setText(_t("Request submitted. Refresh to verify guest state."));return True
         except (ValueError,OSError,subprocess.TimeoutExpired) as e:self.status.setText(str(e));return False
 def main():
     app=QApplication(sys.argv);w=WindowsBridge();w.show();return app.exec()

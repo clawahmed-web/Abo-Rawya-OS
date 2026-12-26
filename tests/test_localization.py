@@ -196,6 +196,26 @@ class BubbleArabicTests(unittest.TestCase):
         self.assertEqual(hub.dock_buttons["Files"].text(), "الملفات")
         hub.close()
 
+    def test_file_manager_chooser_is_arabic(self):
+        from PyQt6.QtCore import Qt
+        from file_manager_setup import FileManagerSetup
+
+        save_language("ar")
+        dialog = FileManagerSetup(checker=lambda name: True)
+        self.assertEqual(dialog.windowTitle(), "اختار مدير الملفات")
+        self.assertEqual(dialog.apply_button.text(), "استخدم المدير المختار")
+        self.assertEqual(dialog.layoutDirection(), Qt.LayoutDirection.RightToLeft)
+        dialog.close()
+
+    def test_file_manager_chooser_marks_missing_manager_in_arabic(self):
+        from file_manager_setup import FileManagerSetup
+
+        save_language("ar")
+        dialog = FileManagerSetup(checker=lambda name: False)
+        self.assertIn("مش متسطّب", dialog.choices["dolphin"].text())
+        self.assertFalse(dialog.choices["dolphin"].isEnabled())
+        dialog.close()
+
     def test_settings_row_persists_the_language(self):
         from settings import Settings
 

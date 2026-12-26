@@ -47,9 +47,11 @@ def read_status(proc=Path("/proc"),power=Path("/sys/class/power_supply")):
         try:return (Path(proc)/name).read_text(encoding="ascii")
         except (OSError,UnicodeError):return ""
     return Status(memory_percent(read("meminfo")),uptime_seconds(read("uptime")),*battery_status(power))
-def label(status):
-    mem="RAM unavailable" if status.memory_percent is None else f"RAM {status.memory_percent}%"
-    up="Uptime unavailable" if status.uptime_seconds is None else f"Up {status.uptime_seconds//3600}h {(status.uptime_seconds//60)%60}m"
+def label(status,language=None):
+    from localization import translate
+    t=lambda key:translate(key,language)
+    mem=t("status_ram_unknown") if status.memory_percent is None else t("status_ram").format(value=status.memory_percent)
+    up=t("status_up_unknown") if status.uptime_seconds is None else t("status_up").format(hours=status.uptime_seconds//3600,minutes=(status.uptime_seconds//60)%60)
     parts=[mem,up]
-    if status.battery_percent is not None:parts.append(f"Battery {status.battery_percent}%"+(" charging" if status.charging else ""))
+    if status.battery_percent is not None:parts.append(t("status_battery").format(value=status.battery_percent)+(t("status_charging") if status.charging else ""))
     return " · ".join(parts)
