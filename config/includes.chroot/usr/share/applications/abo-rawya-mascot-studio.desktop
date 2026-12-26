@@ -1,8 +1,10 @@
 [Desktop Entry]
 Type=Application
 Name=Abshdy Mascot Studio
-Name[ar]=استوديو ماسكوت الأبجدي
+Name[ar]=استوديو الماسكوت
 Exec=/usr/bin/python3 /usr/lib/abo-rawya/mascot_studio.py
+Comment=Choose and tune your mascot
+Comment[ar]=اختار شكل الماسكوت وعدّله
 Icon=abo-rawya
 Terminal=false
 Categories=Settings;

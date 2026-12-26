@@ -1,7 +1,10 @@
 [Desktop Entry]
 Type=Application
 Name=Abshdy Local Reader
+Name[ar]=قارئ الملفات المحلي
 Exec=/usr/bin/python3 /usr/lib/abo-rawya/reader_window.py
+Comment=Read a local file on this machine
+Comment[ar]=اقرأ ملف محلي على الجهاز
 Icon=abo-rawya
 Terminal=false
 Categories=Utility;

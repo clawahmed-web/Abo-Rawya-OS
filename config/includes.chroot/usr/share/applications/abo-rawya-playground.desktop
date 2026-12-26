@@ -1,7 +1,10 @@
 [Desktop Entry]
 Type=Application
 Name=Rawya Mascot Playground
+Name[ar]=ملعب الماسكوت
 Exec=/usr/bin/python3 /usr/lib/abo-rawya/playground.py
+Comment=Try the mascot motions
+Comment[ar]=جرّب حركات الماسكوت
 Icon=abo-rawya
 Terminal=false
 Categories=Utility;

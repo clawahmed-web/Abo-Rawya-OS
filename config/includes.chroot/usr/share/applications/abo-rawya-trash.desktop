@@ -1,7 +1,10 @@
 [Desktop Entry]
 Type=Application
 Name=Abshdy Reversible Trash
+Name[ar]=سلة المحذوفات
 Exec=/usr/bin/python3 /usr/lib/abo-rawya/trash_window.py
+Comment=Bring back anything you deleted
+Comment[ar]=رجّع أي حاجة اتمسحت
 Icon=abo-rawya
 Terminal=false
 Categories=Utility;
