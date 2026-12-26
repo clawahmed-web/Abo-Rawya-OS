@@ -62,4 +62,3 @@ class ThemeEditor(QWidget):
 def main():
     app=QApplication(sys.argv);w=ThemeEditor();w.show();return app.exec()
 if __name__=="__main__":sys.exit(main())
-
