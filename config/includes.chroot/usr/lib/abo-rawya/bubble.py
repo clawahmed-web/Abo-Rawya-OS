@@ -61,7 +61,7 @@ class Bubble(QWidget):
     def set_opacity(self,value):
         self.setWindowOpacity(value/100);p=load();p['bubble_opacity']=value;save(p)
     def toggle_shortcuts(self):
-        show=self.shortcuts.isHidden();self.shortcuts.setVisible(show);self.system_label.setVisible(show);self.opacity_controls.setVisible(show);self.refresh_status();self.expand.setText(translate("bubble_less" if show else "bubble_more",self.language));self.setFixedWidth(bubble_width(show));self.adjustSize();self.place()
+        show=self.shortcuts.isHidden();self.shortcuts.setVisible(show);self.system_label.setVisible(show);self.opacity_controls.setVisible(show);self.refresh_status();self.expand.setText(translate("bubble_less" if show else "bubble_more",self.language));self.setFixedWidth(bubble_width(show,self.screen_width()));self.adjustSize();self.place()
     def retranslate(self):
         t=lambda key:translate(key,self.language)
         self.expand.setText(t("bubble_less") if not self.shortcuts.isHidden() else t("bubble_more"))
@@ -91,6 +91,10 @@ class Bubble(QWidget):
         self.refresh_status()
         old=self.active_theme
         if self.apply_theme()!=old:self.adjustSize();self.place()
+    def screen_width(self):
+        screen=QApplication.primaryScreen()
+        return screen.availableGeometry().width() if screen else None
+
     def place(self):
         screen=QApplication.primaryScreen()
         if screen:
