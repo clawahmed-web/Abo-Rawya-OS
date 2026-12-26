@@ -45,12 +45,12 @@ def home_top_offset():
 # One floating element at the top centre. Collapsed it is a pill that holds the
 # mascot and the clock; expanded it grows to hold the shortcuts and the home
 # controls that used to live in their own window.
-ISLAND_HEIGHT = 46
+ISLAND_HEIGHT = 52
 ISLAND_WIDTH = 320
 ISLAND_EXPANDED_HEIGHT = 210
 ISLAND_RADIUS = 23
 ISLAND_TOP_MARGIN = 8
-ISLAND_MASCOT = 34
+ISLAND_MASCOT = 40
 ISLAND_PADDING = 10
 
 

@@ -27,6 +27,7 @@ from bubble_layout import (ISLAND_PADDING, ISLAND_RADIUS, island_rect_state,
 from localization import (apply_direction, apply_font, clock_text, is_rtl,
                           load_language, save_language, translate)
 from mascot_render import mascot_pixmap
+import island_tasks
 
 SHORTCUT_ICONS = Path(__file__).resolve().parents[2] / "share/icons/hicolor/scalable/apps"
 GLASS_ALPHA = 205
@@ -54,6 +55,9 @@ class Island(QWidget):
                          | Qt.WindowType.WindowStaysOnTopHint)
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
         self.setWindowTitle("Abo Rawya Island")
+        self.setAccessibleName("Abo Rawya island")
+        self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
+        self.setAcceptDrops(True)
         self.launcher = launcher or QProcess.startDetached
         self.language = load_language()
         self.status_provider = status_provider
@@ -77,7 +81,7 @@ class Island(QWidget):
         self.mascot_label = QLabel()
         self.mascot_label.setObjectName("islandMascot")
         self.mascot_label.setAccessibleName("Abshdy companion")
-        self.mascot_label.setFixedSize(34, 34)
+        self.mascot_label.setFixedSize(40, 40)
         row.addWidget(self.mascot_label)
         brand = QLabel("RAWYA")
         brand.setObjectName("brand")
@@ -86,7 +90,12 @@ class Island(QWidget):
         self.clock.setObjectName("islandClock")
         row.addWidget(self.clock)
         row.addStretch()
-        self.expand = QPushButton("More")
+        # A small round chevron rather than a word: at 52px tall a word button
+        # took more room than the companion it sits next to.
+        self.expand = QPushButton("⋯")
+        self.expand.setObjectName("islandMore")
+        self.expand.setFixedHeight(24)
+        self.expand.setMaximumWidth(34)
         self.expand.setAccessibleName("Expand the island")
         self.expand.clicked.connect(self.toggle)
         row.addWidget(self.expand)
@@ -124,6 +133,16 @@ class Island(QWidget):
         self.system_label = QLabel()
         panel.addWidget(self.system_label)
         self.system_label.hide()
+
+        self.tasks_box = QWidget()
+        self.tasks_box.setObjectName("islandTasks")
+        self.tasks_layout = QVBoxLayout(self.tasks_box)
+        self.tasks_layout.setContentsMargins(0, 0, 0, 0)
+        self.tasks_layout.setSpacing(3)
+        panel.addWidget(self.tasks_box)
+        self.tasks_box.hide()
+        self.task_rows = {}
+        self.announced = set()
 
         self.home_controls = QWidget()
         home = QHBoxLayout(self.home_controls)
@@ -180,6 +199,7 @@ class Island(QWidget):
         for widget in (self.shortcuts, self.system_label, self.opacity_controls):
             widget.setVisible(expanded)
         self.home_controls.setVisible(expanded and self.mascot is not None)
+        self.tasks_box.setVisible(expanded and bool(self.task_rows))
         self.mascot_label.setVisible(shape != "slim")
         self.clock.setVisible(shape != "slim")
         self.expand.setVisible(shape != "slim")
@@ -235,6 +255,107 @@ class Island(QWidget):
             return
         self.apply_shape(self.desired_shape())
 
+    # --- tasks the island watches ---------------------------------------
+    def dragEnterEvent(self, event):
+        if event.mimeData().hasUrls():
+            event.acceptProposedAction()
+            self.pinned = True
+            self.apply_shape("expanded")
+        else:
+            event.ignore()
+
+    def dragMoveEvent(self, event):
+        if event.mimeData().hasUrls():
+            event.acceptProposedAction()
+        else:
+            event.ignore()
+
+    def dropEvent(self, event):
+        urls = [url.toString() for url in event.mimeData().urls() if url.isValid()]
+        if not urls:
+            event.ignore()
+            return
+        for url in urls:
+            island_tasks.transfer_in_background(url)
+        self.pinned = True
+        self.apply_shape("expanded")
+        self.refresh_tasks()
+        event.acceptProposedAction()
+
+    def refresh_tasks(self):
+        tasks = island_tasks.load()
+        signature = tuple((task.get("id"), task.get("state"),
+                           round(float(task.get("progress") or 0), 2), task.get("label"))
+                          for task in tasks)
+        if signature != getattr(self, "task_signature", None):
+            self.task_signature = signature
+            self.rebuild_task_rows(tasks)
+        self.announce_finished(tasks)
+        return tasks
+
+    def rebuild_task_rows(self, tasks):
+        for row in self.task_rows.values():
+            row.setParent(None)
+        self.task_rows = {}
+        for task in tasks:
+            row = QWidget()
+            line = QHBoxLayout(row)
+            line.setContentsMargins(0, 0, 0, 0)
+            line.setSpacing(6)
+            state = task.get("state")
+            label = str(task.get("label", ""))
+            if state == "done":
+                label = "✓ " + label
+            elif state == "failed":
+                label = "⚠ " + label
+            name = QLabel(label)
+            name.setObjectName("islandTaskLabel")
+            bar = QProgressBar()
+            bar.setRange(0, 100)
+            bar.setFixedHeight(10)
+            if state == "done":
+                bar.setValue(100)
+            elif state == "failed":
+                bar.setValue(0)
+            elif task.get("progress") is None:
+                bar.setRange(0, 0)
+            else:
+                bar.setValue(round(float(task["progress"]) * 100))
+            line.addWidget(name, 1)
+            line.addWidget(bar, 2)
+            self.tasks_layout.addWidget(row)
+            self.task_rows[task["id"]] = row
+        self.tasks_box.setVisible(bool(tasks) and self.shape == "expanded")
+
+    def announce_finished(self, tasks):
+        """A finished task is the companion's cue to come out and say so."""
+        for task in tasks:
+            if task.get("state") not in ("done", "failed") or task["id"] in self.announced:
+                continue
+            self.announced.add(task["id"])
+            key = "task_done" if task.get("state") == "done" else "task_failed"
+            message = translate(key, self.language) + str(task.get("label", ""))
+            if self.mascot is not None:
+                try:
+                    self.mascot.show_feedback("happy" if task.get("state") == "done" else "surprised",
+                                              message)
+                except (AttributeError, RuntimeError):
+                    pass
+            self.pinned = True
+            self.apply_shape("expanded")
+
+    # --- keyboard --------------------------------------------------------
+    def keyPressEvent(self, event):
+        if event.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter, Qt.Key.Key_Space):
+            self.toggle()
+            return
+        if event.key() == Qt.Key.Key_Escape:
+            if self.shape == "expanded":
+                self.pinned = False
+                self.apply_shape("collapsed")
+            return
+        super().keyPressEvent(event)
+
     # --- painting --------------------------------------------------------
     def paintEvent(self, event):
         painter = QPainter(self)
@@ -274,6 +395,7 @@ class Island(QWidget):
             f"QPushButton:hover{{background:{theme.hover};}}"
             f"QWidget#islandShortcuts QPushButton{{padding:5px 4px;}}"
             f"QPushButton#islandClose{{background:transparent;padding:2px 8px;}}"
+            f"QPushButton#islandMore{{background:{theme.accent};padding:0;border-radius:12px;font-weight:700;}}"
             f"QPushButton#islandClose:hover{{background:{theme.hover};}}")
         return theme
 
@@ -342,6 +464,7 @@ class Island(QWidget):
     def tick(self):
         self.clock.setText(clock_text(QDateTime.currentDateTime(), self.language))
         self.refresh_status()
+        self.refresh_tasks()
         theme = all_themes().get(load()["theme"], AURORA)
         if getattr(self.active_theme, "id", None) != getattr(theme, "id", None):
             self.apply_theme()
@@ -380,7 +503,9 @@ class Island(QWidget):
     def retranslate(self):
         def text(key):
             return translate(key, self.language)
-        self.expand.setText(text("bubble_less") if self.shape == "expanded" else text("bubble_more"))
+        expand_label = text("bubble_less") if self.shape == "expanded" else text("bubble_more")
+        self.expand.setAccessibleName(expand_label)
+        self.expand.setToolTip(expand_label)
         self.close_button.setText(text("bubble_close"))
         self.close_button.setAccessibleName(text("bubble_close_hint"))
         self.opacity_label.setText(text("opacity"))

@@ -1,0 +1,160 @@
+"""Dropping something on the island starts a transfer the island then shows."""
+import os
+import sys
+import tempfile
+import time
+import unittest
+from pathlib import Path
+
+LIB = Path(__file__).resolve().parents[1] / "config/includes.chroot/usr/lib/abo-rawya"
+sys.path.insert(0, str(LIB))
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+
+try:
+    from PyQt6.QtCore import QMimeData, QUrl
+    from PyQt6.QtWidgets import QApplication
+except ModuleNotFoundError as exc:  # the source-only review jobs have no Qt
+    raise unittest.SkipTest("PyQt6 is not installed here") from exc
+
+import island_tasks  # noqa: E402
+from bubble import Island  # noqa: E402
+
+app = QApplication.instance() or QApplication([])
+
+
+class FakeDrop:
+    def __init__(self, urls):
+        self._mime = QMimeData()
+        self._mime.setUrls([QUrl.fromLocalFile(str(path)) for path in urls])
+        self.accepted = False
+
+    def mimeData(self):
+        return self._mime
+
+    def acceptProposedAction(self):
+        self.accepted = True
+
+    def ignore(self):
+        self.accepted = False
+
+
+class SilentCompanion:
+    """Records what the island asks the companion to say."""
+
+    def __init__(self):
+        self.spoken = []
+        self.nutrition = type("Nutrition", (), {"fullness": 50.0, "basket": 2,
+                                                "label": "Fullness 50%"})()
+
+    def show_feedback(self, mood, message):
+        self.spoken.append((mood, message))
+
+
+class IslandDropTests(unittest.TestCase):
+    def setUp(self):
+        self.dir = tempfile.TemporaryDirectory()
+        self.addCleanup(self.dir.cleanup)
+        self.previous = os.environ.get("XDG_STATE_HOME")
+        os.environ["XDG_STATE_HOME"] = self.dir.name
+        self.addCleanup(lambda: os.environ.__setitem__("XDG_STATE_HOME", self.previous)
+                        if self.previous else os.environ.pop("XDG_STATE_HOME", None))
+        self.downloads = Path(self.dir.name) / "Downloads"
+        self.previous_downloads = os.environ.get("XDG_DOWNLOAD_DIR")
+        os.environ["XDG_DOWNLOAD_DIR"] = str(self.downloads)
+        self.addCleanup(lambda: os.environ.__setitem__("XDG_DOWNLOAD_DIR", self.previous_downloads)
+                        if self.previous_downloads else os.environ.pop("XDG_DOWNLOAD_DIR", None))
+        self.store = island_tasks.store_path()
+
+    def test_dropping_a_file_starts_a_transfer(self):
+        source = Path(self.dir.name) / "notes.txt"
+        source.write_bytes(b"hello island")
+        island = Island()
+        try:
+            drop = FakeDrop([source])
+            island.dropEvent(drop)
+            self.assertTrue(drop.accepted)
+            tasks = island_tasks.load(self.store)
+            self.assertEqual(len(tasks), 1)
+            self.assertEqual(tasks[0]["label"], "notes.txt")
+            deadline = time.time() + 5
+            while time.time() < deadline and island_tasks.load(self.store)[0]["state"] == "running":
+                time.sleep(0.05)
+            finished = island_tasks.load(self.store)[0]
+            self.assertEqual(finished["state"], "done")
+            self.assertEqual((self.downloads / "notes.txt").read_bytes(), b"hello island")
+            island.refresh_tasks()
+            self.assertIn(finished["id"], island.task_rows)
+            self.assertTrue(island.tasks_box.isVisible() or island.shape == "expanded")
+        finally:
+            island.close()
+
+    def test_a_finished_task_makes_the_companion_speak(self):
+        source = Path(self.dir.name) / "build.log"
+        source.write_bytes(b"done")
+        companion = SilentCompanion()
+        island = Island(mascot=companion)
+        try:
+            island.dropEvent(FakeDrop([source]))
+            deadline = time.time() + 5
+            while time.time() < deadline and not companion.spoken:
+                island.refresh_tasks()
+                time.sleep(0.05)
+            self.assertTrue(companion.spoken, "the companion never announced the finished task")
+            mood, message = companion.spoken[0]
+            self.assertEqual(mood, "happy")
+            self.assertIn("build.log", message)
+        finally:
+            island.close()
+
+    def test_a_second_drop_does_not_re_announce_the_first(self):
+        first = Path(self.dir.name) / "one.txt"
+        first.write_bytes(b"1")
+        second = Path(self.dir.name) / "two.txt"
+        second.write_bytes(b"2")
+        companion = SilentCompanion()
+        island = Island(mascot=companion)
+        try:
+            island.dropEvent(FakeDrop([first]))
+            deadline = time.time() + 5
+            while time.time() < deadline and not companion.spoken:
+                island.refresh_tasks()
+                time.sleep(0.05)
+            announced = len(companion.spoken)
+            island.dropEvent(FakeDrop([second]))
+            deadline = time.time() + 5
+            while time.time() < deadline and len(companion.spoken) == announced:
+                island.refresh_tasks()
+                time.sleep(0.05)
+            self.assertEqual(len(companion.spoken), announced + 1)
+        finally:
+            island.close()
+
+    def test_a_drop_with_nothing_in_it_is_ignored(self):
+        island = Island()
+        try:
+            drop = FakeDrop([])
+            island.dropEvent(drop)
+            self.assertFalse(drop.accepted)
+            self.assertEqual(island_tasks.load(self.store), [])
+        finally:
+            island.close()
+
+    def test_keyboard_opens_and_closes_the_island(self):
+        from PyQt6.QtCore import Qt
+        from PyQt6.QtGui import QKeyEvent
+
+        island = Island()
+        try:
+            self.assertTrue(island.focusPolicy() & Qt.FocusPolicy.StrongFocus)
+            island.keyPressEvent(QKeyEvent(QKeyEvent.Type.KeyPress, Qt.Key.Key_Space,
+                                           Qt.KeyboardModifier.NoModifier))
+            self.assertEqual(island.shape, "expanded")
+            island.keyPressEvent(QKeyEvent(QKeyEvent.Type.KeyPress, Qt.Key.Key_Escape,
+                                           Qt.KeyboardModifier.NoModifier))
+            self.assertEqual(island.shape, "collapsed")
+        finally:
+            island.close()
+
+
+if __name__ == "__main__":
+    unittest.main()

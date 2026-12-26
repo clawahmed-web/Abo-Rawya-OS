@@ -124,7 +124,11 @@ class BubbleArabicTests(unittest.TestCase):
         bubble = Bubble(launcher=lambda *a: (True, 1), status_provider=lambda: {})
         self.assertEqual(bubble.shortcut_buttons["Runtime"].text(), "التشغيل")
         self.assertEqual(bubble.shortcut_buttons["Files"].text(), "الملفات")
-        self.assertEqual(bubble.expand.text(), "المزيد")
+        # The expand control is a chevron now; its Arabic label lives in the
+        # accessible name and the tooltip, which is what a reader hears.
+        self.assertEqual(bubble.expand.text(), "⋯")
+        self.assertEqual(bubble.expand.accessibleName(), "المزيد")
+        self.assertEqual(bubble.expand.toolTip(), "المزيد")
         self.assertEqual(bubble.layoutDirection(), Qt.LayoutDirection.RightToLeft)
         self.assertIn("السبت", bubble.clock.text())
         bubble.close()
