@@ -221,7 +221,7 @@ class BubbleArabicTests(unittest.TestCase):
 
         save_language("ar")
         dialog = FileManagerSetup(checker=lambda name: False)
-        self.assertIn("مش متسطّب", dialog.choices["dolphin"].text())
+        self.assertIn("مش مثبَّت", dialog.choices["dolphin"].text())
         self.assertFalse(dialog.choices["dolphin"].isEnabled())
         dialog.close()
 

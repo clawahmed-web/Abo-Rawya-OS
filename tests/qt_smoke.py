@@ -1316,7 +1316,7 @@ class QtSmoke(unittest.TestCase):
                 w.language.setCurrentIndex(w.language.findData("ar"))
                 app.processEvents()
                 self.assertEqual(w.layoutDirection(),Qt.LayoutDirection.RightToLeft)
-                self.assertIn("لا يطابق",w.result_label.text())
+                self.assertIn("مش مطابق",w.result_label.text())
                 self.assertFalse(w.grab().isNull())
                 with patch.object(QFileDialog,"getOpenFileName",return_value=(str(path),"")):
                     QTest.mouseClick(w.choose_button,Qt.MouseButton.LeftButton)
