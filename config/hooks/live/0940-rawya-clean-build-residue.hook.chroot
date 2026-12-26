@@ -1,0 +1,8 @@
+#!/bin/sh
+set -eu
+# The build itself leaves traces in root's home: wget writes an HSTS cache the
+# moment it touches a repository, and anything else dropped in /root ships to
+# every person who runs the image. The image must carry no build residue.
+rm -f /root/.wget-hsts /root/.bash_history /root/.lesshst /root/.viminfo
+rm -rf /root/.cache
+test ! -e /root/.wget-hsts

@@ -103,6 +103,17 @@ PLACEHOLDER = re.compile(
 EMAIL = re.compile(r"[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}")
 CRYPT_HASH = re.compile(r"^(?:\$1\$|\$2[abxy]\$|\$5\$|\$6\$|\$y\$|\$argon2)")
 
+# Files Debian ships that look like key material and are not secrets of ours.
+# Each one is named exactly, with the reason, so the list cannot quietly grow.
+ALLOWED_PATHS = {
+    "usr/lib/python3/dist-packages/tornado/test/test.key":
+        "test fixture inside the tornado package",
+    "usr/share/dns/root.key":
+        "DNSSEC root trust anchor, public key material",
+    "usr/share/ovmf/PkKek-1-snakeoil.key":
+        "snakeoil platform key shipped by the ovmf package",
+}
+
 KEY_FILENAMES = (".jks", ".keystore", ".p12", ".pfx", ".kdbx")
 # Packages ship their own default copies of some of these; only the ones in a
 # place a person's credentials would live count.
@@ -184,7 +195,10 @@ def scan_shadow(text, name, findings):
             return
 
 
-def scan_file(path, name, findings):
+def scan_file(path, name, findings, allowed):
+    if name in ALLOWED_PATHS:
+        allowed.append({"path": name, "reason": ALLOWED_PATHS[name]})
+        return 0
     lowered = name.rsplit("/", 1)[-1].lower()
     if lowered.endswith(KEY_FILENAMES) and not under(name, CERT_PREFIXES):
         findings.append({"severity": "hard", "rule": "key_store_file", "path": name})
@@ -229,7 +243,7 @@ def scan_file(path, name, findings):
     return len(raw)
 
 
-def audit(root, max_seconds, max_bytes, stats):
+def audit(root, max_seconds, max_bytes, stats, allowed):
     root = Path(root)
     findings = []
     scanned_files = 0
@@ -245,7 +259,7 @@ def audit(root, max_seconds, max_bytes, stats):
             if not path.is_file() or path.is_symlink():
                 continue
             scanned_files += 1
-            scanned_bytes += scan_file(path, name, findings)
+            scanned_bytes += scan_file(path, name, findings, allowed)
             stats["files"] = scanned_files
             stats["bytes"] = scanned_bytes
             if time.monotonic() - started > max_seconds:
@@ -299,6 +313,7 @@ def run(args):
         "input": {},
         "scanned": {"files": 0, "bytes": 0},
         "findings": [],
+        "allowed": [],
         "excluded_prefixes": list(SKIP_PREFIXES),
         "error": None,
     }
@@ -334,7 +349,9 @@ def run(args):
         report["os_release"] = read_os_release(root)
         stats = {"files": 0, "bytes": 0}
         report["scanned"] = stats
-        findings, files, size = audit(root, args.max_seconds, args.max_bytes, stats)
+        allowed = []
+        findings, files, size = audit(root, args.max_seconds, args.max_bytes, stats, allowed)
+        report["allowed"] = allowed
         report["scanned"] = {"files": files, "bytes": size}
         report["findings"] = findings
         if files == 0:
