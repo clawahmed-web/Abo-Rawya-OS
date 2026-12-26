@@ -10,6 +10,7 @@ The companion process owns the island, so the home and the mascot are the same
 thing rather than three windows stacked on top of each other.
 """
 import json
+import shutil
 import sys
 from pathlib import Path
 
@@ -52,6 +53,18 @@ MAXIMIZED_SCRIPT = (
     "const cs = workspace.windowList ? workspace.windowList() : workspace.clientList();"
     "print(cs.some(c => c.maximizeMode > 0 && c.visible) ? 'MAX' : 'FREE');"
 )
+
+
+def human_size(value):
+    try:
+        size = float(value)
+    except (TypeError, ValueError):
+        return "—"
+    for unit in ("B", "KB", "MB", "GB"):
+        if size < 1024 or unit == "GB":
+            return f"{size:.1f} {unit}" if unit != "B" else f"{int(size)} B"
+        size /= 1024
+    return f"{size:.1f} GB"
 
 
 def _brand_shortcut(button, name):
@@ -252,6 +265,57 @@ class Spring:
         return abs(self.velocity) < 0.01
 
 
+
+class ActivityDots(QWidget):
+    """Three dots that move while something is running, still otherwise."""
+
+    def __init__(self):
+        super().__init__()
+        self.setFixedSize(30, 12)
+        self.phase = 0
+        self.running = True
+
+    def advance(self, running):
+        self.running = running
+        if running:
+            self.phase = (self.phase + 1) % 3
+        self.update()
+
+    def paintEvent(self, event):
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        painter.setPen(Qt.PenStyle.NoPen)
+        for index in range(3):
+            if not self.running:
+                alpha = 90
+            else:
+                alpha = 230 if index == self.phase else 90
+            painter.setBrush(QColor(95, 211, 216, alpha))
+            painter.drawEllipse(QPointF(4 + index * 10, 6), 2.2, 2.2)
+        painter.end()
+
+
+class StatCell(QWidget):
+    """One reading: a quiet label and a value."""
+
+    def __init__(self, title):
+        super().__init__()
+        self.setObjectName("islandStat")
+        self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(10, 6, 10, 7)
+        layout.setSpacing(1)
+        self.title = QLabel(title)
+        self.title.setObjectName("islandStatTitle")
+        layout.addWidget(self.title)
+        self.value = QLabel("—")
+        self.value.setObjectName("islandStatValue")
+        layout.addWidget(self.value)
+
+    def set_value(self, text):
+        self.value.setText(text)
+
+
 class MascotPortrait(QLabel):
     """The companion's picture inside the island; dragging it out sets it free."""
 
@@ -314,36 +378,45 @@ class Island(QWidget):
         self.blur_requested = False
         self.apply_theme()
 
-        self.body = QWidget(self)
-        self.body.setObjectName("islandBody")
-        self.body.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
-        panel = QVBoxLayout(self.body)
-        panel.setContentsMargins(ISLAND_PADDING, 6, ISLAND_PADDING, 6)
-        panel.setSpacing(4)
-
-        row = QHBoxLayout()
-        row.setSpacing(8)
-        panel.addLayout(row)
         self.detaching = False
         self.expansion = Spring()
         self.thin = Spring()
         self.animating = False
         self.shadow_cache = {}
         self.hovered = False
+        self.body = QWidget(self)
+        self.body.setObjectName("islandBody")
+        self.body.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
+        panel = QVBoxLayout(self.body)
+        panel.setContentsMargins(ISLAND_PADDING, 6, ISLAND_PADDING, 6)
+        panel.setSpacing(12)
+
+        # Header. The companion and its name sit in the same place in both
+        # states, so opening the island reads as the same element growing.
+        row = QHBoxLayout()
+        row.setSpacing(10)
+        panel.addLayout(row)
         self.mascot_label = MascotPortrait(self)
-        self.mascot_label.setObjectName("islandMascot")
         self.mascot_label.setAccessibleName("Abshdy companion")
         self.mascot_label.setFixedSize(40, 40)
         row.addWidget(self.mascot_label)
+        names = QVBoxLayout()
+        names.setSpacing(1)
+        row.addLayout(names)
         brand = QLabel("RAWYA")
         brand.setObjectName("brand")
-        row.addWidget(brand)
-        self.clock = QLabel()
-        self.clock.setObjectName("islandClock")
-        row.addWidget(self.clock)
+        names.addWidget(brand)
+        self.subtitle = QLabel()
+        self.subtitle.setObjectName("islandSubtitle")
+        names.addWidget(self.subtitle)
         row.addStretch()
-        # A small round chevron rather than a word: at 52px tall a word button
-        # took more room than the companion it sits next to.
+        self.activity = ActivityDots()
+        row.addWidget(self.activity)
+        self.percent = QLabel()
+        self.percent.setObjectName("islandPercent")
+        row.addWidget(self.percent)
+        self.clock = QLabel()
+        self.clock.hide()
         self.expand = QPushButton("⋯")
         self.expand.setObjectName("islandMore")
         self.expand.setFixedHeight(24)
@@ -351,84 +424,113 @@ class Island(QWidget):
         self.expand.setAccessibleName("Expand the island")
         self.expand.clicked.connect(self.toggle)
         row.addWidget(self.expand)
-        hide = self.close_button = QPushButton("×")
-        hide.setObjectName("islandClose")
-        hide.setAccessibleName("Close the island")
-        hide.clicked.connect(self.close)
-        row.addWidget(hide)
+        self.close_button = QPushButton("×")
+        self.close_button.setObjectName("islandClose")
+        self.close_button.setAccessibleName("Close the island")
+        self.close_button.clicked.connect(self.close)
+        row.addWidget(self.close_button)
 
+        # Three readings, the one thing the open island is for.
+        self.stats = QWidget()
+        self.stats.setObjectName("islandStats")
+        stats_row = QHBoxLayout(self.stats)
+        stats_row.setContentsMargins(0, 0, 0, 0)
+        stats_row.setSpacing(8)
+        panel.addWidget(self.stats)
+        self.stat_cells = {}
+        for key, title in (("cpu", "CPU"), ("ram", "RAM"), ("disk", "Disk")):
+            cell = StatCell(title)
+            stats_row.addWidget(cell)
+            self.stat_cells[key] = cell
+
+        # One task, as a block: name, percent, bar, and a line underneath.
+        self.task_block = QWidget()
+        self.task_block.setObjectName("islandTaskBlock")
+        self.task_block.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+        task_layout = QVBoxLayout(self.task_block)
+        task_layout.setContentsMargins(14, 8, 14, 10)
+        task_layout.setSpacing(6)
+        panel.addWidget(self.task_block)
+        task_head = QHBoxLayout()
+        task_layout.addLayout(task_head)
+        self.task_name = QLabel()
+        self.task_name.setObjectName("islandTaskName")
+        task_head.addWidget(self.task_name)
+        task_head.addStretch()
+        self.task_percent = QLabel()
+        self.task_percent.setObjectName("islandTaskPercent")
+        task_head.addWidget(self.task_percent)
+        self.task_bar = QProgressBar()
+        self.task_bar.setRange(0, 100)
+        self.task_bar.setTextVisible(False)
+        self.task_bar.setFixedHeight(5)
+        task_layout.addWidget(self.task_bar)
+        self.task_detail = QLabel()
+        self.task_detail.setObjectName("islandTaskDetail")
+        task_layout.addWidget(self.task_detail)
+        self.task_block.hide()
+
+        # Actions: one primary, the rest quiet.
         self.shortcuts = QWidget()
         self.shortcuts.setObjectName("islandShortcuts")
         extra = QHBoxLayout(self.shortcuts)
         extra.setContentsMargins(0, 0, 0, 0)
+        extra.setSpacing(8)
         panel.addWidget(self.shortcuts)
         self.shortcut_buttons = {}
         for title, module, icon in (("Workspace", "hub.py", "workspace"),
-                                    ("Mascot Studio", "mascot_studio.py", "mascot-studio"),
-                                    ("Runtime", "runtime_window.py", "runtime"),
+                                    ("Mascot", "mascot_studio.py", "mascot-studio"),
+                                    ("Files", None, "files"),
                                     ("Design", "settings.py", "design")):
             button = QPushButton(title)
-            button.clicked.connect(lambda _=False, m=module: self.open_component(m))
+            button.setObjectName("islandPrimary" if title == "Workspace" else "islandQuiet")
+            if module is None:
+                button.clicked.connect(self.open_files)
+            else:
+                button.clicked.connect(lambda _=False, m=module: self.open_component(m))
             extra.addWidget(button)
             self.shortcut_buttons[title] = button
             _brand_shortcut(button, icon)
-        files = QPushButton("Files")
-        files.clicked.connect(self.open_files)
-        extra.addWidget(files)
-        self.shortcut_buttons["Files"] = files
-        _brand_shortcut(files, "files")
+        self.shortcuts.setProperty("files", "settings.py")
+        extra.addStretch()
         self.language_button = QPushButton()
+        self.language_button.setObjectName("islandQuiet")
         self.language_button.setAccessibleName("Switch interface language")
         self.language_button.clicked.connect(self.toggle_language)
         extra.addWidget(self.language_button)
 
         self.system_label = QLabel()
-        panel.addWidget(self.system_label)
         self.system_label.hide()
-
-        self.tasks_box = QWidget()
-        self.tasks_box.setObjectName("islandTasks")
-        self.tasks_layout = QVBoxLayout(self.tasks_box)
-        self.tasks_layout.setContentsMargins(0, 0, 0, 0)
-        self.tasks_layout.setSpacing(3)
-        panel.addWidget(self.tasks_box)
-        self.tasks_box.hide()
-        self.task_rows = {}
-        self.announced = set()
-
-        self.home_controls = QWidget()
-        home = QHBoxLayout(self.home_controls)
-        home.setContentsMargins(0, 0, 0, 0)
-        panel.addWidget(self.home_controls)
-        self.hunger = QProgressBar()
-        self.hunger.setRange(0, 100)
-        home.addWidget(self.hunger)
-        self.fullness_label = QLabel()
-        self.fullness_label.setObjectName("islandFullness")
-        home.addWidget(self.fullness_label)
-        self.feed_button = QPushButton()
-        self.feed_button.clicked.connect(self.feed)
-        home.addWidget(self.feed_button)
-        self.refill_button = QPushButton()
-        self.refill_button.clicked.connect(self.refill)
-        home.addWidget(self.refill_button)
-        self.home_controls.setVisible(self.mascot is not None)
-
         self.opacity_controls = QWidget()
-        controls = QHBoxLayout(self.opacity_controls)
-        controls.setContentsMargins(0, 0, 0, 0)
-        panel.addWidget(self.opacity_controls)
-        self.opacity_label = QLabel("Opacity")
-        controls.addWidget(self.opacity_label)
+        self.opacity_controls.hide()
+        self.opacity_label = QLabel()
         self.opacity = QSlider(Qt.Orientation.Horizontal)
         self.opacity.setRange(35, 100)
         self.opacity.setValue(self.prefs["bubble_opacity"])
-        controls.addWidget(self.opacity)
         self.opacity.valueChanged.connect(self.set_opacity)
+        self.home_controls = QWidget()
+        self.home_controls.hide()
+        # The feeding controls are not on the island any more; they stay
+        # reachable from the companion's own menu, and keep working here.
+        self.hunger = QProgressBar()
+        self.hunger.setRange(0, 100)
+        self.fullness_label = QLabel()
+        self.feed_button = QPushButton()
+        self.feed_button.clicked.connect(self.feed)
+        self.refill_button = QPushButton()
+        self.refill_button.clicked.connect(self.refill)
+        self.tasks_box = QWidget()
+        self.tasks_box.hide()
+        self.tasks_layout = QVBoxLayout(self.tasks_box)
+        self.task_rows = {}
+        self.announced = set()
 
+        # The body widget exists now, so the palette can reach it too.
+        self.apply_theme()
         self.shortcuts.hide()
         self.opacity_controls.hide()
         # The body widget exists now, so the palette can reach it too.
+        self.cpu_percent()
         self.apply_theme()
         self.retranslate()
         self.refresh_mascot()
@@ -463,8 +565,12 @@ class Island(QWidget):
         if self.anim_timer.isActive():
             self.anim_timer.stop()
         expanded = shape == "expanded"
-        for widget in (self.shortcuts, self.system_label, self.opacity_controls):
+        for widget in (self.shortcuts, self.stats, self.subtitle):
             widget.setVisible(expanded)
+        self.system_label.setVisible(False)
+        self.opacity_controls.setVisible(False)
+        self.percent.setVisible(not expanded)
+        self.activity.setVisible(not expanded)
         # A hidden row must not be laid out at the pill's width: its buttons
         # would report a geometry narrower than their own label.
         self.shortcuts.setMaximumWidth(16777215 if expanded else 0)
@@ -473,11 +579,14 @@ class Island(QWidget):
         self.tasks_box.setVisible(expanded and bool(self.task_rows))
         self.mascot_label.setVisible(shape != "slim")
         self.clock.setVisible(shape != "slim")
-        self.expand.setVisible(shape != "slim")
+        self.expand.setVisible(shape == "expanded")
         self.close_button.setVisible(shape == "expanded")
+        self.task_block.setVisible(expanded and bool(self.current_task()))
         if expanded:
             self.refresh_status()
             self.refresh_home()
+            self.refresh_stats()
+            self.refresh_task_block()
         self.place()
         self.update()
 
@@ -686,6 +795,7 @@ class Island(QWidget):
 
     def refresh_tasks(self):
         tasks = island_tasks.load()
+        self.refresh_task_block()
         signature = tuple((task.get("id"), task.get("state"),
                            round(float(task.get("progress") or 0), 2), task.get("label"))
                           for task in tasks)
@@ -870,7 +980,23 @@ class Island(QWidget):
             f"height:10px;text-align:center;color:{theme.text};}}"
             f"QProgressBar::chunk{{background:{theme.accent};border-radius:5px;}}"
             f"QPushButton#islandMore{{background:{theme.accent};padding:0;border-radius:12px;font-weight:700;}}"
-            f"QPushButton#islandClose:hover{{background:{theme.hover};}}")
+            f"QPushButton#islandClose:hover{{background:{theme.hover};}}"
+            f"QPushButton#islandPrimary{{background:{theme.accent};color:#ffffff;"
+            f"border-radius:11px;padding:8px 16px;font-weight:600;}}"
+            f"QPushButton#islandPrimary:hover{{background:{theme.hover};}}"
+            f"QPushButton#islandQuiet{{background:rgba(255,255,255,0.06);color:{theme.text};"
+            f"border-radius:11px;padding:8px 14px;}}"
+            f"QPushButton#islandQuiet:hover{{background:rgba(255,255,255,0.12);}}"
+            f"QLabel#islandSubtitle{{color:rgba(255,255,255,0.55);font-size:11px;}}"
+            f"QLabel#islandPercent{{color:rgba(255,255,255,0.55);font-size:11px;}}"
+            f"QWidget#islandStat{{background:rgba(255,255,255,0.05);border-radius:12px;}}"
+            f"QLabel#islandStatTitle{{color:rgba(255,255,255,0.45);font-size:9px;"
+            f"letter-spacing:0.4px;}}"
+            f"QLabel#islandStatValue{{color:{theme.text};font-size:12px;font-weight:600;}}"
+            f"QWidget#islandTaskBlock{{background:rgba(255,255,255,0.06);border-radius:14px;}}"
+            f"QLabel#islandTaskName{{color:{theme.text};font-size:12px;}}"
+            f"QLabel#islandTaskPercent{{color:#5fd3d8;font-size:11px;font-weight:600;}}"
+            f"QLabel#islandTaskDetail{{color:rgba(255,255,255,0.45);font-size:10px;}}")
         self.setStyleSheet(sheet)
         if hasattr(self, "body"):
             self.body.setStyleSheet(sheet)
@@ -973,6 +1099,68 @@ class Island(QWidget):
             self.mascot.home = None
         super().closeEvent(event)
 
+    def current_task(self):
+        for task in island_tasks.load():
+            if task.get("state") == "running":
+                return task
+        return None
+
+    def refresh_stats(self):
+        status = self.status_provider()
+        memory = getattr(status, "memory_percent", None)
+        self.stat_cells["ram"].set_value(f"{memory}%" if memory is not None else "—")
+        cpu = self.cpu_percent()
+        self.stat_cells["cpu"].set_value(f"{cpu}%" if cpu is not None else "—")
+        self.stat_cells["disk"].set_value(self.disk_percent())
+
+    def cpu_percent(self):
+        """Load between two reads of /proc/stat."""
+        try:
+            fields = Path("/proc/stat").read_text().split("\n", 1)[0].split()[1:]
+            values = [int(value) for value in fields]
+        except (OSError, ValueError, IndexError):
+            return None
+        idle = values[3] + (values[4] if len(values) > 4 else 0)
+        total = sum(values)
+        previous = getattr(self, "_cpu_sample", None)
+        self._cpu_sample = (idle, total)
+        if previous is None:
+            return None
+        idle_delta = idle - previous[0]
+        total_delta = total - previous[1]
+        if total_delta <= 0:
+            return None
+        return round(100 * (1 - idle_delta / total_delta))
+
+    def disk_percent(self):
+        try:
+            usage = shutil.disk_usage("/")
+        except OSError:
+            return "—"
+        if usage.total <= 0:
+            return "—"
+        return f"{round(100 * usage.used / usage.total)}%"
+
+    def refresh_task_block(self):
+        task = self.current_task()
+        self.task_block.setVisible(self.shape == "expanded" and task is not None)
+        if task is None:
+            return
+        self.task_name.setText(str(task.get("label", "")))
+        progress = task.get("progress")
+        self.task_percent.setText(f"{round(float(progress) * 100)}%" if progress is not None else "…")
+        if progress is None:
+            self.task_bar.setRange(0, 0)
+        else:
+            self.task_bar.setRange(0, 100)
+            self.task_bar.setValue(round(float(progress) * 100))
+        total = task.get("total")
+        if total and progress is not None:
+            done = float(progress) * float(total)
+            self.task_detail.setText(f"{human_size(done)} of {human_size(total)}")
+        else:
+            self.task_detail.setText(str(task.get("detail", "")))
+
     def refresh_status(self):
         if self.system_label.isHidden():
             return
@@ -980,6 +1168,13 @@ class Island(QWidget):
 
     def tick(self):
         self.clock.setText(clock_text(QDateTime.currentDateTime(), self.language))
+        self.activity.advance(self.current_task() is not None)
+        if self.shape == "expanded":
+            self.refresh_stats()
+            self.refresh_task_block()
+        task = self.current_task()
+        self.percent.setText(f"{round(float(task['progress']) * 100)}%"
+                             if task and task.get("progress") is not None else "")
         self.refresh_status()
         self.refresh_tasks()
         theme = all_themes().get(load()["theme"], AURORA)
@@ -1029,10 +1224,12 @@ class Island(QWidget):
         self.hunger.setTextVisible(False)
         self.feed_button.setText(text("feed_snack"))
         self.refill_button.setText(text("refill_bowl"))
-        for key, string_key in (("Workspace", "workspace"), ("Mascot Studio", "mascot_studio"),
-                                ("Runtime", "runtime"), ("Design", "design"), ("Files", "files")):
+        for key, string_key in (("Workspace", "workspace"), ("Mascot", "mascot"),
+                                ("Files", "files"), ("Design", "design")):
             if key in self.shortcut_buttons:
                 self.shortcut_buttons[key].setText(text(string_key))
+        self.subtitle.setText(text("island_subtitle"))
+        self.clock.hide()
         self.language_button.setText("English" if is_rtl(self.language) else "العربية")
         self.language_button.setToolTip(text("language"))
         apply_font(self, self.language)

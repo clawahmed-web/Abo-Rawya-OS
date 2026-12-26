@@ -122,7 +122,7 @@ class BubbleArabicTests(unittest.TestCase):
 
         save_language("ar")
         bubble = Bubble(launcher=lambda *a: (True, 1), status_provider=lambda: {})
-        self.assertEqual(bubble.shortcut_buttons["Runtime"].text(), "التشغيل")
+        self.assertEqual(bubble.shortcut_buttons["Mascot"].text(), "الشخصية")
         self.assertEqual(bubble.shortcut_buttons["Files"].text(), "الملفات")
         # The expand control is a chevron now; its Arabic label lives in the
         # accessible name and the tooltip, which is what a reader hears.
@@ -140,7 +140,7 @@ class BubbleArabicTests(unittest.TestCase):
         save_language("ar")
         bubble = Bubble(launcher=lambda *a: (True, 1), status_provider=lambda: {})
         self.assertTrue(bubble.toggle_language())
-        self.assertEqual(bubble.shortcut_buttons["Runtime"].text(), "Runtime")
+        self.assertEqual(bubble.shortcut_buttons["Mascot"].text(), "Mascot")
         self.assertEqual(bubble.layoutDirection(), Qt.LayoutDirection.LeftToRight)
         self.assertEqual(load_language(), "en")
         bubble.close()

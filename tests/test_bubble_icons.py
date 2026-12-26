@@ -36,7 +36,7 @@ class BubbleIconsTests(unittest.TestCase):
                         window.show()
                         window.toggle_shortcuts()
                         app.processEvents()
-                        self.assertEqual(len(window.shortcut_buttons), 5)
+                        self.assertEqual(len(window.shortcut_buttons), 4)
                         for button in window.shortcut_buttons.values():
                             self.assertTrue(button.text())
                             self.assertFalse(button.icon().pixmap(16, 16).isNull())

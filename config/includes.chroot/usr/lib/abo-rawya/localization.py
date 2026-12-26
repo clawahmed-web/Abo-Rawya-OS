@@ -27,6 +27,8 @@ STRINGS = {
     "task_done": {"en": "Done: ", "ar": "خلص: "},
     "task_failed": {"en": "Failed: ", "ar": "فشل: "},
     "drop_hint": {"en": "Drop a file or a link here", "ar": "اسحب ملف أو لينك هنا"},
+    "island_subtitle": {"en": "Abo Rawya OS · live session", "ar": "أبو راوية أو إس · جلسة مباشرة"},
+    "mascot": {"en": "Mascot", "ar": "الشخصية"},
     "language": {"en": "Language", "ar": "اللغة"},
     "settings_title": {"en": "Rawya Design Studio — Controls", "ar": "استوديو التصميم — الإعدادات"},
     "settings_intro": {"en": "Personalize your interactive workspace", "ar": "خصّص مساحة عملك"},

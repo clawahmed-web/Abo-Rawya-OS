@@ -462,8 +462,8 @@ class QtSmoke(unittest.TestCase):
             w.show();app.processEvents();self.assertTrue(w.shortcuts.isHidden())
             QTest.mouseClick(w.expand,Qt.MouseButton.LeftButton)
             self.assertFalse(w.shortcuts.isHidden())
-            QTest.mouseClick(w.shortcut_buttons["Runtime"],Qt.MouseButton.LeftButton)
-            self.assertTrue(calls[0][1][0].endswith("runtime_window.py"))
+            QTest.mouseClick(w.shortcut_buttons["Mascot"],Qt.MouseButton.LeftButton)
+            self.assertTrue(calls[0][1][0].endswith("mascot_studio.py"))
             self.assertFalse(w.open_component("unknown.py"));self.assertEqual(len(calls),1)
             QTest.mouseClick(w.expand,Qt.MouseButton.LeftButton)
             self.assertTrue(w.shortcuts.isHidden())
@@ -482,11 +482,12 @@ class QtSmoke(unittest.TestCase):
         values=[Status(20,60),Status(75,3661)]
         w=Bubble(status_provider=lambda:values[0])
         try:
-            w.show();self.assertTrue(w.system_label.isHidden())
-            w.toggle_shortcuts();self.assertEqual(w.system_label.text(),"RAM 20% · Up 0h 1m")
+            w.show();self.assertFalse(w.stat_cells["ram"].isVisible())
+            w.toggle_shortcuts();self.assertEqual(w.stat_cells["ram"].value.text(),"20%")
             values.pop(0);w.tick()
-            self.assertEqual(w.system_label.text(),"RAM 75% · Up 1h 1m")
-            w.toggle_shortcuts();self.assertTrue(w.system_label.isHidden())
+            self.assertEqual(w.stat_cells["ram"].value.text(),"75%")
+            self.assertEqual(w.stat_cells["disk"].value.text()[-1],"%" if w.stat_cells["disk"].value.text()!="—" else "—")
+            w.toggle_shortcuts();self.assertFalse(w.stat_cells["ram"].isVisible())
         finally:w.close()
     def test_bubble_opacity_persistence(self):
         before=load();w=Bubble()
