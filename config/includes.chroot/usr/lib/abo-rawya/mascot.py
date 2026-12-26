@@ -182,6 +182,12 @@ class Mascot(QWidget):
         return near
     def paintEvent(self,event):
         p=QPainter(self); p.setRenderHint(QPainter.RenderHint.Antialiasing)
+        # Clear to transparent before anything is drawn. Without this the
+        # companion's window keeps whatever the buffer held, which on a Wayland
+        # session is opaque black: a black square instead of a mascot.
+        p.setCompositionMode(QPainter.CompositionMode.CompositionMode_Source)
+        p.fillRect(self.rect(),Qt.GlobalColor.transparent)
+        p.setCompositionMode(QPainter.CompositionMode.CompositionMode_SourceOver)
         p.scale(self.width()/96,self.height()/96)
         mode=self.play.mode
         if mode=="hidden":

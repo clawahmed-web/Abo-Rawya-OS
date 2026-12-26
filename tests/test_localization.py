@@ -130,7 +130,12 @@ class BubbleArabicTests(unittest.TestCase):
         self.assertEqual(bubble.expand.accessibleName(), "المزيد")
         self.assertEqual(bubble.expand.toolTip(), "المزيد")
         self.assertEqual(bubble.layoutDirection(), Qt.LayoutDirection.RightToLeft)
-        self.assertIn("السبت", bubble.clock.text())
+        # The clock names today's weekday, so the expectation is derived from
+        # the same calendar instead of naming one day: a Saturday literal fails
+        # every Sunday.
+        from PyQt6.QtCore import QDate, QLocale
+        weekday = QLocale(QLocale.Language.Arabic).dayName(QDate.currentDate().dayOfWeek())
+        self.assertIn(weekday, bubble.clock.text())
         bubble.close()
 
     def test_toggle_language_switches_back_to_english(self):

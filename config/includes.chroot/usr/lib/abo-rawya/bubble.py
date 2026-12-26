@@ -15,7 +15,7 @@ import sys
 from pathlib import Path
 
 from PyQt6.QtCore import QDateTime, QPointF, QProcess, QRectF, QSize, Qt, QTimer
-from PyQt6.QtGui import (QColor, QCursor, QIcon, QImage, QLinearGradient, QPainter,
+from PyQt6.QtGui import (QColor, QCursor, QGuiApplication, QIcon, QImage, QLinearGradient, QPainter,
                          QPainterPath, QPen, QRadialGradient)
 from PyQt6.QtWidgets import (QApplication, QHBoxLayout, QLabel, QMenu, QProgressBar,
                              QPushButton, QSlider, QVBoxLayout, QWidget)
@@ -966,8 +966,12 @@ class Island(QWidget):
         super().showEvent(event)
         if not self.blur_requested:
             self.blur_requested = True
-            # KWin blurs a translucent window that carries this property. If
-            # nothing answers, the island is simply a clean translucent shape.
+            # KWin blurs a translucent window that carries this property, and it
+            # only reads it from an X11 window. On a Wayland session xprop
+            # segfaults against the XWayland id it is handed, so it is not run
+            # there at all: the island stays a clean translucent shape.
+            if QGuiApplication.platformName() != "xcb":
+                return
             QProcess.startDetached("xprop", ["-id", str(int(self.winId())),
                                              "-f", "_KDE_NET_WM_BLUR_BEHIND_REGION", "32c",
                                              "-set", "_KDE_NET_WM_BLUR_BEHIND_REGION", ""])
