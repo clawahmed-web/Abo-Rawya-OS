@@ -27,7 +27,7 @@ class RuntimeWindow(QWidget):
         super().__init__();self.setWindowTitle(_t("Rawya Universal Runtime"));self.resize(550,350);self.setAcceptDrops(True)
         layout=QVBoxLayout(self);layout.addWidget(QLabel(_t("Inspect a package before running it. No file is executed automatically.")))
         choose=QPushButton(_t("Choose application"));choose.clicked.connect(self.choose);layout.addWidget(choose)
-        self.details=QPlainTextEdit();self.details.setReadOnly(True);self.details.document().setMaximumBlockCount(300);layout.addWidget(self.details)
+        self.details=QPlainTextEdit();self.details.setReadOnly(True);self.details.setPlaceholderText(_t("No application selected yet. Press “Choose application” to inspect a file."));self.details.document().setMaximumBlockCount(300);layout.addWidget(self.details)
         self.selected=None;self.process=None;self.exe_identity=None;self.exe_stage=None;self.proton_dir=None
         self.exe_trust=QCheckBox(_t('I trust this EXE source (not a malware scan)'));self.exe_trust.setEnabled(False);layout.addWidget(self.exe_trust)
         self.exe_game=QCheckBox(_t('This EXE is a game'));self.exe_game.setEnabled(False);layout.addWidget(self.exe_game)
