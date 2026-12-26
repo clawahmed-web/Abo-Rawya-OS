@@ -2,16 +2,23 @@ import sys
 from PyQt6.QtCore import Qt,pyqtSignal
 from PyQt6.QtWidgets import QApplication,QWidget,QVBoxLayout,QLabel,QPushButton,QFileDialog,QMessageBox,QListWidget,QListWidgetItem
 from trash import MascotTrash
+from localization import bridge as _bridge,load_language as _load_language,apply_direction as _apply_direction,apply_font as _apply_font
+
+
+def _t(text):
+    return _bridge(text,_load_language())
 class TrashWindow(QWidget):
     restored=pyqtSignal(str)
     def __init__(self):
-        super().__init__(); self.setWindowTitle("Abshdy — Reversible Trash"); self.resize(540,370); self.setAcceptDrops(True)
+        super().__init__(); self.setWindowTitle(_t("Abshdy — Reversible Trash")); self.resize(540,370); self.setAcceptDrops(True)
         self.trash=MascotTrash()
-        layout=QVBoxLayout(self); self.message=QLabel("Drop a file here to feed Abshdy. You can restore it later."); layout.addWidget(self.message)
+        layout=QVBoxLayout(self); self.message=QLabel(_t("Drop a file here to feed Abshdy. You can restore it later.")); layout.addWidget(self.message)
         self.items=QListWidget(); layout.addWidget(self.items)
-        choose=QPushButton("Choose a file to trash"); choose.clicked.connect(self.choose); layout.addWidget(choose)
-        restore=QPushButton("Restore selected file"); restore.clicked.connect(self.restore); layout.addWidget(restore)
+        choose=QPushButton(_t("Choose a file to trash")); choose.clicked.connect(self.choose); layout.addWidget(choose)
+        restore=QPushButton(_t("Restore selected file")); restore.clicked.connect(self.restore); layout.addWidget(restore)
         self.reload()
+        _apply_font(self,_load_language());_apply_direction(self,_load_language())
+
     def reload(self):
         self.items.clear()
         for token,path in self.trash.entries():
