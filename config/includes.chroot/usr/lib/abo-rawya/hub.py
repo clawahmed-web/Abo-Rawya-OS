@@ -10,7 +10,7 @@ from preferences import load,save
 from file_manager import launch_plan as file_manager_plan
 from file_manager_setup import FileManagerSetup
 from favorites import validate_favorites
-from localization import translate,app_name,load_language,save_language,apply_direction,is_rtl
+from localization import apply_font,translate,app_name,load_language,save_language,apply_direction,is_rtl
 
 ROOT = Path(__file__).resolve().parent
 APPS = {
@@ -108,6 +108,7 @@ class Hub(QWidget):
         self.language_button.setText("English" if is_rtl(self.language) else "العربية")
         self.language_button.setToolTip(t("language"))
         if not self.search.text().strip():self.status.setText(t("hub_ready"))
+        apply_font(self,self.language)
         apply_direction(self,self.language)
     def toggle_language(self):
         try:save_language("en" if is_rtl(self.language) else "ar")

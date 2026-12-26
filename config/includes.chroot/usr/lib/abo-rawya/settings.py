@@ -6,7 +6,7 @@ from file_manager_setup import FileManagerSetup
 from install_profiles_ui import InstallationModes
 from defense_lab_ui import DefensiveLab
 from storage_preflight_ui import StoragePreflightDialog
-from localization import LANGUAGES,translate,label,load_language,apply_direction,is_rtl
+from localization import apply_font,LANGUAGES,translate,label,load_language,apply_direction,is_rtl
 from subprocess import TimeoutExpired
 class Settings(QWidget):
     def __init__(self):
@@ -36,6 +36,7 @@ class Settings(QWidget):
         self.retranslate()
     def apply_language_direction(self,*_args):
         code=self.language_choice.currentData()
+        apply_font(self,code)
         apply_direction(self,code)
         return code
     def retranslate(self):
@@ -45,6 +46,7 @@ class Settings(QWidget):
         for text,widget in (("Mascot enabled",self.mascot),("Top bubble enabled",self.bubble),("Reduced motion",self.motion),("Mascot size",self.size),("Movement speed",self.speed)):
             widget.setToolTip(translate({"Mascot enabled":"mascot_enabled","Top bubble enabled":"bubble_enabled","Reduced motion":"reduced_motion","Mascot size":"mascot_size","Movement speed":"mascot_speed"}[text],code))
         self.status.setText(translate("saved_restart",code) if self.status.text()!=self.status_default else self.status.text())
+        apply_font(self,code)
         apply_direction(self,code)
     def fill(self,p):
         if "interface_language" in p:self.language_choice.setCurrentIndex(max(0,self.language_choice.findData(p["interface_language"])))

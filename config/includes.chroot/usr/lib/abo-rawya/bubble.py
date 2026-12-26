@@ -7,7 +7,7 @@ from theme_store import all_themes
 from themes import AURORA
 from system_status import read_status,label
 from bubble_layout import bubble_width, bubble_position
-from localization import translate,is_rtl,clock_text,load_language,save_language,apply_direction
+from localization import apply_font,translate,is_rtl,clock_text,load_language,save_language,apply_direction
 from PyQt6.QtWidgets import QApplication, QWidget, QHBoxLayout, QVBoxLayout, QLabel, QPushButton,QSlider
 
 class Bubble(QWidget):
@@ -71,6 +71,7 @@ class Bubble(QWidget):
             if key in self.shortcut_buttons:self.shortcut_buttons[key].setText(t(string_key))
         self.language_button.setText("English" if is_rtl(self.language) else "العربية")
         self.language_button.setToolTip(t("language"))
+        apply_font(self,self.language)
         apply_direction(self,self.language)
         self.tick()
     def toggle_language(self):

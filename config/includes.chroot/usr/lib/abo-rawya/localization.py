@@ -127,6 +127,34 @@ def save_language(language):
     return language
 
 
+# Families shipped with the image that can actually draw Arabic glyphs.
+ARABIC_FONT_FAMILIES = ("Noto Sans Arabic", "Noto Naskh Arabic", "Noto Sans", "DejaVu Sans")
+
+
+def interface_font(language=None):
+    """Return a font that can draw Arabic, or None when the default font is fine.
+
+    Qt does not fall back to another family for Arabic on its own; without this the
+    interface shows empty boxes even though the words are correct.
+    """
+    if not is_rtl(language):
+        return None
+    from PyQt6.QtGui import QFont, QFontDatabase
+
+    families = set(QFontDatabase.families())
+    for family in ARABIC_FONT_FAMILIES:
+        if family in families:
+            return QFont(family)
+    return None
+
+
+def apply_font(widget, language=None):
+    font = interface_font(language)
+    if font is not None:
+        widget.setFont(font)
+    return font
+
+
 def apply_direction(widget, language=None):
     """Flip a widget's layout direction for right-to-left languages."""
     from PyQt6.QtCore import Qt

@@ -141,6 +141,35 @@ class BubbleArabicTests(unittest.TestCase):
         self.assertEqual(load_language(), "en")
         bubble.close()
 
+    def test_arabic_font_is_chosen_only_when_it_can_draw_arabic(self):
+        from PyQt6.QtGui import QFontDatabase
+        import localization as loc
+
+        families = set(QFontDatabase.families())
+        font = loc.interface_font("ar")
+        if any(name in families for name in loc.ARABIC_FONT_FAMILIES):
+            self.assertIsNotNone(font)
+            self.assertIn(font.family(), loc.ARABIC_FONT_FAMILIES)
+        else:
+            self.assertIsNone(font)
+        self.assertIsNone(loc.interface_font("en"))
+
+    def test_bubble_and_hub_carry_the_arabic_font(self):
+        from bubble import Bubble
+        from hub import Hub
+        import localization as loc
+
+        save_language("ar")
+        bubble = Bubble(launcher=lambda *a: (True, 1), status_provider=lambda: {})
+        expected = loc.interface_font("ar")
+        if expected is not None:
+            self.assertEqual(bubble.font().family(), expected.family())
+        bubble.close()
+        hub = Hub(launcher=lambda *a: (True, 1))
+        if expected is not None:
+            self.assertEqual(hub.font().family(), expected.family())
+        hub.close()
+
     def test_hub_speaks_arabic_and_flips_to_rtl(self):
         from PyQt6.QtCore import Qt
         from hub import Hub
