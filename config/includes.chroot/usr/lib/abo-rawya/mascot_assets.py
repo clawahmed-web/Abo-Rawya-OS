@@ -14,6 +14,12 @@ try:
 except (OSError,ValueError):
     _MANIFEST={}
 
+_ANCHORS={}
+try:
+    _ANCHORS=json.loads((ROOT/"anchors.json").read_text(encoding="utf-8"))
+except (OSError,ValueError):
+    _ANCHORS={}
+
 _CACHE={}
 
 def species_assets(species):
@@ -28,6 +34,11 @@ def asset_file(species,form):
     modes=species_assets(species)
     name=modes.get(form) or modes.get("normal")
     return (ROOT/name) if name else None
+
+def anchor(species,form):
+    """Normalised (centre x, centre y, width) of the character's face screen."""
+    modes=_ANCHORS.get(species,{})
+    return tuple(modes.get(form) or modes.get("normal") or (0.5,0.42,0.3))
 
 def pixmap(species,form):
     """QPixmap for the selection, or None when the pack has no artwork for it."""

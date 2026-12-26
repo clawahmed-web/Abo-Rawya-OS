@@ -13,6 +13,7 @@ from preferences import load,save
 from file_manager import launch_plan as file_manager_plan
 from mascot_catalog import MascotSelection
 from mascot_art import draw_body
+import mascot_assets
 from mascot_home import MascotHome
 from proximity import Proximity
 from cursor_play import CursorPlay
@@ -197,11 +198,22 @@ class Mascot(QWidget):
         if self.state.mood=="eating":
             pose=sample(time.monotonic()-self.feedback_start,not self.current_reaction().animated)
             p.translate(48,48);p.scale(pose.sx,pose.sy);p.translate(-48,-48)
-        mouth=draw_body(p,self.selection,private=self.current_reaction().mode=='incognito',look=(self.proximity.dx,self.proximity.dy),sleeping=(self.rest.sleeping or (blink and self.state.mood=='happy')))
-        p.setPen(QPen(QColor(mouth),2))
+        private=self.current_reaction().mode=='incognito'
+        appearance='incognito' if private else self.selection.form
+        artwork=mascot_assets.pixmap(self.selection.species,appearance)
+        overlay_shift=0.0
+        if artwork is not None:
+            p.drawPixmap(QRectF(0,0,96,96),artwork,QRectF(artwork.rect()))
+            overlay_shift=44-mascot_assets.anchor(self.selection.species,appearance)[1]*96
+            mouth=None
+        else:
+            mouth=draw_body(p,self.selection,private=private,look=(self.proximity.dx,self.proximity.dy),sleeping=(self.rest.sleeping or (blink and self.state.mood=='happy')))
+        drawn=artwork is None
+        p.save();p.translate(0,overlay_shift)
+        p.setPen(QPen(QColor(mouth or "#3a3f52"),2))
         if pose is not None:
             p.setPen(Qt.PenStyle.NoPen)
-            p.setBrush(QColor(mouth))
+            p.setBrush(QColor(mouth or "#3a3f52"))
             height=3+17*pose.mouth
             p.drawEllipse(QRectF(37,56-height/2,22,height))
             p.setBrush(QColor("#ff9eab"))
@@ -220,7 +232,7 @@ class Mascot(QWidget):
                     p.drawLine(int(pose.food_x-s/4),int(pose.food_y),int(pose.food_x+s/4),int(pose.food_y))
         elif self.state.mood=="restoring":
             q=1 if not self.current_reaction().animated else max(0,min(1,(time.monotonic()-self.feedback_start)/1.8))
-            p.setPen(Qt.PenStyle.NoPen);p.setBrush(QColor(mouth));p.drawEllipse(QRectF(38,48,20,17))
+            p.setPen(Qt.PenStyle.NoPen);p.setBrush(QColor(mouth or "#3a3f52"));p.drawEllipse(QRectF(38,48,20,17))
             s=18*min(1,q*2);x=48+24*q;y=56+20*q
             p.setBrush(QColor("#fff0b7"));p.drawRoundedRect(QRectF(x-s/2,y-s/2,s,s),2,2)
             p.setPen(QColor("#83e4ba"));p.drawText(QRectF(4,3,88,18),Qt.AlignmentFlag.AlignCenter,"Restored")
@@ -232,15 +244,16 @@ class Mascot(QWidget):
             p.setPen(QPen(QColor("#4c679c"),1));p.setBrush(QColor("#fff5d2"))
             p.drawRoundedRect(QRectF(29,64,38,18),3,3);p.drawLine(48,65,48,81)
         elif self.state.mood=="surprised":
-            p.setBrush(QColor(mouth));p.drawEllipse(QRectF(43,51,10,10))
+            p.setBrush(QColor(mouth or "#3a3f52"));p.drawEllipse(QRectF(43,51,10,10))
             p.setPen(QPen(QColor("#ffcf76"),2));p.drawLine(83,12,83,20);p.drawPoint(83,24)
-        else:
+        elif drawn:
             p.drawArc(QRectF(39,47,18,12),180*16,180*16)
         if mode=="grab":
             p.setPen(QPen(QColor("#ffffff"),2));p.setBrush(QColor("#80eddd"))
             from PyQt6.QtCore import QPointF
             from PyQt6.QtGui import QPolygonF
             p.drawPolygon(QPolygonF([QPointF(72,54),QPointF(72,76),QPointF(78,69),QPointF(84,77),QPointF(88,74),QPointF(82,66),QPointF(91,66)]))
+        p.restore()
         p.end()
     def show_feedback(self,mood,message):
         self.signature_start=None
