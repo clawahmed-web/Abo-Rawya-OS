@@ -1,26 +1,25 @@
 #!/bin/sh
-# Make the KDE panel thin and out of the way, once.
-#
-# The floating Abo Rawya bubble is the top bar of this desktop, so the stock
-# panel must not sit there full height. It stays available (auto-hide) so the
-# user is never left without a launcher, and it keeps our colours from the
-# colour scheme. Nothing is removed, and a session where the shell cannot be
-# scripted simply keeps its panel as it was.
-
 set -u
-state="${XDG_STATE_HOME:-$HOME/.local/state}/abo-rawya"
-marker="$state/panel.done"
-
-[ -e "$marker" ] && exit 0
-mkdir -p "$state" 2>/dev/null || exit 0
-
-script='try { var bars = panels(); for (var i = 0; i < bars.length; i++) { bars[i].height = 28; bars[i].hiding = "autohide"; } } catch (e) {}'
-for bus in qdbus6 qdbus; do
-    if command -v "$bus" >/dev/null 2>&1; then
-        "$bus" org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "$script" >/dev/null 2>&1 || true
-        break
-    fi
-done
-
-: > "$marker" 2>/dev/null || true
-exit 0
+. "${0%/*}/desktop_apply.sh"
+apply_plasma_default panel '
+    const bars = panels();
+    if (!bars.length) {
+        print("RAWYA_WAIT");
+    } else if (bars.length !== 1 || bars[0].location !== "bottom") {
+        throw new Error("Not a single standard bottom panel; keeping it unchanged");
+    } else {
+        const bar = bars[0];
+        const height = bar.height;
+        const hiding = bar.hiding;
+        try {
+            bar.height = 28;
+            bar.hiding = "autohide";
+            if (bar.height !== 28 || bar.hiding !== "autohide")
+                throw new Error("Panel settings did not stick");
+        } catch (err) {
+            bar.height = height;
+            bar.hiding = hiding;
+            throw err;
+        }
+        print("RAWYA_APPLIED");
+    }'
