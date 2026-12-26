@@ -4,28 +4,35 @@ from PyQt6.QtWidgets import QWidget,QVBoxLayout,QFormLayout,QLineEdit,QComboBox,
 from PyQt6.QtGui import QColor
 from themes import AURORA,Theme,LAYOUTS,DOCKS
 from theme_store import install_theme
+from localization import bridge as _bridge,load_language as _load_language,apply_direction as _apply_direction,apply_font as _apply_font
+
+
+def _t(text):
+    return _bridge(text,_load_language())
 class ThemeEditor(QWidget):
     def __init__(self,base=AURORA,installer=install_theme):
-        super().__init__();self.base=base;self.installer=installer;self.resize(520,600);self.setWindowTitle("Rawya — Theme Editor")
+        super().__init__();self.base=base;self.installer=installer;self.resize(520,600);self.setWindowTitle(_t("Rawya — Theme Editor"))
         layout=QVBoxLayout(self);form=QFormLayout();layout.addLayout(form)
         self.fields={}
         for key in ("id","name","background","surface","accent","text","hover"):
             w=QLineEdit(str(getattr(base,key)));self.fields[key]=w
             if key in ("id","name"):form.addRow(key.title(),w)
             else:
-                row=QHBoxLayout();row.addWidget(w);pick=QPushButton("Pick");pick.clicked.connect(lambda _=False,k=key:self.pick_color(k));row.addWidget(pick);form.addRow(key.title(),row)
+                row=QHBoxLayout();row.addWidget(w);pick=QPushButton(_t("Pick"));pick.clicked.connect(lambda _=False,k=key:self.pick_color(k));row.addWidget(pick);form.addRow(key.title(),row)
             w.textChanged.connect(self.preview)
         self.fields["id"].setText("my-theme")
-        self.layout_choice=QComboBox();self.layout_choice.addItems(LAYOUTS);self.layout_choice.setCurrentText(base.layout);form.addRow("Layout",self.layout_choice)
-        self.dock=QComboBox();self.dock.addItems(DOCKS);self.dock.setCurrentText(base.dock);form.addRow("Dock preference",self.dock)
-        self.radius=QSpinBox();self.radius.setRange(0,30);self.radius.setValue(base.radius);form.addRow("Radius",self.radius)
-        self.motion=QCheckBox();self.motion.setChecked(base.motion);form.addRow("Motion preference",self.motion)
-        self.example=QPushButton("Preview application tile");layout.addWidget(self.example)
+        self.layout_choice=QComboBox();self.layout_choice.addItems(LAYOUTS);self.layout_choice.setCurrentText(base.layout);form.addRow(_t("Layout"),self.layout_choice)
+        self.dock=QComboBox();self.dock.addItems(DOCKS);self.dock.setCurrentText(base.dock);form.addRow(_t("Dock preference"),self.dock)
+        self.radius=QSpinBox();self.radius.setRange(0,30);self.radius.setValue(base.radius);form.addRow(_t("Radius"),self.radius)
+        self.motion=QCheckBox();self.motion.setChecked(base.motion);form.addRow(_t("Motion preference"),self.motion)
+        self.example=QPushButton(_t("Preview application tile"));layout.addWidget(self.example)
         self.status=QLabel();self.status.setWordWrap(True);layout.addWidget(self.status)
-        self.save_button=QPushButton("Save new theme");layout.addWidget(self.save_button);self.save_button.clicked.connect(self.save_theme)
+        self.save_button=QPushButton(_t("Save new theme"));layout.addWidget(self.save_button);self.save_button.clicked.connect(self.save_theme)
         for w in self.fields.values():w.textChanged.disconnect(self.preview);w.textChanged.connect(self.preview)
         self.layout_choice.currentIndexChanged.connect(self.preview);self.dock.currentIndexChanged.connect(self.preview);self.radius.valueChanged.connect(self.preview);self.motion.toggled.connect(self.preview)
         self.preview()
+        _apply_font(self,_load_language());_apply_direction(self,_load_language())
+
     def pick_color(self,key):
         if key not in ('background','surface','accent','text','hover'):return False
         color=QColorDialog.getColor(QColor(self.fields[key].text()),self)

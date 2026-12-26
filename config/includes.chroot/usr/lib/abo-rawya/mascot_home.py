@@ -7,10 +7,17 @@ from mascot_catalog import MascotSelection
 from mascot_art import draw_body
 from home_layout import home_rect
 from preferences import load,save
+from localization import bridge as _bridge,load_language as _load_language,apply_direction as _apply_direction,apply_font as _apply_font
+
+
+def _t(text):
+    return _bridge(text,_load_language())
 
 class Room(QWidget):
     def __init__(self,selection):
         super().__init__();self.selection=selection;self.food_count=4;self.setMinimumHeight(90)
+        _apply_font(self,_load_language());_apply_direction(self,_load_language())
+
     def paintEvent(self,event):
         p=QPainter(self);p.setRenderHint(QPainter.RenderHint.Antialiasing)
         p.scale(self.width()/600,self.height()/120)
@@ -33,23 +40,23 @@ class Room(QWidget):
 class MascotHome(QWidget):
     def __init__(self,mascot=None):
         super().__init__(None,Qt.WindowType.Tool|Qt.WindowType.FramelessWindowHint|Qt.WindowType.WindowStaysOnTopHint)
-        self.setWindowTitle("Abshdy — Home");self.mascot=mascot
+        self.setWindowTitle(_t("Abshdy — Home"));self.mascot=mascot
         self.prefs=load();self.collapsed=False
         self.setStyleSheet("QWidget{background:#202746;color:#f3ecff;} QPushButton,QComboBox{background:#4d4680;border:1px solid #8d7ddc;border-radius:7px;padding:5px;}")
         layout=QVBoxLayout(self);layout.setContentsMargins(8,4,8,4);layout.setSpacing(2)
         bar=QHBoxLayout();layout.addLayout(bar)
-        self.title=QLabel("Abshdy Home");bar.addWidget(self.title);bar.addStretch()
+        self.title=QLabel(_t("Abshdy Home"));bar.addWidget(self.title);bar.addStretch()
         self.width_choice=QComboBox()
         for percent in (30,40,50,60,75):self.width_choice.addItem(str(percent)+"%",percent)
         self.width_choice.setCurrentIndex(self.width_choice.findData(self.prefs["home_width"]))
         self.width_choice.currentIndexChanged.connect(self.change_width);bar.addWidget(self.width_choice)
-        self.recall_button=QPushButton("Come home");self.recall_button.clicked.connect(self.recall);bar.addWidget(self.recall_button)
-        self.fold_button=QPushButton("Collapse");self.fold_button.clicked.connect(self.toggle);bar.addWidget(self.fold_button)
+        self.recall_button=QPushButton(_t("Come home"));self.recall_button.clicked.connect(self.recall);bar.addWidget(self.recall_button)
+        self.fold_button=QPushButton(_t("Collapse"));self.fold_button.clicked.connect(self.toggle);bar.addWidget(self.fold_button)
         self.room=Room(MascotSelection(self.prefs["mascot_species"],self.prefs["mascot_form"]));layout.addWidget(self.room)
         self.food_controls=QWidget();food=QHBoxLayout(self.food_controls);food.setContentsMargins(0,0,0,0)
         self.hunger=QProgressBar();self.hunger.setRange(0,100);self.hunger.setFormat("Fullness %p%");food.addWidget(self.hunger)
-        self.feed_button=QPushButton("Feed snack");self.feed_button.clicked.connect(self.feed);food.addWidget(self.feed_button)
-        self.refill_button=QPushButton("Refill bowl");self.refill_button.clicked.connect(self.refill);food.addWidget(self.refill_button)
+        self.feed_button=QPushButton(_t("Feed snack"));self.feed_button.clicked.connect(self.feed);food.addWidget(self.feed_button)
+        self.refill_button=QPushButton(_t("Refill bowl"));self.refill_button.clicked.connect(self.refill);food.addWidget(self.refill_button)
         layout.addWidget(self.food_controls)
         self.refresh_food()
         self.recall_button.setEnabled(mascot is not None)
@@ -78,7 +85,7 @@ class MascotHome(QWidget):
         prefs=load();prefs["home_width"]=self.width_choice.currentData();save(prefs);self.place()
     def toggle(self):
         self.collapsed=not self.collapsed;self.room.setVisible(not self.collapsed);self.food_controls.setVisible(not self.collapsed)
-        self.fold_button.setText("Expand" if self.collapsed else "Collapse");self.place()
+        self.fold_button.setText("Expand" if self.collapsed else _t("Collapse"));self.place()
     def recall(self):
         if self.mascot is None:return
         if self.collapsed:self.toggle()

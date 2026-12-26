@@ -2,17 +2,24 @@ import sys,subprocess
 from PyQt6.QtWidgets import QApplication,QWidget,QVBoxLayout,QLabel,QListWidget,QListWidgetItem,QPushButton,QMessageBox
 from PyQt6.QtCore import Qt,QProcess
 from android_session import list_apps,app_launch_plan,session_plan
+from localization import bridge as _bridge,load_language as _load_language,apply_direction as _apply_direction,apply_font as _apply_font
+
+
+def _t(text):
+    return _bridge(text,_load_language())
 class AndroidManager(QWidget):
     def __init__(self,provider=list_apps,planner=app_launch_plan,launcher=None,session_planner=session_plan):
         super().__init__();self.provider=provider;self.planner=planner;self.session_planner=session_planner;self.launcher=launcher or QProcess.startDetached
-        self.setWindowTitle("Rawya — Android applications");self.resize(480,420)
+        self.setWindowTitle(_t("Rawya — Android applications"));self.resize(480,420)
         layout=QVBoxLayout(self)
-        refresh=QPushButton("Refresh installed apps");refresh.clicked.connect(self.refresh);layout.addWidget(refresh)
+        refresh=QPushButton(_t("Refresh installed apps"));refresh.clicked.connect(self.refresh);layout.addWidget(refresh)
         for action in ("start","stop"):
             button=QPushButton(action.capitalize()+" Android session");button.clicked.connect(lambda checked=False,a=action:self.session_action(a));layout.addWidget(button)
         self.apps=QListWidget();layout.addWidget(self.apps)
-        self.open_button=QPushButton("Launch selected");self.open_button.clicked.connect(self.launch);layout.addWidget(self.open_button)
-        self.status=QLabel("Select Refresh to query the configured session.");self.status.setWordWrap(True);layout.addWidget(self.status)
+        self.open_button=QPushButton(_t("Launch selected"));self.open_button.clicked.connect(self.launch);layout.addWidget(self.open_button)
+        self.status=QLabel(_t("Select Refresh to query the configured session."));self.status.setWordWrap(True);layout.addWidget(self.status)
+        _apply_font(self,_load_language());_apply_direction(self,_load_language())
+
     def session_action(self,action):
         try:
             executable,args=self.session_planner(action)

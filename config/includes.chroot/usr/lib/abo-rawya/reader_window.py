@@ -1,12 +1,19 @@
 import sys
 from PyQt6.QtWidgets import QApplication,QWidget,QVBoxLayout,QLabel,QPushButton,QFileDialog,QMessageBox,QPlainTextEdit
 from reader import read_document
+from localization import bridge as _bridge,load_language as _load_language,apply_direction as _apply_direction,apply_font as _apply_font
+
+
+def _t(text):
+    return _bridge(text,_load_language())
 class ReaderWindow(QWidget):
     def __init__(self):
-        super().__init__(); self.setWindowTitle("Abshdy document reader"); self.resize(560,430); self.setAcceptDrops(True)
-        layout=QVBoxLayout(self); layout.addWidget(QLabel("Drop a local text document, or choose a file."))
-        button=QPushButton("Choose document"); button.clicked.connect(self.choose); layout.addWidget(button)
+        super().__init__(); self.setWindowTitle(_t("Abshdy document reader")); self.resize(560,430); self.setAcceptDrops(True)
+        layout=QVBoxLayout(self); layout.addWidget(QLabel(_t("Drop a local text document, or choose a file.")))
+        button=QPushButton(_t("Choose document")); button.clicked.connect(self.choose); layout.addWidget(button)
         self.text=QPlainTextEdit(); self.text.setReadOnly(True); layout.addWidget(self.text)
+        _apply_font(self,_load_language());_apply_direction(self,_load_language())
+
     def choose(self):
         path,_=QFileDialog.getOpenFileName(self,"Choose local document","","Text documents (*.txt *.md *.csv *.log *.json)")
         if path: self.open_path(path)

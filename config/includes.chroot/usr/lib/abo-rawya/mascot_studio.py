@@ -8,10 +8,17 @@ from mascot_art import draw_body
 from preferences import load,save
 from signature_motion import PROFILES,sample
 from mascot_references import reference_path,import_reference
+from localization import bridge as _bridge,load_language as _load_language,apply_direction as _apply_direction,apply_font as _apply_font
+
+
+def _t(text):
+    return _bridge(text,_load_language())
 
 class Preview(QWidget):
     def __init__(self,selection):
         super().__init__();self.selection=selection;self.setMinimumSize(200,210);self.started=None;self.timer=QTimer(self);self.timer.setInterval(40);self.timer.timeout.connect(self.advance)
+        _apply_font(self,_load_language());_apply_direction(self,_load_language())
+
     def start_motion(self):
         if load()['reduced_motion']:return False
         self.started=time.monotonic();self.timer.start();self.update();return True
@@ -35,10 +42,10 @@ class Preview(QWidget):
 
 class MascotStudio(QWidget):
     def __init__(self):
-        super().__init__();self.setWindowTitle("Abshdy — Mascot Studio");self.resize(680,430)
+        super().__init__();self.setWindowTitle(_t("Abshdy — Mascot Studio"));self.resize(680,430)
         self.setStyleSheet("QWidget{background:#19233f;color:#eff4ff;font-size:15px;} QComboBox,QPushButton{background:#5147ab;border:1px solid #7b83de;border-radius:10px;padding:10px;} QPushButton:hover{background:#6976d7;}")
         prefs=load();self.initial=MascotSelection(prefs["mascot_species"],prefs["mascot_form"])
-        outer=QVBoxLayout(self);outer.addWidget(QLabel("Choose your companion — 25 appearances"))
+        outer=QVBoxLayout(self);outer.addWidget(QLabel(_t("Choose your companion — 25 appearances")))
         row=QHBoxLayout();outer.addLayout(row)
         self.preview=Preview(self.initial);row.addWidget(self.preview,1)
         controls=QVBoxLayout();row.addLayout(controls,1)
@@ -46,15 +53,15 @@ class MascotStudio(QWidget):
         self.species=QComboBox();self.form=QComboBox()
         for entry in SPECIES.values():self.species.addItem(entry.name+" / "+entry.arabic,entry.id)
         for entry in FORMS.values():self.form.addItem(entry.name+" / "+entry.arabic,entry.id)
-        form.addRow("Animal",self.species);form.addRow("Appearance",self.form)
+        form.addRow(_t("Animal"),self.species);form.addRow(_t("Appearance"),self.form)
         self.description=QLabel();self.description.setWordWrap(True);controls.addWidget(self.description)
-        self.motion_button=QPushButton('Preview signature motion');self.motion_button.clicked.connect(self.preview.start_motion);controls.addWidget(self.motion_button)
+        self.motion_button=QPushButton(_t('Preview signature motion'));self.motion_button.clicked.connect(self.preview.start_motion);controls.addWidget(self.motion_button)
         self.reference_status=QLabel();self.reference_status.setWordWrap(True);controls.addWidget(self.reference_status)
         self.reference_preview=QLabel();self.reference_preview.setAlignment(Qt.AlignmentFlag.AlignCenter);self.reference_preview.setFixedHeight(100);controls.addWidget(self.reference_preview)
-        ref_button=QPushButton('Import reference sheet');ref_button.clicked.connect(self.choose_reference);controls.addWidget(ref_button)
-        self.apply_button=QPushButton("Save companion");self.apply_button.clicked.connect(self.apply);controls.addWidget(self.apply_button)
-        reset=QPushButton("Revert unsaved selection");reset.clicked.connect(self.revert);controls.addWidget(reset)
-        self.status=QLabel("Restart the mascot to apply the saved appearance.");self.status.setWordWrap(True);outer.addWidget(self.status)
+        ref_button=QPushButton(_t('Import reference sheet'));ref_button.clicked.connect(self.choose_reference);controls.addWidget(ref_button)
+        self.apply_button=QPushButton(_t("Save companion"));self.apply_button.clicked.connect(self.apply);controls.addWidget(self.apply_button)
+        reset=QPushButton(_t("Revert unsaved selection"));reset.clicked.connect(self.revert);controls.addWidget(reset)
+        self.status=QLabel(_t("Restart the mascot to apply the saved appearance."));self.status.setWordWrap(True);outer.addWidget(self.status)
         self.species.currentIndexChanged.connect(self.refresh);self.form.currentIndexChanged.connect(self.refresh)
         self.revert()
     def selected(self):
@@ -68,10 +75,10 @@ class MascotStudio(QWidget):
         pix=QPixmap(str(path)) if path.is_file() else QPixmap()
         self.reference_preview.clear()
         if pix.isNull():
-            self.reference_status.setText("No reference sheet saved")
+            self.reference_status.setText(_t("No reference sheet saved"))
         else:
             self.reference_preview.setPixmap(pix.scaled(240,100,Qt.AspectRatioMode.KeepAspectRatio,Qt.TransformationMode.SmoothTransformation))
-            self.reference_status.setText("Reference stored — not a rendered model")
+            self.reference_status.setText(_t("Reference stored — not a rendered model"))
     def choose_reference(self):
         path,_=QFileDialog.getOpenFileName(self,"Select a reference sheet","","Images (*.png *.jpg *.jpeg)")
         if not path:return False
