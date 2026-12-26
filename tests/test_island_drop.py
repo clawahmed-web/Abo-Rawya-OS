@@ -155,6 +155,54 @@ class IslandDropTests(unittest.TestCase):
         finally:
             island.close()
 
+class IslandWindowTests(unittest.TestCase):
+    def setUp(self):
+        self.dir = tempfile.TemporaryDirectory()
+        self.addCleanup(self.dir.cleanup)
+        self.previous = os.environ.get("XDG_STATE_HOME")
+        os.environ["XDG_STATE_HOME"] = self.dir.name
+        self.addCleanup(lambda: os.environ.__setitem__("XDG_STATE_HOME", self.previous)
+                        if self.previous else os.environ.pop("XDG_STATE_HOME", None))
+        self.store = island_tasks.store_path()
+
+    def test_a_window_resting_on_the_island_is_tracked_until_it_closes(self):
+        import island_windows
+        from unittest.mock import patch
+
+        resting = {"id": "42", "title": "Build the image", "x": 0, "y": 0,
+                   "w": 600, "h": 400, "visible": True}
+        state = {"windows": [resting]}
+        companion = SilentCompanion()
+        island = Island(mascot=companion, window_provider=lambda: list(state["windows"]))
+        try:
+            with patch.object(island_windows, "DWELL_SECONDS", 0):
+                island.poll_windows()
+            tasks = island_tasks.load(self.store)
+            self.assertEqual(len(tasks), 1)
+            self.assertEqual(tasks[0]["label"], "Build the image")
+            self.assertEqual(tasks[0]["kind"], "window")
+            self.assertEqual(tasks[0]["state"], "running")
+
+            state["windows"] = []
+            island.poll_windows()
+            island.refresh_tasks()
+            finished = island_tasks.load(self.store)[0]
+            self.assertEqual(finished["state"], "done")
+            self.assertTrue(companion.spoken, "closing the window should make the companion speak")
+            self.assertIn("Build the image", companion.spoken[0][1])
+        finally:
+            island.close()
+
+    def test_a_window_that_never_touches_the_island_is_ignored(self):
+        away = {"id": "43", "title": "Elsewhere", "x": 900, "y": 700,
+                "w": 600, "h": 400, "visible": True}
+        island = Island(window_provider=lambda: [away])
+        try:
+            island.poll_windows()
+            self.assertEqual(island_tasks.load(self.store), [])
+        finally:
+            island.close()
+
 
 if __name__ == "__main__":
     unittest.main()

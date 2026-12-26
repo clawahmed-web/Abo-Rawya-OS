@@ -9,6 +9,7 @@ covers anyone's title bar.
 The companion process owns the island, so the home and the mascot are the same
 thing rather than three windows stacked on top of each other.
 """
+import json
 import sys
 from pathlib import Path
 
@@ -28,6 +29,7 @@ from localization import (apply_direction, apply_font, clock_text, is_rtl,
                           load_language, save_language, translate)
 from mascot_render import mascot_pixmap
 import island_tasks
+import island_windows
 
 SHORTCUT_ICONS = Path(__file__).resolve().parents[2] / "share/icons/hicolor/scalable/apps"
 GLASS_ALPHA = 205
@@ -36,6 +38,15 @@ SLIM_ALPHA = 150
 # A maximized window means the top of the screen is in use. The island asks
 # KWin; if the answer never arrives it stays in its normal shape rather than
 # disappearing on a guess.
+WINDOW_SCRIPT = (
+    "const ws = workspace.windowList ? workspace.windowList() : workspace.clientList();"
+    "const skip = ['Abo Rawya Island', 'Abshdy Mascot', 'Abshdy — Home'];"
+    "print('WINDOWS:' + JSON.stringify(ws.filter(w => w.visible && skip.indexOf(w.caption) === -1)"
+    ".map(w => ({id: w.internalId.toString(), title: w.caption,"
+    " x: w.frameGeometry.x, y: w.frameGeometry.y,"
+    " w: w.frameGeometry.width, h: w.frameGeometry.height, visible: w.visible}))));"
+)
+
 MAXIMIZED_SCRIPT = (
     "const cs = workspace.windowList ? workspace.windowList() : workspace.clientList();"
     "print(cs.some(c => c.maximizeMode > 0 && c.visible) ? 'MAX' : 'FREE');"
@@ -50,7 +61,8 @@ def _brand_shortcut(button, name):
 
 
 class Island(QWidget):
-    def __init__(self, launcher=None, status_provider=read_status, mascot=None):
+    def __init__(self, launcher=None, status_provider=read_status, mascot=None,
+                 window_provider=None):
         super().__init__(None, Qt.WindowType.Tool | Qt.WindowType.FramelessWindowHint
                          | Qt.WindowType.WindowStaysOnTopHint)
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
@@ -67,6 +79,9 @@ class Island(QWidget):
         self.form = self.prefs["mascot_form"]
         self.maximized = False
         self.pinned = False
+        self.window_provider = window_provider
+        self.dwell = {}
+        self.adopted = {}
         self.shape = "collapsed"
         self.blur_requested = False
         self.apply_theme()
@@ -182,7 +197,7 @@ class Island(QWidget):
         self.timer.timeout.connect(self.tick)
         self.timer.start(1000)
         self.maximize_timer = QTimer(self)
-        self.maximize_timer.timeout.connect(self.poll_maximized)
+        self.maximize_timer.timeout.connect(self.poll_desktop)
         self.maximize_timer.start(2500)
         self.apply_shape("collapsed", force=True)
         self.tick()
@@ -233,6 +248,55 @@ class Island(QWidget):
             self.pinned = not self.pinned
             self.apply_shape(self.desired_shape())
         super().mousePressEvent(event)
+
+    def poll_desktop(self):
+        self.poll_maximized()
+        self.poll_windows()
+
+    def window_list(self):
+        """The open windows from KWin, or None when KWin did not answer.
+
+        None and [] are different: an empty list means every window is closed,
+        which is how an adopted window's task finishes.
+        """
+        if self.window_provider is not None:
+            return self.window_provider()
+        process = QProcess(self)
+        process.start("gdbus", ["call", "--session", "--dest", "org.kde.KWin",
+                                "--object-path", "/KWin",
+                                "--method", "org.kde.KWin.evaluateScript",
+                                WINDOW_SCRIPT])
+        if not process.waitForFinished(1500):
+            process.kill()
+            return None
+        reply = bytes(process.readAllStandardOutput()).decode("utf-8", "replace")
+        start = reply.find("[", reply.find("WINDOWS:"))
+        end = reply.rfind("]")
+        if start < 0 or end <= start:
+            return None
+        try:
+            windows = json.loads(reply[start:end + 1])
+        except ValueError:
+            return None
+        return [window for window in windows if isinstance(window, dict)]
+
+    def poll_windows(self):
+        """A window that comes to rest on the island is adopted, and let go when it closes."""
+        windows = self.window_list()
+        if windows is None:
+            return
+        geometry = (self.x(), self.y(), self.width(), self.height())
+        chosen = island_windows.candidate(windows, geometry, self.dwell)
+        if chosen is not None and chosen.get("id") not in self.adopted.values():
+            task_id = island_tasks.add(str(chosen.get("title") or "window"), kind="window")
+            self.adopted[task_id] = chosen.get("id")
+            self.pinned = True
+            self.apply_shape("expanded")
+            self.refresh_tasks()
+        for task_id, window_id in list(self.adopted.items()):
+            if not island_windows.still_open(window_id, windows):
+                island_tasks.finish(task_id, detail=str(window_id))
+                self.adopted.pop(task_id, None)
 
     def poll_maximized(self):
         """Ask KWin whether a maximized window owns the top of the screen."""
