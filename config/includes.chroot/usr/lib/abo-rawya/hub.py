@@ -146,8 +146,10 @@ class Hub(QWidget):
         if dialog.exec()==QDialog.DialogCode.Accepted:self.set_favorites([items.item(i).data(Qt.ItemDataRole.UserRole) or items.item(i).text() for i in range(items.count()) if items.item(i).checkState()==Qt.CheckState.Checked])
     def filter_apps(self,text):
         query=text.strip().casefold()
-        for name,button in self.buttons.items():button.setVisible(query in name.casefold())
-        count=sum(query in n.casefold() or query in app_name(n,self.language).casefold() for n in self.buttons)
+        def matches(name):
+            return query in name.casefold() or query in app_name(name,self.language).casefold()
+        for name,button in self.buttons.items():button.setVisible(matches(name))
+        count=sum(matches(n) for n in self.buttons)
         self.status.setText(translate("hub_ready",self.language) if not query else translate("hub_matching",self.language).format(count=count))
     def select_theme(self,*_):
         theme=self.themes[self.theme_choice.currentData()]

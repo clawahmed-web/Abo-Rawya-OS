@@ -252,3 +252,60 @@ class WindowWiringTests(unittest.TestCase):
         first = window.keyPressEvent
         window_keys.install(window)
         self.assertIs(window.keyPressEvent, first)
+
+
+class SearchBehaviourTests(unittest.TestCase):
+    """Search has to work in the language the user is reading."""
+
+    def setUp(self):
+        self._dir = tempfile.TemporaryDirectory()
+        self.addCleanup(self._dir.cleanup)
+        self._previous = os.environ.get("XDG_CONFIG_HOME")
+        os.environ["XDG_CONFIG_HOME"] = self._dir.name
+        self.addCleanup(self._restore)
+        import localization
+        localization.save_language("ar")
+        self.window = hub.Hub(launcher=lambda program, arguments: (True, 0))
+        self.window.show()
+        app.processEvents()
+        self.addCleanup(self.window.close)
+
+    def _restore(self):
+        if self._previous is None:
+            os.environ.pop("XDG_CONFIG_HOME", None)
+        else:
+            os.environ["XDG_CONFIG_HOME"] = self._previous
+
+    def test_an_arabic_name_finds_its_app(self):
+        label = "Mascot Studio"
+        arabic = self.window.buttons[label].text()
+        self.assertTrue(arabic.strip())
+        self.window.search.setText(arabic)
+        self.window.filter_apps(arabic)
+        app.processEvents()
+        visible = [name for name, button in self.window.buttons.items() if button.isVisible()]
+        self.assertIn(label, visible)
+
+    def test_search_ignores_case(self):
+        self.window.filter_apps("mascot")
+        app.processEvents()
+        lower = {name for name, button in self.window.buttons.items() if button.isVisible()}
+        self.window.filter_apps("MASCOT")
+        app.processEvents()
+        upper = {name for name, button in self.window.buttons.items() if button.isVisible()}
+        self.assertEqual(lower, upper)
+        self.assertTrue(lower)
+
+    def test_a_search_with_no_match_leaves_no_tiles(self):
+        self.window.filter_apps("zzzz-not-an-app")
+        app.processEvents()
+        self.assertEqual([n for n, b in self.window.buttons.items() if b.isVisible()], [])
+
+    def test_clearing_the_search_brings_everything_back(self):
+        self.window.filter_apps("Mascot")
+        app.processEvents()
+        self.window.search.setText("")
+        self.window.filter_apps("")
+        app.processEvents()
+        self.assertEqual(len([b for b in self.window.buttons.values() if b.isVisible()]),
+                         len(self.window.buttons))
