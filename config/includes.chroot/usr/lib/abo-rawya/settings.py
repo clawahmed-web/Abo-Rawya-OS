@@ -1,4 +1,5 @@
 import sys
+from PyQt6.QtCore import QLocale
 from PyQt6.QtWidgets import QApplication,QWidget,QVBoxLayout,QFormLayout,QCheckBox,QSpinBox,QDoubleSpinBox,QPushButton,QLabel,QComboBox,QMessageBox
 from preferences import load,save,DEFAULTS
 from file_manager import set_default,available
@@ -6,31 +7,35 @@ from file_manager_setup import FileManagerSetup
 from install_profiles_ui import InstallationModes
 from defense_lab_ui import DefensiveLab
 from storage_preflight_ui import StoragePreflightDialog
-from localization import apply_font,LANGUAGES,translate,label,load_language,apply_direction,is_rtl
+from localization import apply_font,LANGUAGES,translate,label,load_language,apply_direction,is_rtl,bridge as _bridge
 from subprocess import TimeoutExpired
+def _t(text):
+    return _bridge(text,load_language())
+
+
 class Settings(QWidget):
     def __init__(self):
-        super().__init__();self.language=load_language();self.setWindowTitle("Rawya Design Studio — Controls");self.resize(440,380)
-        outer=QVBoxLayout(self);self.intro=QLabel("Personalize your interactive workspace");outer.addWidget(self.intro)
+        super().__init__();self.language=load_language();self.setWindowTitle(_t("Rawya Design Studio — Controls"));self.resize(440,380)
+        outer=QVBoxLayout(self);self.intro=QLabel(_t("Personalize your interactive workspace"));outer.addWidget(self.intro)
         form=QFormLayout();self.form=form;outer.addLayout(form)
         self.mascot=QCheckBox();self.bubble=QCheckBox();self.motion=QCheckBox()
         self.size=QSpinBox();self.size.setRange(48,180);self.size.setSuffix(" px")
         self.speed=QDoubleSpinBox();self.speed.setRange(.2,2);self.speed.setSingleStep(.1)
         self.language_choice=QComboBox()
         for code,name in LANGUAGES.items():self.language_choice.addItem(name,code)
-        form.addRow("Language",self.language_choice)
-        for text,widget in (("Mascot enabled",self.mascot),("Top bubble enabled",self.bubble),("Reduced motion",self.motion),("Mascot size",self.size),("Movement speed",self.speed)):form.addRow(text,widget)
+        form.addRow(_t("Language"),self.language_choice)
+        for text,widget in (("Mascot enabled",self.mascot),("Top bubble enabled",self.bubble),("Reduced motion",self.motion),("Mascot size",self.size),("Movement speed",self.speed)):form.addRow(_t(text),widget)
         self.file_manager=QComboBox()
         for name,key in (("Dolphin","dolphin"),("Nemo","nemo")):self.file_manager.addItem(name,key)
-        form.addRow("Default file manager",self.file_manager)
-        change=QPushButton("Apply file manager default");change.clicked.connect(self.apply_file_manager);outer.addWidget(change)
-        compare=QPushButton("Compare file managers");compare.clicked.connect(self.compare_file_managers);outer.addWidget(compare)
-        modes=QPushButton("Installation modes | مودات التثبيت");modes.clicked.connect(self.open_installation_modes);outer.addWidget(modes)
-        storage=QPushButton("Storage preflight — read-only");storage.clicked.connect(self.open_storage_preflight);outer.addWidget(storage)
-        self.lab_button=QPushButton("Cybersecurity Lab | معمل الأمن السيبراني");self.lab_button.clicked.connect(self.open_defensive_lab);outer.addWidget(self.lab_button)
-        apply=QPushButton("Save settings");apply.clicked.connect(self.apply);outer.addWidget(apply)
-        reset=QPushButton("Reset controls");reset.clicked.connect(lambda:self.fill(DEFAULTS));outer.addWidget(reset)
-        self.status=QLabel("Restart the mascot and bubble to apply changes.");self.status_default=self.status.text();outer.addWidget(self.status)
+        form.addRow(_t("Default file manager"),self.file_manager)
+        change=QPushButton(_t("Apply file manager default"));change.clicked.connect(self.apply_file_manager);outer.addWidget(change)
+        compare=QPushButton(_t("Compare file managers"));compare.clicked.connect(self.compare_file_managers);outer.addWidget(compare)
+        modes=QPushButton(_t("Installation modes | مودات التثبيت"));modes.clicked.connect(self.open_installation_modes);outer.addWidget(modes)
+        storage=QPushButton(_t("Storage preflight — read-only"));storage.clicked.connect(self.open_storage_preflight);outer.addWidget(storage)
+        self.lab_button=QPushButton(_t("Cybersecurity Lab | معمل الأمن السيبراني"));self.lab_button.clicked.connect(self.open_defensive_lab);outer.addWidget(self.lab_button)
+        apply=QPushButton(_t("Save settings"));apply.clicked.connect(self.apply);outer.addWidget(apply)
+        reset=QPushButton(_t("Reset controls"));reset.clicked.connect(lambda:self.fill(DEFAULTS));outer.addWidget(reset)
+        self.status=QLabel(_t("Restart the mascot and bubble to apply changes."));self.status_default=self.status.text();outer.addWidget(self.status)
         self.language_choice.currentIndexChanged.connect(self.apply_language_direction)
         self.fill(load())
         self.retranslate()
@@ -46,6 +51,9 @@ class Settings(QWidget):
         for text,widget in (("Mascot enabled",self.mascot),("Top bubble enabled",self.bubble),("Reduced motion",self.motion),("Mascot size",self.size),("Movement speed",self.speed)):
             widget.setToolTip(translate({"Mascot enabled":"mascot_enabled","Top bubble enabled":"bubble_enabled","Reduced motion":"reduced_motion","Mascot size":"mascot_size","Movement speed":"mascot_speed"}[text],code))
         self.status.setText(translate("saved_restart",code) if self.status.text()!=self.status_default else self.status.text())
+        qlocale=QLocale(QLocale.Language.Arabic,QLocale.Country.Egypt) if code=="ar" else QLocale()
+        for spin in (self.size,self.speed):spin.setLocale(qlocale)
+        self.size.setSuffix(" بكسل" if code=="ar" else " px")
         apply_font(self,code)
         apply_direction(self,code)
     def fill(self,p):
