@@ -20,7 +20,7 @@ class ThemeEditor(QWidget):
             if key in ("id","name"):form.addRow(_t(key),w)
             else:
                 row=QHBoxLayout()
-                swatch=QLabel();swatch.setFixedSize(22,22);swatch.setStyleSheet("background:"+str(getattr(base,key))+";border:1px solid #ffffff66;border-radius:4px;")
+                swatch=QLabel();swatch.setObjectName("colorSwatch");swatch.setFixedSize(22,22);swatch.setStyleSheet(self.swatch_style(getattr(base,key)))
                 self.swatches[key]=swatch;row.addWidget(swatch);row.addWidget(w)
                 pick=QPushButton(_t("Pick"));pick.clicked.connect(lambda _=False,k=key:self.pick_color(k));row.addWidget(pick);form.addRow(_t(key),row)
                 w.textChanged.connect(lambda text,k=key:self.refresh_swatch(k,text))
@@ -49,14 +49,22 @@ class ThemeEditor(QWidget):
         if not hasattr(self,"save_button"):return
         try:t=self.current()
         except ValueError as e:self.status.setText(str(e));self.save_button.setEnabled(False);return
-        self.setStyleSheet(t.stylesheet());self.save_button.setEnabled(True);self.status.setText(_t("Valid theme"))
+        self.setStyleSheet(t.stylesheet());self.repaint_swatches();self.save_button.setEnabled(True);self.status.setText(_t("Valid theme"))
     def save_theme(self):
         try:self.installer(self.current());self.status.setText(_t("Saved. Reopen Workspace to select."));return True
         except (OSError,ValueError) as e:self.status.setText(str(e));return False
+    @staticmethod
+    def swatch_style(color):
+        return ("QLabel#colorSwatch{background:"+str(color)+";border:1px solid #8f9bd6;border-radius:4px;}")
+
+    def repaint_swatches(self):
+        for key,swatch in self.swatches.items():
+            swatch.setStyleSheet(self.swatch_style(self.fields[key].text()))
+
     def refresh_swatch(self,key,text):
         swatch=self.swatches.get(key)
         if swatch is not None:
-            swatch.setStyleSheet("background:"+str(text)+";border:1px solid #ffffff66;border-radius:4px;")
+            swatch.setStyleSheet(self.swatch_style(text))
 
 
 def main():
