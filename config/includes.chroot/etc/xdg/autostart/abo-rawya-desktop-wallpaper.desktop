@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Abo Rawya Wallpaper
+Name[ar]=خلفية سطح مكتب أبو راوية
+Comment=Applies the Abo Rawya wallpaper once
+Comment[ar]=يطبّق خلفية أبو راوية مرة واحدة
+Exec=/bin/sh /usr/lib/abo-rawya/desktop_wallpaper.sh
+OnlyShowIn=KDE;
+Terminal=false
+NoDisplay=true
