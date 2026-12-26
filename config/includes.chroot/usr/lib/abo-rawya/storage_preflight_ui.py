@@ -56,7 +56,7 @@ class StoragePreflightDialog(QDialog):
         self.table.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows)
         self.table.setAlternatingRowColors(True)
         self.table.currentCellChanged.connect(self.preview_candidate)
-        outer.addWidget(self.table, 1)
+        outer.addWidget(self.table)
 
         self.candidate_preview = QLabel(_t(
             "Candidate preview only. No installation target is selected or saved."
@@ -74,12 +74,14 @@ class StoragePreflightDialog(QDialog):
         actions.addStretch()
         actions.addWidget(self.close_button)
         outer.addLayout(actions)
+        outer.addStretch(1)
         self.refresh_button.clicked.connect(self.refresh)
         self.required_gib.valueChanged.connect(self.refresh)
         self.reserve_gib.valueChanged.connect(self.refresh)
         self.close_button.clicked.connect(self.reject)
         self.refresh()
         _apply_font(self,_load_language());_apply_direction(self,_load_language())
+        self.setMinimumWidth(900);self.adjustSize()
         self.table.horizontalHeader().setSectionResizeMode(self.table.horizontalHeader().ResizeMode.ResizeToContents)
 
     def preview_candidate(self, row, _column, _previous_row, _previous_column):
@@ -144,11 +146,16 @@ class StoragePreflightDialog(QDialog):
                     "raw-capacity-meets-threshold": _t("Raw capacity meets threshold only"),
                 }[estimate["status"]]
                 for column, value in enumerate(
-                    (device, size, identity, mounts, protection, capacity_status)
+                    (device, _n(size), identity, mounts, protection, capacity_status)
                 ):
                     item = QTableWidgetItem(value)
                     item.setFlags(item.flags() & ~Qt.ItemFlag.ItemIsEditable)
                     self.table.setItem(row, column, item)
+            self.table.resizeRowsToContents()
+            self.table.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+            header = self.table.horizontalHeader().height()
+            rows = sum(self.table.rowHeight(r) for r in range(self.table.rowCount()))
+            self.table.setFixedHeight(header + rows + 2 * self.table.frameWidth() + 2)
             status = _t(
                 "{} disk(s) read. Threshold: {} GiB + {} GiB reserve. "
                 "Raw capacity only — not free space or target approval."
@@ -169,6 +176,7 @@ class StoragePreflightDialog(QDialog):
             self.status.setText(_n(status))
         except (OSError, RuntimeError, ValueError, KeyError, TypeError) as error:
             self.table.setRowCount(0)
+            self.table.setFixedHeight(self.table.horizontalHeader().height() + 2 * self.table.frameWidth())
             self.table.clearSelection()
             self.table.setCurrentCell(-1, -1)
             self.preview_candidate(-1, -1, -1, -1)
