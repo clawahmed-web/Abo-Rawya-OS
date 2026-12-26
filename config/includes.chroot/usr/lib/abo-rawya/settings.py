@@ -1,4 +1,5 @@
 import sys
+import navlog
 from PyQt6.QtCore import QLocale
 from PyQt6.QtWidgets import QApplication,QWidget,QVBoxLayout,QFormLayout,QCheckBox,QSpinBox,QDoubleSpinBox,QPushButton,QLabel,QComboBox,QMessageBox
 from preferences import load,save,DEFAULTS
@@ -85,5 +86,5 @@ class Settings(QWidget):
         try:save(p);self.language=load_language();self.retranslate();self.status.setText(translate("saved_restart",self.language))
         except OSError as error:self.status.setText(str(error))
 def main():
-    app=QApplication(sys.argv);window=Settings();window.show();return app.exec()
+    app=QApplication(sys.argv);window=Settings();window.show();navlog.since_start("settings");return app.exec()
 if __name__=="__main__":sys.exit(main())

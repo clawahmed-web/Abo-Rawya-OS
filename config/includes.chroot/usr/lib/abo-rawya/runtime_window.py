@@ -1,4 +1,5 @@
 import sys,shutil
+import navlog
 from PyQt6.QtCore import QProcess,QProcessEnvironment
 from launch_plan import plan
 from review_entry import review_argument
@@ -270,5 +271,5 @@ def main():
         QMessageBox.warning(None,_t('Rawya EXE review'),str(exc));return 2
     window=RuntimeWindow()
     if selected:window.show_report(selected)
-    window.show();return app.exec()
+    window.show();navlog.since_start("runtime_window");return app.exec()
 if __name__=="__main__":sys.exit(main())

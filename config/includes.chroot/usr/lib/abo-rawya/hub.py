@@ -1,5 +1,7 @@
 """Native desktop hub; KDE remains the session compositor."""
 import sys
+import time
+import navlog
 from pathlib import Path
 from PyQt6.QtWidgets import QApplication, QWidget, QVBoxLayout, QHBoxLayout, QGridLayout, QLabel, QPushButton, QComboBox, QLineEdit, QScrollArea, QDialog, QListWidget, QListWidgetItem, QDialogButtonBox, QFileDialog, QMessageBox
 from PyQt6.QtCore import QProcess,Qt
@@ -186,7 +188,9 @@ class Hub(QWidget):
     def launch(self, label, program, arguments=()):
         try:
             if label=='Files':program,arguments=file_manager_plan(load()['file_manager'])
+            started=time.monotonic()
             ok, _pid = self.launcher(program, list(arguments))
+            navlog.record("hub launch "+label, (time.monotonic()-started)*1000)
         except (OSError, RuntimeError, ValueError) as error:
             self.status.setText(f"Could not open {label}: {error}")
             return False
@@ -198,6 +202,7 @@ def main():
     app.setWindowIcon(QIcon("/usr/share/pixmaps/abo-rawya.svg"))
     hub = Hub()
     hub.show()
+    navlog.since_start("hub")
     if not load()['file_manager_setup_done']:
         FileManagerSetup(hub).exec()
     return app.exec()

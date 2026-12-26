@@ -1,4 +1,5 @@
 import sys
+import navlog
 from PyQt6.QtWidgets import QApplication,QWidget,QVBoxLayout,QLabel,QPushButton,QTableWidget,QTableWidgetItem
 from PyQt6.QtCore import QProcess
 from developer_tools import TOOLS,availability,launch_plan
@@ -30,5 +31,5 @@ class DeveloperStudio(QWidget):
             return bool(ok)
         except (ValueError,OSError,RuntimeError) as e:self.status.setText(str(e));return False
 def main():
-    app=QApplication(sys.argv);w=DeveloperStudio();w.show();return app.exec()
+    app=QApplication(sys.argv);w=DeveloperStudio();w.show();navlog.since_start("developer_studio");return app.exec()
 if __name__=="__main__":sys.exit(main())

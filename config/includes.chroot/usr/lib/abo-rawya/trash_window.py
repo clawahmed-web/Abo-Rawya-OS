@@ -1,4 +1,5 @@
 import sys
+import navlog
 from PyQt6.QtCore import Qt,pyqtSignal
 from PyQt6.QtWidgets import QApplication,QWidget,QVBoxLayout,QLabel,QPushButton,QFileDialog,QMessageBox,QListWidget,QListWidgetItem
 from trash import MascotTrash
@@ -47,5 +48,5 @@ class TrashWindow(QWidget):
         urls=event.mimeData().urls()
         if len(urls)==1 and urls[0].isLocalFile():self.feed(urls[0].toLocalFile());event.acceptProposedAction()
 def main():
-    app=QApplication(sys.argv); window=TrashWindow(); window.show();return app.exec()
+    app=QApplication(sys.argv); window=TrashWindow(); window.show();navlog.since_start("trash_window");return app.exec()
 if __name__=="__main__":sys.exit(main())

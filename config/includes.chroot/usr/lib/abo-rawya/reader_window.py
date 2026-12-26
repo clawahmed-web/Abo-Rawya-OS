@@ -1,4 +1,5 @@
 import sys
+import navlog
 from PyQt6.QtWidgets import QApplication,QWidget,QVBoxLayout,QLabel,QPushButton,QFileDialog,QMessageBox,QPlainTextEdit
 from reader import read_document
 from localization import bridge as _bridge,load_language as _load_language,apply_direction as _apply_direction,apply_font as _apply_font
@@ -31,5 +32,5 @@ class ReaderWindow(QWidget):
         urls=event.mimeData().urls()
         if len(urls)==1 and urls[0].isLocalFile(): self.open_path(urls[0].toLocalFile()); event.acceptProposedAction()
 def main():
-    app=QApplication(sys.argv); window=ReaderWindow(); window.show(); return app.exec()
+    app=QApplication(sys.argv); window=ReaderWindow(); window.show(); navlog.since_start("reader_window"); return app.exec()
 if __name__=="__main__": sys.exit(main())

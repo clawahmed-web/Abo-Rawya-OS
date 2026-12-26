@@ -1,5 +1,6 @@
 """Choose a real rendered companion and persist its identity."""
 import sys,time
+import navlog
 from PyQt6.QtCore import Qt,QRectF,QTimer
 from PyQt6.QtGui import QPainter,QPainterPath,QColor,QPen,QPixmap
 from PyQt6.QtWidgets import QApplication,QWidget,QVBoxLayout,QHBoxLayout,QFormLayout,QComboBox,QLabel,QPushButton,QFileDialog,QMessageBox
@@ -112,5 +113,5 @@ class MascotStudio(QWidget):
         self.status.setText("Saved. Restart the mascot to see the new appearance.")
 
 def main():
-    app=QApplication(sys.argv);studio=MascotStudio();studio.show();return app.exec()
+    app=QApplication(sys.argv);studio=MascotStudio();studio.show();navlog.since_start("mascot_studio");return app.exec()
 if __name__=="__main__":sys.exit(main())
