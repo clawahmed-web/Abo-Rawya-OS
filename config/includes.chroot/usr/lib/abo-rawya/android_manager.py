@@ -1,5 +1,6 @@
 import sys,subprocess
 import navlog
+import window_keys
 from PyQt6.QtWidgets import QApplication,QWidget,QVBoxLayout,QLabel,QListWidget,QListWidgetItem,QPushButton,QMessageBox
 from PyQt6.QtCore import Qt,QProcess
 from android_session import list_apps,app_launch_plan,session_plan
@@ -45,5 +46,5 @@ class AndroidManager(QWidget):
             ok,_=self.launcher(executable,list(args));self.status.setText("Launch requested" if ok else "Launch failed");return bool(ok)
         except (OSError,ValueError,subprocess.TimeoutExpired) as exc:self.status.setText(str(exc));return False
 def main():
-    app=QApplication(sys.argv);w=AndroidManager();w.show();navlog.since_start("android_manager");return app.exec()
+    app=QApplication(sys.argv);w=AndroidManager();window_keys.install(w);w.show();navlog.since_start("android_manager");return app.exec()
 if __name__=="__main__":sys.exit(main())

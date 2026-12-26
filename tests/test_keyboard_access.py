@@ -178,3 +178,77 @@ class OtherWindowKeyboardTests(unittest.TestCase):
         QTest.keyClick(window, Qt.Key.Key_Escape)
         app.processEvents()
         self.assertFalse(window.isVisible())
+
+
+class WindowWiringTests(unittest.TestCase):
+    """Each window script must hand itself the keyboard behaviour it promises."""
+
+    def setUp(self):
+        self._dir = tempfile.TemporaryDirectory()
+        self.addCleanup(self._dir.cleanup)
+        self._previous = os.environ.get("XDG_CONFIG_HOME")
+        os.environ["XDG_CONFIG_HOME"] = self._dir.name
+        self.addCleanup(self._restore)
+
+    def _restore(self):
+        if self._previous is None:
+            os.environ.pop("XDG_CONFIG_HOME", None)
+        else:
+            os.environ["XDG_CONFIG_HOME"] = self._previous
+
+    def _run_main_capturing(self, module, class_name):
+        from PyQt6.QtWidgets import QApplication
+        captured = []
+        original_class = getattr(module, class_name)
+        original_exec = QApplication.exec
+        original_app = module.QApplication
+
+        def factory(*args, **kwargs):
+            window = original_class(*args, **kwargs)
+            captured.append(window)
+            return window
+
+        setattr(module, class_name, factory)
+        module.QApplication = lambda *a, **k: QApplication.instance() or QApplication([])
+        QApplication.exec = lambda self=None: 0
+        try:
+            module.main()
+        finally:
+            QApplication.exec = original_exec
+            module.QApplication = original_app
+            setattr(module, class_name, original_class)
+        self.assertEqual(len(captured), 1)
+        return captured[0]
+
+    def test_the_theme_editor_closes_on_escape_and_saves_on_control_s(self):
+        import theme_editor
+        window = self._run_main_capturing(theme_editor, "ThemeEditor")
+        self.addCleanup(window.close)
+        self.assertTrue(getattr(window, "_escape_installed", False))
+        self.assertTrue(getattr(window, "_save_installed", False))
+        window.show()
+        app.processEvents()
+        QTest.keyClick(window, Qt.Key.Key_Escape)
+        app.processEvents()
+        self.assertFalse(window.isVisible())
+
+    def test_the_playground_closes_on_escape(self):
+        import playground
+        window = self._run_main_capturing(playground, "Playground")
+        self.addCleanup(window.close)
+        self.assertTrue(getattr(window, "_escape_installed", False))
+        window.show()
+        app.processEvents()
+        QTest.keyClick(window, Qt.Key.Key_Escape)
+        app.processEvents()
+        self.assertFalse(window.isVisible())
+
+    def test_the_helper_never_installs_twice(self):
+        import window_keys
+        import playground
+        window = playground.Playground()
+        self.addCleanup(window.close)
+        window_keys.install(window)
+        first = window.keyPressEvent
+        window_keys.install(window)
+        self.assertIs(window.keyPressEvent, first)

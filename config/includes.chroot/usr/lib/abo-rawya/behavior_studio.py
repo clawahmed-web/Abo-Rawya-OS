@@ -1,5 +1,6 @@
 import sys
 import navlog
+import window_keys
 from PyQt6.QtWidgets import QApplication,QWidget,QVBoxLayout,QFormLayout,QSpinBox,QComboBox,QCheckBox,QPushButton,QLabel
 from behavior_rules import Behavior
 from preferences import load,save
@@ -21,5 +22,5 @@ class BehaviorStudio(QWidget):
         try:save(p);self.status.setText("Saved. Restart the mascot.")
         except OSError as e:self.status.setText(str(e))
 def main():
-    app=QApplication(sys.argv);w=BehaviorStudio();w.show();navlog.since_start("behavior_studio");return app.exec()
+    app=QApplication(sys.argv);w=BehaviorStudio();window_keys.install(w);w.show();navlog.since_start("behavior_studio");return app.exec()
 if __name__=="__main__":sys.exit(main())

@@ -1,5 +1,6 @@
 import sys
 import navlog
+import window_keys
 from dataclasses import replace
 from PyQt6.QtWidgets import QLabel
 from PyQt6.QtWidgets import QWidget,QVBoxLayout,QFormLayout,QLineEdit,QComboBox,QSpinBox,QCheckBox,QPushButton,QLabel,QApplication,QColorDialog,QHBoxLayout
@@ -69,5 +70,5 @@ class ThemeEditor(QWidget):
 
 
 def main():
-    app=QApplication(sys.argv);w=ThemeEditor();w.show();navlog.since_start("theme_editor");return app.exec()
+    app=QApplication(sys.argv);w=ThemeEditor();window_keys.install(w,save=w.save_theme);w.show();navlog.since_start("theme_editor");return app.exec()
 if __name__=="__main__":sys.exit(main())
