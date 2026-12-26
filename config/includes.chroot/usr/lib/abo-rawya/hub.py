@@ -34,6 +34,11 @@ APPS = {
     "Universal Runtime": (sys.executable, (str(ROOT / "runtime_window.py"),)),
 }
 
+FOCUS_RING=("QPushButton:focus{border:2px solid %s;outline:none;}"
+            " QLineEdit:focus,QComboBox:focus{border:2px solid %s;}"
+            " QPushButton:focus QLabel{font-weight:600;}")
+
+
 class Hub(QWidget):
     def __init__(self, launcher=None):
         super().__init__()
@@ -69,6 +74,8 @@ class Hub(QWidget):
             button.clicked.connect(lambda _checked=False, name=label, exe=program, args=arguments: self.launch(name, exe, args))
             self.buttons[label] = button
             grid.addWidget(button, index // 3, index % 3)
+        from PyQt6.QtGui import QKeySequence,QShortcut
+        find=QShortcut(QKeySequence.StandardKey.Find,self);find.activated.connect(self.focus_search)
         self.scroll=QScrollArea();self.scroll.setWidgetResizable(True);self.scroll.setMinimumHeight(180)
         self.scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.scroll.setStyleSheet("QScrollBar:vertical{width:10px;background:transparent;margin:0;} QScrollBar::add-line:vertical,QScrollBar::sub-line:vertical{height:0;border:0;}")
@@ -174,7 +181,8 @@ class Hub(QWidget):
             try:write_theme(path,self.theme)
             except (OSError,ValueError) as e:QMessageBox.warning(self,"Export failed",str(e))
     def apply_theme(self,theme):
-        self.theme=theme;self.setStyleSheet(theme.stylesheet())
+        self.theme=theme
+        self.setStyleSheet(theme.stylesheet()+(FOCUS_RING % (theme.text,theme.text)))
         cols={"grid":3,"list":1,"compact":4}[theme.layout]
         for index,button in enumerate(self.buttons.values()):
             self.grid.removeWidget(button);self.grid.addWidget(button,index//cols,index%cols)
@@ -184,6 +192,42 @@ class Hub(QWidget):
             for d in docks.values():d.removeWidget(b)
             docks[theme.dock].addWidget(b)
         self.app_surface.adjustSize()
+
+    def focus_tiles(self):
+        return [b for b in self.buttons.values() if b.isVisible() and b.isEnabled()]
+
+    def move_tile_focus(self, step):
+        """Move focus between app tiles with the arrow keys."""
+        tiles = self.focus_tiles()
+        if not tiles:
+            return False
+        current = self.focusWidget()
+        if current not in tiles:
+            tiles[0].setFocus(Qt.FocusReason.TabFocusReason)
+            return True
+        index = tiles.index(current) + step
+        if 0 <= index < len(tiles):
+            tiles[index].setFocus(Qt.FocusReason.TabFocusReason)
+            self.scroll.ensureWidgetVisible(tiles[index])
+        return True
+
+    def keyPressEvent(self, event):
+        key = event.key()
+        columns = {"grid": 3, "list": 1, "compact": 4}.get(self.theme.layout, 3)
+        if key in (Qt.Key.Key_Right, Qt.Key.Key_Down) and self.move_tile_focus(1 if key == Qt.Key.Key_Right else columns):
+            return
+        if key in (Qt.Key.Key_Left, Qt.Key.Key_Up) and self.move_tile_focus(-1 if key == Qt.Key.Key_Left else -columns):
+            return
+        if key == Qt.Key.Key_Escape and self.search.text():
+            self.search.clear()
+            self.filter_apps("")
+            return
+        super().keyPressEvent(event)
+
+    def focus_search(self):
+        self.search.setFocus(Qt.FocusReason.ShortcutFocusReason)
+        self.search.selectAll()
+        return True
 
     def launch(self, label, program, arguments=()):
         try:
