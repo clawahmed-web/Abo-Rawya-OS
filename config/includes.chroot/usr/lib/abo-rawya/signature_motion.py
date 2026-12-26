@@ -12,10 +12,11 @@ class Motion:
     beats:int
 PROFILES=MappingProxyType({
     "wolf":Motion("Watchful head tilt",2.4,12,1,.02,1),
-    "tiger":Motion("Playful pounce",1.8,4,9,.12,1),
+    "white_tiger":Motion("Playful pounce",1.8,4,9,.12,1),
+    "husky":Motion("Happy shake",2.2,6,6,.08,2),
     "turtle":Motion("Shell tuck",2.8,0,0,.18,1),
-    "fox":Motion("Curious two-step",2.0,8,4,.06,2),
-    "cat":Motion("Gentle stretch",2.6,3,1,.10,1),
+    "bat":Motion("Hanging sway",3.0,10,2,.05,1),
+    "white_cat":Motion("Gentle stretch",2.6,3,1,.10,1),
 })
 @dataclass(frozen=True)
 class Pose:
@@ -36,7 +37,7 @@ def sample(species,t,reduced=False):
     return Pose(profile.tilt*wave*envelope,profile.lift*abs(wave)*envelope,1-profile.squash*envelope,1+profile.squash*.5*envelope)
 
 
-ARABIC_MOTION={"wolf":"ميل راس حذر","tiger":"نطة مرحة","turtle":"تدخّل في القوقعة","fox":"خطوتين فضوليتين","cat":"تمدّد لطيف"}
+ARABIC_MOTION={"wolf":"ميل راس حذر","white_tiger":"نطة مرحة","husky":"رجّة مبسوطة","turtle":"تدخّل في القوقعة","bat":"تمايل معلّق","white_cat":"تمدّد لطيف"}
 
 
 def motion_name(species,language="en"):

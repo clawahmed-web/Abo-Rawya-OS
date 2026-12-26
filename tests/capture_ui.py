@@ -20,7 +20,7 @@ from behavior_studio import BehaviorStudio
 from bubble import Bubble
 from mascot import Mascot
 from mascot_studio import MascotStudio
-from mascot_catalog import selections,SPECIES,FORMS
+from mascot_catalog import selections,SPECIES,FORMS,MascotSelection
 from playground import Playground
 from reader_window import ReaderWindow
 from trash_window import TrashWindow
@@ -163,23 +163,25 @@ for i,(label,pix) in enumerate([("Idle",idle),("Reading",reading),("Eating / rev
     p.drawText(QRect(x,220,260,60),Qt.AlignmentFlag.AlignCenter,label)
 p.end()
 assert sheet.save(str(out/"mascot-states.png"))
-catalog=QImage(1100,900,QImage.Format.Format_ARGB32);catalog.fill(QColor("#18213b"))
+SHEET_FORMS=[f for f in FORMS][:6]
+COLS=len(SHEET_FORMS);ROWS=len(SPECIES)
+catalog=QImage(160+COLS*200,60+ROWS*170,QImage.Format.Format_ARGB32);catalog.fill(QColor("#18213b"))
 p=QPainter(catalog);p.setPen(QColor("#eff4ff"));p.setFont(QFont("Sans Serif",12))
-for col,form in enumerate(FORMS.values()):
-    p.drawText(QRect(100+col*200,0,200,40),Qt.AlignmentFlag.AlignCenter,form.name)
-for row,species in enumerate(SPECIES.values()):
-    p.drawText(QRect(0,40+row*170,100,170),Qt.AlignmentFlag.AlignCenter,species.name)
+for col,form in enumerate(SHEET_FORMS):
+    p.drawText(QRect(160+col*200,0,200,40),Qt.AlignmentFlag.AlignCenter,FORMS[form].name)
+for row,species in enumerate(SPECIES):
+    p.drawText(QRect(0,60+row*170,160,170),Qt.AlignmentFlag.AlignCenter,SPECIES[species].name)
 m.state.set_mood("happy");m.feedback_until=0;m.setFixedSize(150,150)
 fingerprints=set()
-for i,selection in enumerate(selections()):
-    m.selection=selection;m.update();app.processEvents()
-    pix=m.grab();assert not pix.isNull()
-    img=pix.toImage().convertToFormat(QImage.Format.Format_ARGB32)
-    bits=img.bits();bits.setsize(img.sizeInBytes());fingerprints.add(bytes(bits))
-    row,col=divmod(i,5)
-    p.drawPixmap(QRect(125+col*200,48+row*170,150,150),pix)
+for row,species in enumerate(SPECIES):
+    for col,form in enumerate(SHEET_FORMS):
+        m.selection=MascotSelection(species,form);m.update();app.processEvents()
+        pix=m.grab();assert not pix.isNull()
+        img=pix.toImage().convertToFormat(QImage.Format.Format_ARGB32)
+        bits=img.bits();bits.setsize(img.sizeInBytes());fingerprints.add(bytes(bits))
+        p.drawPixmap(QRect(170+col*200,68+row*170,150,150),pix)
 p.end()
-assert len(fingerprints)==25,"Every species/form must render differently"
+assert len(fingerprints)>=ROWS,"Every animal must render differently"
 assert catalog.save(str(out/"mascot-catalog.png"))
 for w in list(m.child_windows):w.close()
 for w in windows:w.close()

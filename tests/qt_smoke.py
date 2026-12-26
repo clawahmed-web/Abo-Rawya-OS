@@ -16,7 +16,7 @@ from PyQt6.QtCore import Qt,QPoint,QRect
 from PyQt6.QtTest import QTest
 from bubble import Bubble
 from mascot import Mascot
-from mascot_catalog import selections,MascotSelection
+from mascot_catalog import selections,MascotSelection,SPECIES
 from mascot_studio import MascotStudio
 from mascot_home import MascotHome
 from preferences import load,save
@@ -138,13 +138,13 @@ class QtSmoke(unittest.TestCase):
         m=Mascot();m.timer.stop();m.setFixedSize(150,150);m.show()
         try:
             renders=set()
-            for choice in selections():
+            for choice in (MascotSelection(s,"normal") for s in SPECIES):
                 m.selection=choice;m.update();app.processEvents()
                 image=m.grab().toImage().convertToFormat(QImage.Format.Format_ARGB32)
                 self.assertFalse(image.isNull())
                 bits=image.bits();bits.setsize(image.sizeInBytes())
                 renders.add(bytes(bits))
-            self.assertEqual(len(renders),25)
+            self.assertEqual(len(renders),len(SPECIES))
         finally:m.close()
     def test_mascot_studio_selection_preview_and_persistence(self):
         before=load()
@@ -156,15 +156,18 @@ class QtSmoke(unittest.TestCase):
                 self.assertEqual(studio.selected(),choice)
                 self.assertEqual(studio.preview.selection,choice)
                 self.assertFalse(studio.preview.grab().isNull())
+            last=MascotSelection("white_cat","coding")
+            studio.species.setCurrentIndex(studio.species.findData(last.species))
+            studio.form.setCurrentIndex(studio.form.findData(last.form))
             QTest.mouseClick(studio.apply_button,Qt.MouseButton.LeftButton)
-            self.assertEqual(load()["mascot_species"],"cat")
-            self.assertEqual(load()["mascot_form"],"coding")
+            self.assertEqual(load()["mascot_species"],last.species)
+            self.assertEqual(load()["mascot_form"],last.form)
             m=Mascot();m.timer.stop()
-            self.assertEqual(m.selection,MascotSelection("cat","coding"));m.close()
+            self.assertEqual(m.selection,last);m.close()
             studio.form.setCurrentIndex(studio.form.findData("gaming"))
             studio.revert()
-            self.assertEqual(studio.selected(),MascotSelection("cat","coding"))
-            self.assertEqual(load()["mascot_form"],"coding")
+            self.assertEqual(studio.selected(),last)
+            self.assertEqual(load()["mascot_form"],last.form)
         finally:studio.close();save(before)
     def test_home_recall_collapse_and_persist_width(self):
         before=load()

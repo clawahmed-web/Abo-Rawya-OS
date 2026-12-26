@@ -4,10 +4,11 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"config/includes.chroo
 from mascot_catalog import MascotSelection,selections,SPECIES,FORMS,SHARED_ACTIONS
 from preferences import save,load,DEFAULTS,validate
 class CatalogTests(unittest.TestCase):
-    def test_all_25_choices_share_actions(self):
+    def test_every_catalog_choice_shares_actions(self):
         choices=selections()
-        self.assertEqual(len(choices),25)
-        self.assertEqual(len(set(choices)),25)
+        total=len(SPECIES)*len(FORMS)
+        self.assertEqual(len(choices),total)
+        self.assertEqual(len(set(choices)),total)
         self.assertEqual({c.species for c in choices},set(SPECIES))
         self.assertEqual({c.form for c in choices},set(FORMS))
         for choice in choices:

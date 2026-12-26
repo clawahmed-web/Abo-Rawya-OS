@@ -22,7 +22,7 @@ def draw_body(p,selection,look=(0.0,0.0),sleeping=False,private=False):
     else:
         ellipse(p,20,48,58,35,primary.darker(125))
         for x in (24,55):ellipse(p,x,69,18,15,accent)
-        if species in ("wolf","fox","cat"):
+        if species in ("wolf","white_tiger","husky","white_cat","bat"):
             shape(p,[(22,34),(18,7),(38,20)],primary.darker(110))
             shape(p,[(58,20),(78,7),(74,34)],primary.darker(110))
             shape(p,[(24,25),(23,13),(34,23)],accent)
@@ -38,7 +38,7 @@ def draw_body(p,selection,look=(0.0,0.0),sleeping=False,private=False):
         for x,d in [(21,1),(75,-1)]:
             for y in (30,39,48):shape(p,[(x,y),(x+13*d,y+4),(x,y+7)],"#573046")
         shape(p,[(38,24),(48,35),(58,24)],"#573046")
-    if species in ("fox","wolf"):
+    if species in ("husky","wolf"):
         shape(p,[(20,45),(47,59),(76,45),(68,62),(27,62)],accent)
     elif species!="turtle":
         ellipse(p,32,47,32,17,accent)
@@ -55,9 +55,9 @@ def draw_body(p,selection,look=(0.0,0.0),sleeping=False,private=False):
         else:
             ellipse(p,x,37,9,12,eyes)
             ellipse(p,x+2+dx,40+dy,3,4,"#ffffff")
-    if not private and form in ("hybrid","gaming","coding"):
+    if not private and form in ("android","gaming","coding"):
         ellipse(p,13,36,12,17,"#30334f");ellipse(p,71,36,12,17,"#30334f")
-        glow={"hybrid":"#80eddd","gaming":"#f675fc","coding":"#68b8ff"}[form]
+        glow={"android":"#80eddd","gaming":"#f675fc","coding":"#68b8ff"}[form]
         ellipse(p,16,40,6,9,glow);ellipse(p,74,40,6,9,glow)
         if form=="gaming":
             p.setPen(QPen(QColor(glow),2));p.setBrush(Qt.BrushStyle.NoBrush);p.drawRoundedRect(QRectF(27,33,42,20),7,7)

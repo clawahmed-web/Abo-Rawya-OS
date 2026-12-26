@@ -1,10 +1,11 @@
 """Choose a real rendered companion and persist its identity."""
 import sys,time
 from PyQt6.QtCore import Qt,QRectF,QTimer
-from PyQt6.QtGui import QPainter,QColor,QPen,QPixmap
+from PyQt6.QtGui import QPainter,QPainterPath,QColor,QPen,QPixmap
 from PyQt6.QtWidgets import QApplication,QWidget,QVBoxLayout,QHBoxLayout,QFormLayout,QComboBox,QLabel,QPushButton,QFileDialog,QMessageBox
 from mascot_catalog import SPECIES,FORMS,MascotSelection
 from mascot_art import draw_body
+import mascot_assets
 from preferences import load,save
 from signature_motion import PROFILES,sample,motion_name
 from mascot_references import reference_path,import_reference
@@ -36,8 +37,15 @@ class Preview(QWidget):
         p.translate((self.width()-96*scale)/2,(self.height()-96*scale)/2);p.scale(scale,scale)
         if self.started is not None:
             pose=sample(self.selection.species,time.monotonic()-self.started,load()['reduced_motion']);p.translate(48,78-pose.lift);p.rotate(pose.angle);p.scale(pose.scale_x,pose.scale_y);p.translate(-48,-78)
-        mouth=draw_body(p,self.selection);p.setPen(QPen(QColor(mouth),2))
-        p.drawArc(QRectF(39,47,18,12),180*16,180*16)
+        artwork=mascot_assets.pixmap(self.selection.species,self.selection.form)
+        if artwork is not None:
+            # The owner pack ships the real character; the drawing is only a fallback.
+            card=QRectF(6,2,84,86);p.setPen(Qt.PenStyle.NoPen);p.setBrush(QColor("#f4f6fc"));p.drawRoundedRect(card,14,14)
+            p.save();path=QPainterPath();path.addRoundedRect(QRectF(9,5,78,80),11,11);p.setClipPath(path)
+            p.drawPixmap(QRectF(9,5,78,80),artwork,QRectF(artwork.rect()));p.restore()
+        else:
+            mouth=draw_body(p,self.selection);p.setPen(QPen(QColor(mouth),2))
+            p.drawArc(QRectF(39,47,18,12),180*16,180*16)
         p.end()
 
 class MascotStudio(QWidget):
@@ -45,7 +53,7 @@ class MascotStudio(QWidget):
         super().__init__();self.setWindowTitle(_t("Abshdy — Mascot Studio"));self.resize(680,430)
         self.setStyleSheet("QWidget{background:#19233f;color:#eff4ff;font-size:15px;} QComboBox,QPushButton{background:#5147ab;border:1px solid #7b83de;border-radius:10px;padding:10px;} QPushButton:hover{background:#6976d7;}")
         prefs=load();self.initial=MascotSelection(prefs["mascot_species"],prefs["mascot_form"])
-        outer=QVBoxLayout(self);outer.addWidget(QLabel(_t("Choose your companion — 25 appearances")))
+        outer=QVBoxLayout(self);outer.addWidget(QLabel(_t("Choose your companion — "+str(len(SPECIES)*len(FORMS))+" appearances")))
         row=QHBoxLayout();outer.addLayout(row)
         self.preview=Preview(self.initial);row.addWidget(self.preview,1)
         controls=QVBoxLayout();row.addLayout(controls,1)
