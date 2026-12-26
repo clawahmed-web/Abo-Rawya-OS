@@ -60,21 +60,38 @@ class PreferenceSafetyTests(unittest.TestCase):
         self.assertEqual(preferences.config_path().read_text(encoding="utf-8"), before)
         self.assertEqual(preferences.load()["mascot_size"], 132)
 
-    def test_two_writers_do_not_lose_each_others_settings(self):
+    def test_separate_processes_build_on_each_others_settings(self):
+        # Each window is its own process, so a save must merge with what is on
+        # disk rather than with what that process happened to load first.
         script = (
             "import sys;sys.path.insert(0,{lib!r});import preferences;"
             "preferences.save({{{key!r}: {value!r}}})"
         )
-        jobs = []
+        widths = (30, 40, 60, 75)
+        written = {}
         for index in range(6):
-            key, value = ("mascot_size", 100 + index) if index % 2 else ("home_width", 40 + index)
+            key, value = ("mascot_size", 100 + index) if index % 2 else ("home_width", widths[index // 2])
+            written[key] = value
             code = script.format(lib=str(LIB), key=key, value=value)
-            jobs.append(subprocess.Popen([sys.executable, "-c", code], env=dict(os.environ)))
-        for job in jobs:
-            self.assertEqual(job.wait(timeout=60), 0)
+            done = subprocess.run([sys.executable, "-c", code], env=dict(os.environ),
+                                  capture_output=True, text=True, timeout=60)
+            self.assertEqual(done.returncode, 0, done.stderr[-400:])
         loaded = preferences.load()
-        self.assertIn(loaded["mascot_size"], [100 + i for i in range(6) if i % 2])
-        self.assertIn(loaded["home_width"], [40 + i for i in range(6) if not i % 2])
+        for key, value in written.items():
+            self.assertEqual(loaded[key], value, f"{key} was lost across processes")
+
+    def test_a_busy_lock_reports_rather_than_corrupting(self):
+        import fcntl
+        path = preferences.config_path()
+        path.parent.mkdir(parents=True, exist_ok=True)
+        preferences.save(dict(mascot_size=133))
+        before = path.read_text(encoding="utf-8")
+        with open(str(path) + ".lock", "w") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            with mock.patch.object(preferences, "_locked", side_effect=BlockingIOError("busy")):
+                with self.assertRaises(BlockingIOError):
+                    preferences.save(dict(mascot_size=200))
+        self.assertEqual(path.read_text(encoding="utf-8"), before)
 
     def test_the_file_is_valid_json_after_every_save(self):
         for size in (100, 120, 140, 160):
