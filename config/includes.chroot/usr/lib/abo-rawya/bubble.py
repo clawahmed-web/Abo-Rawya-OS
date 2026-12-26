@@ -1,6 +1,7 @@
 import sys
 from pathlib import Path
-from PyQt6.QtCore import Qt, QTimer, QDateTime, QProcess
+from PyQt6.QtCore import Qt, QTimer, QDateTime, QProcess, QSize
+from PyQt6.QtGui import QIcon
 from preferences import load,save
 from file_manager import launch_plan as file_manager_plan
 from theme_store import all_themes
@@ -9,6 +10,16 @@ from system_status import read_status,label
 from bubble_layout import bubble_width, bubble_position
 from localization import apply_font,translate,is_rtl,clock_text,load_language,save_language,apply_direction
 from PyQt6.QtWidgets import QApplication, QWidget, QHBoxLayout, QVBoxLayout, QLabel, QPushButton,QSlider
+
+SHORTCUT_ICONS = Path(__file__).resolve().parents[2] / "share/icons/hicolor/scalable/apps"
+
+
+def _brand_shortcut(button, name):
+    icon = QIcon(str(SHORTCUT_ICONS / f"abo-rawya-{name}.svg"))
+    if not icon.isNull():
+        button.setIcon(icon)
+        button.setIconSize(QSize(16, 16))
+
 
 class Bubble(QWidget):
     def __init__(self,launcher=None,status_provider=read_status):
@@ -31,11 +42,13 @@ class Bubble(QWidget):
         row.addWidget(self.clock)
         self.expand=QPushButton("More");self.expand.clicked.connect(self.toggle_shortcuts);row.addWidget(self.expand)
         hide=self.close_button=QPushButton("×"); hide.setObjectName("bubbleClose"); hide.setAccessibleName("Close top bubble"); hide.clicked.connect(self.close); row.addWidget(hide)
-        self.shortcuts=QWidget();extra=QHBoxLayout(self.shortcuts);panel.addWidget(self.shortcuts)
+        self.shortcuts=QWidget();self.shortcuts.setObjectName("bubbleShortcuts");extra=QHBoxLayout(self.shortcuts);panel.addWidget(self.shortcuts)
         self.shortcut_buttons={}
-        for title,module in (("Workspace","hub.py"),("Mascot Studio","mascot_studio.py"),("Runtime","runtime_window.py"),("Design","settings.py")):
+        for title,module,icon in (("Workspace","hub.py","workspace"),("Mascot Studio","mascot_studio.py","mascot-studio"),("Runtime","runtime_window.py","runtime"),("Design","settings.py","design")):
             b=QPushButton(title);b.clicked.connect(lambda _=False,m=module:self.open_component(m));extra.addWidget(b);self.shortcut_buttons[title]=b
+            _brand_shortcut(b, icon)
         files=QPushButton('Files');files.clicked.connect(self.open_files);extra.addWidget(files);self.shortcut_buttons['Files']=files
+        _brand_shortcut(files, "files")
         self.language_button=QPushButton();self.language_button.setAccessibleName("Switch interface language");self.language_button.clicked.connect(self.toggle_language);extra.addWidget(self.language_button)
         self.system_label=QLabel();panel.addWidget(self.system_label);self.system_label.hide()
         self.opacity_controls=QWidget();controls=QHBoxLayout(self.opacity_controls);panel.addWidget(self.opacity_controls)
@@ -82,7 +95,7 @@ class Bubble(QWidget):
         theme=all_themes().get(load()["theme"],AURORA)
         if getattr(self,'active_theme',None)==theme:return theme
         self.active_theme=theme
-        self.body.setStyleSheet(f"#body{{background:{theme.surface};border:1px solid {theme.accent};border-radius:26px;}} QLabel{{color:{theme.text};padding:4px;}} QLabel#brand{{font-weight:800;letter-spacing:1px;}} QPushButton{{background:{theme.accent};color:{theme.text};border:0;border-radius:{theme.radius}px;padding:6px 10px;}} QPushButton:hover{{background:{theme.hover};}} QPushButton#bubbleClose{{background:transparent;padding:2px 8px;}} QPushButton#bubbleClose:hover{{background:{theme.hover};}}")
+        self.body.setStyleSheet(f"#body{{background:{theme.surface};border:1px solid {theme.accent};border-radius:26px;}} QLabel{{color:{theme.text};padding:4px;}} QLabel#brand{{font-weight:800;letter-spacing:1px;}} QPushButton{{background:{theme.accent};color:{theme.text};border:0;border-radius:{theme.radius}px;padding:6px 10px;}} QPushButton:hover{{background:{theme.hover};}} QWidget#bubbleShortcuts QPushButton{{padding:5px 4px;}} QPushButton#bubbleClose{{background:transparent;padding:2px 8px;}} QPushButton#bubbleClose:hover{{background:{theme.hover};}}")
         return theme
     def refresh_status(self):
         if not self.system_label.isHidden():self.system_label.setText(label(self.status_provider(),self.language))

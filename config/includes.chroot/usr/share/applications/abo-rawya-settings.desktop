@@ -5,6 +5,6 @@ Name[ar]=استوديو التصميم
 Exec=/usr/bin/python3 /usr/lib/abo-rawya/settings.py
 Comment=Change how the workspace looks
 Comment[ar]=غيّر شكل مساحة العمل
-Icon=abo-rawya
+Icon=abo-rawya-design
 Terminal=false
 Categories=Settings;

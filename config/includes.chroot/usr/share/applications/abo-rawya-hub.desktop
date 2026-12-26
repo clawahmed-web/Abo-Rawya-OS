@@ -5,6 +5,6 @@ Name[ar]=مساحة أبو راوية
 Exec=/usr/bin/python3 /usr/lib/abo-rawya/hub.py
 Comment=Workspace: your apps and files
 Comment[ar]=مساحة العمل: تطبيقاتك وملفاتك
-Icon=abo-rawya
+Icon=abo-rawya-workspace
 Terminal=false
 Categories=Utility;

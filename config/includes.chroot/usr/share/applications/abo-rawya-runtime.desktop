@@ -5,6 +5,6 @@ Name[ar]=مشغّل التطبيقات
 Exec=/usr/bin/python3 /usr/lib/abo-rawya/runtime_window.py
 Comment=Run Windows and Android apps
 Comment[ar]=شغّل تطبيقات ويندوز وأندرويد
-Icon=abo-rawya
+Icon=abo-rawya-runtime
 Terminal=false
 Categories=Utility;
