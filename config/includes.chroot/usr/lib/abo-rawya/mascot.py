@@ -204,7 +204,7 @@ class Mascot(QWidget):
         overlay_shift=0.0
         if artwork is not None:
             p.drawPixmap(QRectF(0,0,96,96),artwork,QRectF(artwork.rect()))
-            overlay_shift=44-mascot_assets.anchor(self.selection.species,appearance)[1]*96
+            overlay_shift=mascot_assets.anchor(self.selection.species,appearance)[1]*96+2-56
             mouth=None
         else:
             mouth=draw_body(p,self.selection,private=private,look=(self.proximity.dx,self.proximity.dy),sleeping=(self.rest.sleeping or (blink and self.state.mood=='happy')))
