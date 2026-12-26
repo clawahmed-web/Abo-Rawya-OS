@@ -1,6 +1,6 @@
 import sys
 import navlog
-from PyQt6.QtCore import QLocale
+from PyQt6.QtCore import QLocale,Qt
 from PyQt6.QtWidgets import QApplication,QWidget,QVBoxLayout,QFormLayout,QCheckBox,QSpinBox,QDoubleSpinBox,QPushButton,QLabel,QComboBox,QMessageBox
 from preferences import load,save,DEFAULTS
 from file_manager import set_default,available
@@ -15,6 +15,11 @@ def _t(text):
 
 
 class Settings(QWidget):
+    def keyPressEvent(self,event):
+        if event.key()==Qt.Key.Key_Escape:
+            self.close();return
+        super().keyPressEvent(event)
+
     def __init__(self):
         super().__init__();self.language=load_language();self.setWindowTitle(_t("Rawya Design Studio — Controls"));self.resize(440,380)
         outer=QVBoxLayout(self);self.intro=QLabel(_t("Personalize your interactive workspace"));outer.addWidget(self.intro)
@@ -34,7 +39,9 @@ class Settings(QWidget):
         modes=QPushButton(_t("Installation modes | مودات التثبيت"));modes.clicked.connect(self.open_installation_modes);outer.addWidget(modes)
         storage=QPushButton(_t("Storage preflight — read-only"));storage.clicked.connect(self.open_storage_preflight);outer.addWidget(storage)
         self.lab_button=QPushButton(_t("Cybersecurity Lab | معمل الأمن السيبراني"));self.lab_button.clicked.connect(self.open_defensive_lab);outer.addWidget(self.lab_button)
-        apply=QPushButton(_t("Save settings"));apply.clicked.connect(self.apply);outer.addWidget(apply)
+        apply=QPushButton(_t("Save settings"));apply.setAccessibleName(_t("Save settings"));apply.clicked.connect(self.apply);outer.addWidget(apply)
+        from PyQt6.QtGui import QKeySequence,QShortcut
+        save_shortcut=QShortcut(QKeySequence.StandardKey.Save,self);save_shortcut.activated.connect(self.apply)
         reset=QPushButton(_t("Reset controls"));reset.clicked.connect(lambda:self.fill(DEFAULTS));outer.addWidget(reset)
         self.status=QLabel(_t("Restart the mascot and bubble to apply changes."));self.status_default=self.status.text();outer.addWidget(self.status)
         self.language_choice.currentIndexChanged.connect(self.apply_language_direction)

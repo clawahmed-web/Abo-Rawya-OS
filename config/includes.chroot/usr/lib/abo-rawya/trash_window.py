@@ -9,6 +9,11 @@ from localization import bridge as _bridge,load_language as _load_language,apply
 def _t(text):
     return _bridge(text,_load_language())
 class TrashWindow(QWidget):
+    def keyPressEvent(self,event):
+        if event.key()==Qt.Key.Key_Escape:
+            self.close();return
+        super().keyPressEvent(event)
+
     restored=pyqtSignal(str)
     def __init__(self):
         super().__init__(); self.setWindowTitle(_t("Abshdy — Reversible Trash")); self.resize(540,370); self.setAcceptDrops(True)

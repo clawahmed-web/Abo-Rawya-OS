@@ -23,6 +23,7 @@ except ModuleNotFoundError as exc:  # the source-only review jobs have no Qt
     raise unittest.SkipTest("PyQt6 is not installed here") from exc
 
 import hub  # noqa: E402
+import preferences  # noqa: E402
 
 app = QApplication.instance() or QApplication([])
 
@@ -121,3 +122,59 @@ class KeyboardAccessTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class OtherWindowKeyboardTests(unittest.TestCase):
+    """The same promise for the two windows a keyboard user meets next."""
+
+    def setUp(self):
+        self._dir = tempfile.TemporaryDirectory()
+        self.addCleanup(self._dir.cleanup)
+        self._previous = os.environ.get("XDG_CONFIG_HOME")
+        os.environ["XDG_CONFIG_HOME"] = self._dir.name
+        self.addCleanup(self._restore)
+
+    def _restore(self):
+        if self._previous is None:
+            os.environ.pop("XDG_CONFIG_HOME", None)
+        else:
+            os.environ["XDG_CONFIG_HOME"] = self._previous
+
+    def test_escape_closes_settings(self):
+        import settings
+        window = settings.Settings()
+        window.show()
+        app.processEvents()
+        self.assertTrue(window.isVisible())
+        QTest.keyClick(window, Qt.Key.Key_Escape)
+        app.processEvents()
+        self.assertFalse(window.isVisible())
+
+    def test_control_s_saves_settings(self):
+        import settings
+        window = settings.Settings()
+        window.show()
+        app.processEvents()
+        QTest.keySequence(window, QKeySequence.StandardKey.Save)
+        app.processEvents()
+        window.close()
+        self.assertTrue(preferences.config_path().is_file())
+
+    def test_the_save_button_announces_itself(self):
+        import settings
+        window = settings.Settings()
+        self.addCleanup(window.close)
+        from PyQt6.QtWidgets import QPushButton
+        named = [b.accessibleName() for b in window.findChildren(QPushButton) if b.accessibleName()]
+        self.assertTrue(named, "at least one button must announce itself")
+        self.assertIn(named[0], [b.text() for b in window.findChildren(QPushButton)])
+
+    def test_escape_closes_the_trash_window(self):
+        import trash_window
+        window = trash_window.TrashWindow()
+        window.show()
+        app.processEvents()
+        self.assertTrue(window.isVisible())
+        QTest.keyClick(window, Qt.Key.Key_Escape)
+        app.processEvents()
+        self.assertFalse(window.isVisible())
