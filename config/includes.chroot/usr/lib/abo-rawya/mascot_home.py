@@ -1,4 +1,5 @@
 """Companion home: top-centred room, real mascot recall, collapse and width controls."""
+import a11y
 import sys
 from PyQt6.QtCore import Qt,QRectF
 from PyQt6.QtGui import QPainter,QColor,QLinearGradient,QPen
@@ -18,6 +19,7 @@ class Room(QWidget):
     def __init__(self,selection):
         super().__init__();self.selection=selection;self.food_count=4;self.setMinimumHeight(90)
         _apply_font(self,_load_language());_apply_direction(self,_load_language())
+        a11y.label_controls(self)
 
     def paintEvent(self,event):
         p=QPainter(self);p.setRenderHint(QPainter.RenderHint.Antialiasing)
@@ -62,6 +64,7 @@ class MascotHome(QWidget):
         self.refresh_food()
         self.recall_button.setEnabled(mascot is not None)
         self.place()
+        a11y.label_controls(self)
     def place(self):
         screen=self.screen() or QApplication.primaryScreen()
         if screen is None:return

@@ -1,3 +1,4 @@
+import a11y
 import sys
 import navlog
 import window_keys
@@ -18,6 +19,7 @@ class BehaviorStudio(QWidget):
         self.status=QLabel("Restart the mascot to apply.");layout.addWidget(self.status)
         b=Behavior.from_dict(load()["behavior"])
         self.delay.setValue(b.idle_seconds);self.mode.setCurrentText(b.play_mode);self.animation.setChecked(b.idle_animation)
+        a11y.label_controls(self)
     def apply(self):
         b=Behavior(self.delay.value(),self.mode.currentText(),self.animation.isChecked());p=load();p["behavior"]=b.as_dict()
         try:save(p);self.status.setText("Saved. Restart the mascot.")

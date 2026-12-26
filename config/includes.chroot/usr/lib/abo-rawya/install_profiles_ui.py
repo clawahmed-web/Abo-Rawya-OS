@@ -1,4 +1,5 @@
 """Bilingual profile planning dialog; saves a preference, not an installation."""
+import a11y
 import json
 import sys
 from pathlib import Path
@@ -80,6 +81,7 @@ class InstallationModes(QDialog):
         row=QHBoxLayout();outer.addLayout(row)
         self.language_label=QLabel();row.addWidget(self.language_label)
         self.language=QComboBox();self.language.addItem("English","en");self.language.addItem("العربية","ar")
+        self.language.setAccessibleName("Language / اللغة")
         row.addWidget(self.language);row.addStretch()
         self.intro=QLabel();self.intro.setWordWrap(True);outer.addWidget(self.intro)
         self.core=QCheckBox();self.core.setChecked(True);self.core.setEnabled(False);outer.addWidget(self.core)
@@ -117,6 +119,7 @@ class InstallationModes(QDialog):
         self.language.blockSignals(False)
         self.language.currentIndexChanged.connect(self.remember_language)
         self.refresh()
+        a11y.label_controls(self)
 
     def selected(self):
         return tuple(key for key,check in self.choices.items() if check.isChecked())

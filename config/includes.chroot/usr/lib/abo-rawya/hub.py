@@ -1,4 +1,5 @@
 """Native desktop hub; KDE remains the session compositor."""
+import a11y
 import sys
 import time
 import navlog
@@ -54,7 +55,7 @@ class Hub(QWidget):
         layout.addWidget(title)
         self.subtitle=QLabel("Your personal workspace");layout.addWidget(self.subtitle)
         self.search=QLineEdit();self.search.setPlaceholderText("Find an app…");layout.addWidget(self.search)
-        self.theme_choice=QComboBox()
+        self.theme_choice=QComboBox();self.theme_choice.setAccessibleName("Theme")
         self.themes=all_themes()
         for theme in self.themes.values():self.theme_choice.addItem(theme.name,theme.id)
         self.undo_button=QPushButton("Undo theme change");self.undo_button.setEnabled(False);self.undo_button.clicked.connect(self.undo_theme)
@@ -101,6 +102,7 @@ class Hub(QWidget):
         self.theme_choice.currentIndexChanged.connect(self.select_theme)
         self.search.textChanged.connect(self.filter_apps)
         self.retranslate()
+        a11y.label_controls(self)
 
     def retranslate(self):
         t=lambda key:translate(key,self.language)

@@ -1,3 +1,4 @@
+import a11y
 import sys
 import navlog
 from PyQt6.QtCore import QLocale,Qt
@@ -53,6 +54,7 @@ class Settings(QWidget):
         self.language_choice.currentIndexChanged.connect(self.apply_language_direction)
         self.fill(load())
         self.retranslate()
+        a11y.label_controls(self)
     def apply_language_direction(self,*_args):
         code=self.language_choice.currentData()
         apply_font(self,code)

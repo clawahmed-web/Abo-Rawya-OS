@@ -1,4 +1,5 @@
 """Choose a real rendered companion and persist its identity."""
+import a11y
 import sys,time
 import navlog
 from PyQt6.QtCore import Qt,QRectF,QTimer
@@ -21,6 +22,7 @@ class Preview(QWidget):
     def __init__(self,selection):
         super().__init__();self.selection=selection;self.setMinimumSize(200,210);self.started=None;self.timer=QTimer(self);self.timer.setInterval(40);self.timer.timeout.connect(self.advance)
         _apply_font(self,_load_language());_apply_direction(self,_load_language())
+        a11y.label_controls(self)
 
     def start_motion(self):
         if load()['reduced_motion']:return False
@@ -80,6 +82,7 @@ class MascotStudio(QWidget):
         self.status=QLabel(_t("Restart the mascot to apply the saved appearance."));self.status.setWordWrap(True);outer.addWidget(self.status)
         self.species.currentIndexChanged.connect(self.refresh);self.form.currentIndexChanged.connect(self.refresh)
         self.revert()
+        a11y.label_controls(self)
     def selected(self):
         return MascotSelection(self.species.currentData(),self.form.currentData())
     def refresh(self,*_):

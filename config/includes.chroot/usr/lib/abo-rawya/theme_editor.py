@@ -1,3 +1,4 @@
+import a11y
 import sys
 import navlog
 import window_keys
@@ -46,6 +47,7 @@ class ThemeEditor(QWidget):
         self.layout_choice.currentIndexChanged.connect(self.preview);self.dock.currentIndexChanged.connect(self.preview);self.radius.valueChanged.connect(self.preview);self.motion.toggled.connect(self.preview)
         self.preview()
         _apply_font(self,_load_language());_apply_direction(self,_load_language())
+        a11y.label_controls(self)
 
     def pick_color(self,key):
         if key not in ('background','surface','accent','text','hover'):return False

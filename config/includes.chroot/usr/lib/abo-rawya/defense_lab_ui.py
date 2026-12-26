@@ -1,4 +1,5 @@
 """Bilingual defensive education and file integrity dialog, without attack automation."""
+import a11y
 import json
 import sys
 from pathlib import Path
@@ -170,6 +171,7 @@ class DefensiveLab(QDialog):
         self.language.blockSignals(False)
         self.language.currentIndexChanged.connect(self.remember_language)
         self.render()
+        a11y.label_controls(self)
 
     @staticmethod
     def wrapped():
@@ -184,6 +186,7 @@ class DefensiveLab(QDialog):
         self.setLayoutDirection(Qt.LayoutDirection.RightToLeft if ar else Qt.LayoutDirection.LeftToRight)
         self.setWindowTitle(c["title"])
         self.language_label.setText(c["language"])
+        self.language.setAccessibleName(c["language"])
         self.intro.setText(c["intro"])
         self.profile.setText(c["selected" if self.profile_requested else "unselected"])
         self.inventory_group.setTitle(c["inventory"])
