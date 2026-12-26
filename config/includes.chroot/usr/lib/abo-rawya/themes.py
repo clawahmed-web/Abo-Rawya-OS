@@ -46,7 +46,7 @@ class Theme:
                 f"border-radius:{self.radius}px;padding:18px;}}"
                 f"QPushButton:hover {{background:{self.hover};}}")
 
-AURORA=Theme("aurora","Aurora","#19233f","#20294c","#5147ab","#eff4ff","#6976d7","grid","bottom",14,True)
+AURORA=Theme("aurora","Aurora","#19233f","#20294c","#5147ab","#eff4ff","#5c68bd","grid","bottom",14,True)
 PRESETS={
     t.id:t for t in (
         AURORA,

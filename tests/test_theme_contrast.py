@@ -45,12 +45,10 @@ class ThemeContrastTests(unittest.TestCase):
             with self.subTest(theme=name):
                 self.assertGreaterEqual(contrast(theme.text, theme.accent), 4.5)
 
-    def test_the_hover_state_never_gets_worse(self):
-        # Aurora currently sits below the 4.5 small-text target on hover (3.7).
-        # The floor here stops it degrading further while that is reviewed.
+    def test_labels_stay_readable_in_the_hover_state(self):
         for name, theme in PRESETS.items():
             with self.subTest(theme=name):
-                self.assertGreaterEqual(contrast(theme.text, theme.hover), 3.0)
+                self.assertGreaterEqual(contrast(theme.text, theme.hover), 4.5)
 
 
 if __name__ == "__main__":

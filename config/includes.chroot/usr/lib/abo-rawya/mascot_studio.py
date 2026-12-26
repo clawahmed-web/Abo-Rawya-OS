@@ -52,7 +52,7 @@ class Preview(QWidget):
 class MascotStudio(QWidget):
     def __init__(self):
         super().__init__();self.setWindowTitle(_t("Abshdy — Mascot Studio"));self.resize(680,430)
-        self.setStyleSheet("QWidget{background:#19233f;color:#eff4ff;font-size:15px;} QComboBox,QPushButton{background:#5147ab;border:1px solid #7b83de;border-radius:10px;padding:10px;} QPushButton:hover{background:#6976d7;}")
+        self.setStyleSheet("QWidget{background:#19233f;color:#eff4ff;font-size:15px;} QComboBox,QPushButton{background:#5147ab;border:1px solid #7b83de;border-radius:10px;padding:10px;} QPushButton:hover{background:#5c68bd;}")
         prefs=load();self.initial=MascotSelection(prefs["mascot_species"],prefs["mascot_form"])
         outer=QVBoxLayout(self);outer.addWidget(QLabel(_t("Choose your companion — "+str(len(SPECIES)*len(FORMS))+" appearances")))
         row=QHBoxLayout();outer.addLayout(row)
