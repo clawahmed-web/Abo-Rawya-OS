@@ -117,6 +117,7 @@ class Island(QWidget):
         self.window_provider = window_provider
         self.dwell = {}
         self.adopted = {}
+        self.last_windows = []
         self.shape = "collapsed"
         self.blur_requested = False
         self.apply_theme()
@@ -321,6 +322,8 @@ class Island(QWidget):
         windows = self.window_list()
         if windows is None:
             return
+        # The companion reads this instead of asking KWin on every frame.
+        self.last_windows = windows
         geometry = (self.x(), self.y(), self.width(), self.height())
         chosen = island_windows.candidate(windows, geometry, self.dwell)
         if chosen is not None and chosen.get("id") not in self.adopted.values():

@@ -52,6 +52,26 @@ class AdoptionTests(unittest.TestCase):
         self.assertTrue(windows.still_open("7", [window("7")]))
         self.assertFalse(windows.still_open("7", [window("8")]))
 
+    def test_the_companion_perches_on_the_window_it_stands_on(self):
+        editor = window("1", x=100, y=200, w=800, h=600)
+        spot = windows.perch([editor], (400, 700, 96, 96))
+        self.assertIsNotNone(spot)
+        self.assertEqual(spot[0], 400)
+        self.assertEqual(spot[1], 200 - 96 + windows.PERCH_OVERLAP)
+
+    def test_perching_follows_the_window(self):
+        spot_a = windows.perch([window("1", x=100, y=200, w=800, h=600)], (400, 700, 96, 96))
+        spot_b = windows.perch([window("1", x=300, y=350, w=800, h=600)], (400, 700, 96, 96))
+        self.assertEqual(spot_b[1] - spot_a[1], 150)
+
+    def test_no_window_underneath_means_no_perch(self):
+        self.assertIsNone(windows.perch([window("1", x=100, y=200, w=200, h=100)],
+                                        (900, 700, 96, 96)))
+
+    def test_perch_never_leaves_the_screen_top(self):
+        spot = windows.perch([window("1", x=0, y=0, w=800, h=600)], (400, 10, 96, 96))
+        self.assertGreaterEqual(spot[1], 0)
+
     def test_overlap_is_strict(self):
         self.assertTrue(windows.overlaps((0, 0, 10, 10), (5, 5, 10, 10)))
         self.assertFalse(windows.overlaps((0, 0, 10, 10), (10, 0, 10, 10)))

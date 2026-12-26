@@ -280,6 +280,52 @@ class CommandLineTests(unittest.TestCase):
             island_tasks.main(["list"])
         self.assertIn("apt upgrade", listing.getvalue())
 
+class PerchTests(unittest.TestCase):
+    def setUp(self):
+        self.dir = tempfile.TemporaryDirectory()
+        self.addCleanup(self.dir.cleanup)
+        self.previous = os.environ.get("XDG_CONFIG_HOME")
+        os.environ["XDG_CONFIG_HOME"] = self.dir.name
+        self.addCleanup(lambda: os.environ.__setitem__("XDG_CONFIG_HOME", self.previous)
+                        if self.previous else os.environ.pop("XDG_CONFIG_HOME", None))
+
+    def test_the_companion_sits_on_the_title_bar_under_it(self):
+        import island_windows
+        import mascot
+
+        companion = mascot.Mascot()
+        companion.timer.stop()
+        try:
+            island = Island(mascot=companion)
+            companion.island = island
+            companion.state.paused = False
+            island.last_windows = [{"id": "1", "title": "Editor", "x": 0, "y": 300,
+                                    "w": 900, "h": 400, "visible": True}]
+            companion.move(100, 500)
+            geometry = companion.screen().availableGeometry()
+            self.assertTrue(companion.perch_on_window(geometry))
+            self.assertEqual(companion.y(), 300 - companion.height() + island_windows.PERCH_OVERLAP)
+        finally:
+            companion.close()
+
+    def test_a_paused_companion_does_not_perch(self):
+        import mascot
+
+        companion = mascot.Mascot()
+        companion.timer.stop()
+        try:
+            island = Island(mascot=companion)
+            companion.island = island
+            companion.state.paused = True
+            island.last_windows = [{"id": "1", "title": "Editor", "x": 0, "y": 300,
+                                    "w": 900, "h": 400, "visible": True}]
+            companion.move(100, 500)
+            before = companion.y()
+            self.assertFalse(companion.perch_on_window(companion.screen().availableGeometry()))
+            self.assertEqual(companion.y(), before)
+        finally:
+            companion.close()
+
 
 if __name__ == "__main__":
     unittest.main()

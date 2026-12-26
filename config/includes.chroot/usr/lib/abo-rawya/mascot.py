@@ -17,6 +17,7 @@ import mascot_assets
 import liveness
 from mascot_home import MascotHome
 from bubble import Island
+import island_windows
 from proximity import Proximity
 from cursor_play import CursorPlay
 from nutrition import Nutrition
@@ -168,6 +169,7 @@ class Mascot(QWidget):
         if active:self.state.x,self.state.y=x,y
         else:x,y=self.state.step(dt,g.width(),g.height(),self.width())
         self.move(g.x()+round(x),g.y()+round(y))
+        self.perch_on_window(g)
         return self.play.mode
     def observe_cursor(self,pos):
         # Coordinates are read locally; never move or capture the real cursor.
@@ -329,6 +331,26 @@ class Mascot(QWidget):
             return bool(ok)
         except (OSError,RuntimeError,ValueError) as exc:
             self.setToolTip(str(exc));return False
+    def perch_on_window(self,g):
+        """Sit on the title bar of the window the companion is standing on.
+
+        The window list comes from the island, which polls KWin on its own
+        timer; asking on every frame would be far too expensive.
+        """
+        if self.island is None or self.state.paused or self.feedback_until:
+            return False
+        if self.play.mode!="idle":
+            return False
+        windows=getattr(self.island,"last_windows",None)
+        if not windows:
+            return False
+        spot=island_windows.perch(windows,(self.x(),self.y(),self.width(),self.height()))
+        if spot is None:
+            return False
+        self.state.x=float(max(0,spot[0]-g.x()));self.state.y=float(max(0,spot[1]-g.y()))
+        self.move(spot[0],spot[1])
+        return True
+
     def open_home(self,expand=True):
         """The island is the companion's home; the old window is only a fallback."""
         if self.island is None:

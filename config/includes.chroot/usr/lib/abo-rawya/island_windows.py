@@ -58,3 +58,31 @@ def candidate(windows, island_rect, dwell, dwell_seconds=None):
 def still_open(window_id, windows):
     return any(window.get("id") == window_id and window.get("visible", True)
                for window in windows)
+
+
+PERCH_OVERLAP = 6
+
+
+def perch(windows, mascot_rect):
+    """Where the companion sits on the window it is standing on, or None.
+
+    It stands on the title bar's top edge, so it rides along when the window
+    moves and stays visible when the window is raised.
+    """
+    mx, my, mw, mh = mascot_rect
+    foot_x = mx + mw // 2
+    foot_y = my + mh
+    best = None
+    for window in windows:
+        if not window.get("visible", True):
+            continue
+        wx, wy, ww, wh = window["x"], window["y"], window["w"], window["h"]
+        if not (wx <= foot_x <= wx + ww and wy <= foot_y <= wy + wh):
+            continue
+        if best is None or wy < best["y"]:
+            best = window
+    if best is None:
+        return None
+    x = min(max(mx, best["x"]), best["x"] + best["w"] - mw)
+    y = best["y"] - mh + PERCH_OVERLAP
+    return x, max(0, y)
