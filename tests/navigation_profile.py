@@ -73,8 +73,38 @@ def warm():
     return rows
 
 
+def paint():
+    """Construction, first show and first paint per window, plus widget count."""
+    sys.path.insert(0, str(LIB))
+    from PyQt6.QtWidgets import QApplication, QWidget
+    app = QApplication(sys.argv)
+    import hub, settings, theme_editor, trash_window, runtime_window, mascot_studio
+    cases = {"hub": hub.Hub, "settings": settings.Settings, "theme_editor": theme_editor.ThemeEditor,
+             "trash_window": trash_window.TrashWindow, "runtime_window": runtime_window.RuntimeWindow,
+             "mascot_studio": mascot_studio.MascotStudio}
+    rows = []
+    for name, build in cases.items():
+        started = time.perf_counter()
+        window = build()
+        built = (time.perf_counter() - started) * 1000
+        started = time.perf_counter()
+        window.show()
+        app.processEvents()
+        shown = (time.perf_counter() - started) * 1000
+        started = time.perf_counter()
+        window.grab()
+        app.processEvents()
+        painted = (time.perf_counter() - started) * 1000
+        widgets = len(window.findChildren(QWidget))
+        window.close()
+        for label, value in (("construct", built), ("show", shown), ("paint", painted)):
+            rows.append({"action": f"{label} {name}", "ms": round(value, 1), "ok": True,
+                         "widgets": widgets})
+    return rows
+
+
 def main():
-    rows = cold() + warm()
+    rows = cold() + warm() + paint()
     for row in rows:
         print(f"{row['ms']:9.1f} ms  {row['action']}{'' if row['ok'] else '  FAILED'}")
     Path(__file__).with_name("navigation-profile.json").write_text(
