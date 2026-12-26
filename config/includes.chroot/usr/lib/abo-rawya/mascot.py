@@ -14,6 +14,7 @@ from file_manager import launch_plan as file_manager_plan
 from mascot_catalog import MascotSelection
 from mascot_art import draw_body
 import mascot_assets
+import liveness
 from mascot_home import MascotHome
 from proximity import Proximity
 from cursor_play import CursorPlay
@@ -198,6 +199,9 @@ class Mascot(QWidget):
         if self.state.mood=="eating":
             pose=sample(time.monotonic()-self.feedback_start,not self.current_reaction().animated)
             p.translate(48,48);p.scale(pose.sx,pose.sy);p.translate(-48,-48)
+        walking=getattr(self,'motion_hint',None)=='walk' or self.play.mode in ('chase','flee')
+        lean,sx,sy,ldx,ldy=(0,1,1,0,0) if self.state.reduced_motion else liveness.pose(time.monotonic(),walking=walking,sleeping=self.rest.sleeping,alert=self.state.mood=="surprised")
+        p.translate(48+ldx,90+ldy);p.rotate(lean);p.scale(sx,sy);p.translate(-48,-90)
         private=self.current_reaction().mode=='incognito'
         appearance='incognito' if private else self.selection.form
         artwork=mascot_assets.pixmap(self.selection.species,appearance)
