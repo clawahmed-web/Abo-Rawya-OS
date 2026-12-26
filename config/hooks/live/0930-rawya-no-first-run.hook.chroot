@@ -1,0 +1,41 @@
+#!/bin/sh
+set -eu
+# The KDE welcome experience is the first thing a new user sees: it introduces
+# KDE, shows KDE's mascot and covers the desktop. It belongs to KDE, not to this
+# image, so the live session opens straight onto the Abo Rawya desktop.
+#
+# Two independent paths can start it: the package itself, and the login-time
+# service that launches it on a fresh profile. Both are closed here, and the
+# hook checks that at least one of them really took effect.
+
+if dpkg -s plasma-welcome >/dev/null 2>&1; then
+    DEBIAN_FRONTEND=noninteractive apt-get purge -y --autoremove=no plasma-welcome >/dev/null 2>&1 || true
+fi
+
+# The login-time service: never autoload the module, whether or not the package
+# is still installed.
+install -d -m 0755 /etc/xdg
+cat > /etc/xdg/kded6rc <<'KDED'
+[Module-plasma-welcome]
+autoload=false
+KDED
+
+rm -f /usr/share/applications/org.kde.plasma-welcome.desktop
+
+# A new profile starts with the welcome experience already seen, so even a
+# later package install cannot reopen it on first login.
+version=""
+if command -v dpkg-query >/dev/null 2>&1; then
+    version=$(dpkg-query -W -f='${Version}' plasma-workspace 2>/dev/null | sed -e 's/^[0-9]*://' -e 's/[-+].*$//') || version=""
+fi
+[ -n "$version" ] || version="0"
+install -d -m 0755 /etc/skel/.config
+printf '[General]\nLastSeenVersion=%s\n' "$version" > /etc/skel/.config/plasma-welcomerc
+chmod 0644 /etc/skel/.config/plasma-welcomerc
+
+# Fail the build rather than ship an image that still greets people in KDE's name.
+if [ -x /usr/bin/plasma-welcome ]; then
+    test -f /etc/xdg/kded6rc
+    test ! -e /usr/share/applications/org.kde.plasma-welcome.desktop
+fi
+test -s /etc/skel/.config/plasma-welcomerc
