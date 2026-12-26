@@ -13,8 +13,9 @@ import json
 import sys
 from pathlib import Path
 
-from PyQt6.QtCore import QDateTime, QProcess, QRectF, QSize, Qt, QTimer
-from PyQt6.QtGui import QColor, QCursor, QIcon, QPainter, QPen
+from PyQt6.QtCore import QDateTime, QPointF, QProcess, QRectF, QSize, Qt, QTimer
+from PyQt6.QtGui import (QColor, QCursor, QIcon, QImage, QLinearGradient, QPainter,
+                         QPainterPath, QPen, QRadialGradient)
 from PyQt6.QtWidgets import (QApplication, QHBoxLayout, QLabel, QMenu, QProgressBar,
                              QPushButton, QSlider, QVBoxLayout, QWidget)
 
@@ -24,7 +25,7 @@ from theme_store import all_themes
 from themes import AURORA
 from system_status import read_status, label
 from bubble_layout import (ISLAND_PADDING, ISLAND_RADIUS, island_rect_state,
-                           island_state, mascot_rect)
+                           island_size, island_state, mascot_rect)
 from localization import (apply_direction, apply_font, clock_text, is_rtl,
                           load_language, save_language, translate)
 from mascot_render import mascot_pixmap
@@ -58,6 +59,197 @@ def _brand_shortcut(button, name):
     if not icon.isNull():
         button.setIcon(icon)
         button.setIconSize(QSize(16, 16))
+
+
+
+# --- shape ---------------------------------------------------------------
+# Continuous corners: an iOS-style squircle, not a circular arc. Sampling a
+# superellipse keeps the curve continuous where a rounded rect would show a
+# seam between the straight edge and the corner.
+SQUIRCLE_POWER = 5.0
+SHADOW_MARGIN = 48
+SHADOW_OFFSET = 8
+SHADOW_BLUR = 32
+COLLAPSED_RADIUS = None  # a pill: half the height
+EXPANDED_RADIUS = 28
+HOVER_SCALE = 1.02
+
+
+def _corner(cx, cy, radius, start_deg, end_deg, samples):
+    """Points along one corner, shaped as a superellipse instead of a circle."""
+    import math
+
+    points = []
+    for index in range(samples + 1):
+        angle = math.radians(start_deg + (end_deg - start_deg) * index / samples)
+        cosine, sine = math.cos(angle), math.sin(angle)
+        shaped_x = math.copysign(abs(cosine) ** (2.0 / SQUIRCLE_POWER), cosine)
+        shaped_y = math.copysign(abs(sine) ** (2.0 / SQUIRCLE_POWER), sine)
+        points.append((cx + radius * shaped_x, cy - radius * shaped_y))
+    return points
+
+
+def squircle_points(rect, radius, samples=14):
+    """The outline as ordered points, walked clockwise from the top middle."""
+    x, y, width, height = rect.x(), rect.y(), rect.width(), rect.height()
+    radius = max(0.0, min(radius, min(width, height) / 2))
+    if radius <= 0.5:
+        return [(x, y), (x + width, y), (x + width, y + height), (x, y + height)]
+    right, bottom = x + width - radius, y + height - radius
+    points = [(x + width / 2, y), (right, y)]
+    points += _corner(right, y + radius, radius, 90, 0, samples)
+    points.append((x + width, bottom))
+    points += _corner(right, bottom, radius, 0, -90, samples)
+    points.append((x + radius, y + height))
+    points += _corner(x + radius, bottom, radius, -90, -180, samples)
+    points.append((x, y + radius))
+    points += _corner(x + radius, y + radius, radius, 180, 90, samples)
+    return points
+
+
+def path_from_points(points, closed=True):
+    from PyQt6.QtGui import QPainterPath
+
+    path = QPainterPath()
+    if not points:
+        return path
+    path.moveTo(*points[0])
+    for point in points[1:]:
+        path.lineTo(*point)
+    if closed:
+        path.closeSubpath()
+    return path
+
+
+def squircle_path(rect, radius, samples=14):
+    """A continuous-corner rounded rect, walked clockwise from the top middle."""
+    return path_from_points(squircle_points(rect, radius, samples))
+
+
+def arc_path(points, fraction):
+    """The first part of the outline, measured by distance from the top middle."""
+    import math
+
+    if not points or fraction <= 0:
+        from PyQt6.QtGui import QPainterPath
+        return QPainterPath()
+    closed = points + [points[0]]
+    lengths = [math.dist(closed[index], closed[index + 1]) for index in range(len(closed) - 1)]
+    target = max(0.0, min(1.0, float(fraction))) * sum(lengths)
+    walked = 0.0
+    kept = [points[0]]
+    for index, length in enumerate(lengths):
+        if walked + length >= target:
+            ratio = 0 if length == 0 else (target - walked) / length
+            start, end = closed[index], closed[index + 1]
+            kept.append((start[0] + (end[0] - start[0]) * ratio,
+                         start[1] + (end[1] - start[1]) * ratio))
+            break
+        walked += length
+        kept.append(closed[index + 1])
+    return path_from_points(kept, closed=False)
+
+
+def shadow_image(width, height, radius, blur=SHADOW_BLUR):
+    """A soft shadow for the shape, built small and scaled up.
+
+    Qt has no blur primitive for a path, so the mask is drawn at a quarter of
+    the size, box-blurred there, and scaled back up. The image is padded by the
+    blur radius on every side, otherwise the shadow would be cut off at the
+    shape's own edge and read as a dark box.
+    """
+    from PyQt6.QtGui import QImage, QPainter, QColor
+
+    scale = 4
+    pad = blur
+    total_w, total_h = width + 2 * pad, height + 2 * pad
+    small_w, small_h = max(4, total_w // scale), max(4, total_h // scale)
+    mask = QImage(small_w, small_h, QImage.Format.Format_ARGB32)
+    mask.fill(QColor(0, 0, 0, 0))
+    painter = QPainter(mask)
+    painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+    painter.setPen(Qt.PenStyle.NoPen)
+    painter.setBrush(QColor(0, 0, 0, 255))
+    painter.drawPath(squircle_path(QRectF(pad / scale, pad / scale,
+                                          width / scale, height / scale),
+                                   radius / scale))
+    painter.end()
+    blurred = _box_blur(mask, max(1, blur // (2 * scale)))
+    return blurred.scaled(total_w, total_h, Qt.AspectRatioMode.IgnoreAspectRatio,
+                          Qt.TransformationMode.SmoothTransformation)
+
+
+def _tint(image, alpha):
+    """Colour the blurred alpha mask black at the requested opacity."""
+    from PyQt6.QtGui import QImage
+
+    out = QImage(image.width(), image.height(), QImage.Format.Format_ARGB32)
+    out.fill(QColor(0, 0, 0, 0))
+    painter = QPainter(out)
+    painter.setOpacity(alpha / 255)
+    painter.drawImage(0, 0, image)
+    painter.end()
+    return out
+
+
+def _box_blur(image, radius):
+    """Three passes of a box blur, which is a close enough gaussian here."""
+    if radius < 1:
+        return image
+    width, height = image.width(), image.height()
+    pixels = bytearray(image.bits().asstring(image.sizeInBytes()))
+    stride = image.bytesPerLine()
+    for _ in range(3):
+        for y in range(height):
+            row = y * stride
+            total = 0
+            counts = [0] * width
+            for x in range(width):
+                total += pixels[row + x * 4 + 3]
+                counts[x] = total
+            for x in range(width):
+                left = max(0, x - radius)
+                right = min(width - 1, x + radius)
+                span = right - left + 1
+                value = (counts[right] - (counts[left - 1] if left else 0)) // span
+                pixels[row + x * 4 + 3] = value
+        for x in range(width):
+            total = 0
+            counts = [0] * height
+            for y in range(height):
+                total += pixels[y * stride + x * 4 + 3]
+                counts[y] = total
+            for y in range(height):
+                top = max(0, y - radius)
+                bottom = min(height - 1, y + radius)
+                span = bottom - top + 1
+                value = (counts[bottom] - (counts[top - 1] if top else 0)) // span
+                pixels[y * stride + x * 4 + 3] = value
+    return QImage(bytes(pixels), width, height, stride, QImage.Format.Format_ARGB32).copy()
+
+
+class Spring:
+    """A spring, so the island opens and closes like something with weight."""
+
+    def __init__(self, stiffness=380.0, damping=30.0):
+        self.stiffness = stiffness
+        self.damping = damping
+        self.value = 0.0
+        self.velocity = 0.0
+
+    def step(self, target, seconds):
+        force = -self.stiffness * (self.value - target) - self.damping * self.velocity
+        self.velocity += force * seconds
+        self.value += self.velocity * seconds
+        if abs(self.value - target) < 0.001 and abs(self.velocity) < 0.01:
+            self.value = target
+            self.velocity = 0.0
+            return target
+        return self.value
+
+    @property
+    def settled(self):
+        return abs(self.velocity) < 0.01
 
 
 class MascotPortrait(QLabel):
@@ -122,7 +314,10 @@ class Island(QWidget):
         self.blur_requested = False
         self.apply_theme()
 
-        panel = QVBoxLayout(self)
+        self.body = QWidget(self)
+        self.body.setObjectName("islandBody")
+        self.body.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
+        panel = QVBoxLayout(self.body)
         panel.setContentsMargins(ISLAND_PADDING, 6, ISLAND_PADDING, 6)
         panel.setSpacing(4)
 
@@ -130,6 +325,11 @@ class Island(QWidget):
         row.setSpacing(8)
         panel.addLayout(row)
         self.detaching = False
+        self.expansion = Spring()
+        self.thin = Spring()
+        self.animating = False
+        self.shadow_cache = {}
+        self.hovered = False
         self.mascot_label = MascotPortrait(self)
         self.mascot_label.setObjectName("islandMascot")
         self.mascot_label.setAccessibleName("Abshdy companion")
@@ -203,6 +403,9 @@ class Island(QWidget):
         self.hunger = QProgressBar()
         self.hunger.setRange(0, 100)
         home.addWidget(self.hunger)
+        self.fullness_label = QLabel()
+        self.fullness_label.setObjectName("islandFullness")
+        home.addWidget(self.fullness_label)
         self.feed_button = QPushButton()
         self.feed_button.clicked.connect(self.feed)
         home.addWidget(self.feed_button)
@@ -223,16 +426,18 @@ class Island(QWidget):
         controls.addWidget(self.opacity)
         self.opacity.valueChanged.connect(self.set_opacity)
 
-        # Kept so callers (and the theme tests) can read the palette the island
-        # is drawing with; the island paints itself.
-        self.body = self
         self.shortcuts.hide()
         self.opacity_controls.hide()
+        # The body widget exists now, so the palette can reach it too.
+        self.apply_theme()
         self.retranslate()
         self.refresh_mascot()
         self.timer = QTimer(self)
         self.timer.timeout.connect(self.tick)
         self.timer.start(1000)
+        self.anim_timer = QTimer(self)
+        self.anim_timer.setInterval(16)
+        self.anim_timer.timeout.connect(self.step_animation)
         self.maximize_timer = QTimer(self)
         self.maximize_timer.timeout.connect(self.poll_desktop)
         self.maximize_timer.start(2500)
@@ -247,37 +452,131 @@ class Island(QWidget):
         if shape == self.shape and not force:
             return
         self.shape = shape
+        # The shape lands immediately; the spring drives the painted surface.
+        # Resizing a widget a frame later reflows every child and clips labels
+        # at large font scales, so the geometry is never left mid-animation.
+        self.expansion.value = 1.0 if shape == "expanded" else 0.0
+        self.expansion.velocity = 0.0
+        self.thin.value = 1.0 if shape == "slim" else 0.0
+        self.thin.velocity = 0.0
+        self.animating = False
+        if self.anim_timer.isActive():
+            self.anim_timer.stop()
         expanded = shape == "expanded"
         for widget in (self.shortcuts, self.system_label, self.opacity_controls):
             widget.setVisible(expanded)
+        # A hidden row must not be laid out at the pill's width: its buttons
+        # would report a geometry narrower than their own label.
+        self.shortcuts.setMaximumWidth(16777215 if expanded else 0)
         self.home_controls.setVisible(expanded and self.mascot is not None)
+        self.refresh_mascot()
         self.tasks_box.setVisible(expanded and bool(self.task_rows))
         self.mascot_label.setVisible(shape != "slim")
         self.clock.setVisible(shape != "slim")
         self.expand.setVisible(shape != "slim")
-        self.close_button.setVisible(shape != "slim")
+        self.close_button.setVisible(shape == "expanded")
         if expanded:
             self.refresh_status()
             self.refresh_home()
         self.place()
         self.update()
 
+    def body_size(self):
+        width, height = self.surface_size()
+        return int(round(width)), int(round(height))
+
+    def content_size(self):
+        """The island's size, measured from whatever it is showing right now.
+
+        A fixed width and height clip Arabic labels and anything at a large
+        font scale. The island grows to fit what it holds, up to the screen,
+        in both states: the clock alone needs more room at 200% than the pill
+        was ever given.
+        """
+        layout = self.body.layout() if hasattr(self, "body") else self.layout()
+        if layout is None:
+            return None
+        layout.activate()
+        hint = layout.sizeHint()
+        base_w, base_h = island_size(self.shape == "expanded")
+        width = max(base_w, hint.width())
+        height = max(base_h, hint.height())
+        screen = QApplication.primaryScreen()
+        if screen is not None:
+            available = screen.availableGeometry()
+            width = min(width, available.width() - 2 * SHADOW_MARGIN - 8)
+            height = min(height, available.height() - 2 * SHADOW_MARGIN - 8)
+        return width, height
+
+    def surface_size(self):
+        """The visible island, without the margin the shadow needs."""
+        expanded = self.expansion.value
+        thin = self.thin.value
+        collapsed_w, collapsed_h = island_size(False)
+        wide_w, wide_h = island_size(True)
+        measured = self.content_size()
+        if measured is not None:
+            collapsed_w = max(collapsed_w, measured[0])
+            collapsed_h = max(collapsed_h, measured[1])
+            wide_w, wide_h = max(wide_w, measured[0]), max(wide_h, measured[1])
+        width = (collapsed_w + (wide_w - collapsed_w) * expanded) * (1 - thin) + 180 * thin
+        height = (collapsed_h + (wide_h - collapsed_h) * expanded) * (1 - thin) + 6 * thin
+        return width, height
+
+    def surface_radius(self):
+        width, height = self.surface_size()
+        pill = height / 2
+        radius = pill + (EXPANDED_RADIUS - pill) * self.expansion.value
+        return max(1.0, radius * (1 - self.thin.value) + 3 * self.thin.value)
+
+    def surface_rect(self):
+        width, height = self.surface_size()
+        if self.hovered and self.shape != "slim":
+            width *= HOVER_SCALE
+            height *= HOVER_SCALE
+        return QRectF(SHADOW_MARGIN, SHADOW_MARGIN, width, height)
+
+    def start_animation(self):
+        self.animating = True
+        if not self.anim_timer.isActive():
+            self.anim_timer.start()
+
+    def step_animation(self):
+        target = 1.0 if self.shape == "expanded" else 0.0
+        thin_target = 1.0 if self.shape == "slim" else 0.0
+        self.expansion.step(target, 0.016)
+        self.thin.step(thin_target, 0.016)
+        self.place()
+        self.update()
+        if abs(self.expansion.value - target) < 0.001 and abs(self.thin.value - thin_target) < 0.001:
+            self.animating = False
+            self.anim_timer.stop()
+
     def place(self):
         screen = QApplication.primaryScreen()
         if screen is None:
             return
         geometry = screen.availableGeometry()
-        x, y, width, height = island_rect_state(geometry.x(), geometry.y(),
-                                                geometry.width(), self.shape)
-        self.setFixedSize(width, height)
-        self.move(x, y)
+        width, height = self.surface_size()
+        x, y, _, _ = island_rect_state(geometry.x(), geometry.y(), geometry.width(), self.shape)
+        total_w = int(round(width)) + 2 * SHADOW_MARGIN
+        total_h = int(round(height)) + 2 * SHADOW_MARGIN
+        if self.size() != QSize(total_w, total_h):
+            self.setFixedSize(total_w, total_h)
+        self.body.setGeometry(SHADOW_MARGIN, SHADOW_MARGIN,
+                              int(round(width)), int(round(height)))
+        self.move(int(round(x)) - SHADOW_MARGIN, int(round(y)) - SHADOW_MARGIN)
 
     def enterEvent(self, event):
+        self.hovered = True
         self.apply_shape(self.desired_shape())
+        self.update()
         super().enterEvent(event)
 
     def leaveEvent(self, event):
+        self.hovered = False
         self.apply_shape(self.desired_shape())
+        self.update()
         super().leaveEvent(event)
 
     def mousePressEvent(self, event):
@@ -463,19 +762,88 @@ class Island(QWidget):
     def paintEvent(self, event):
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-        theme = self.active_theme
-        surface = QColor(theme.surface)
-        radius = 3 if self.shape == "slim" else ISLAND_RADIUS
-        if self.shape == "slim":
-            surface.setAlpha(SLIM_ALPHA)
-        else:
-            surface.setAlpha(GLASS_ALPHA)
-        border = QColor(theme.accent)
-        border.setAlpha(120 if self.shape != "slim" else 160)
+        rect = self.surface_rect()
+        radius = self.surface_radius()
+        thin = self.thin.value > 0.5
+
+        if not thin:
+            # Two shadows: a wide soft one and a tight one that grounds the shape.
+            wide = self.shadow_for(int(rect.width()), int(rect.height()), radius, SHADOW_BLUR, 115)
+            if wide is not None:
+                painter.drawImage(rect.topLeft() + QPointF(-SHADOW_BLUR, -SHADOW_BLUR + SHADOW_OFFSET), wide)
+            near = self.shadow_for(int(rect.width()), int(rect.height()), radius, 8, 77, offset=2)
+            if near is not None:
+                painter.drawImage(rect.topLeft() + QPointF(-8, -8 + 2), near)
+
+        path = squircle_path(rect, radius)
+        glass = QColor(18, 18, 22)
+        glass.setAlphaF(0.55 if not thin else 0.75)
+        painter.fillPath(path, glass)
+
+        # Light from above: the border is brighter at the top edge.
+        border = QLinearGradient(rect.topLeft(), rect.bottomLeft())
+        top = 0.28 + (0.10 if self.hovered else 0.0)
+        border.setColorAt(0.0, QColor(255, 255, 255, int(255 * top)))
+        border.setColorAt(1.0, QColor(255, 255, 255, int(255 * 0.06)))
         painter.setPen(QPen(border, 1))
-        painter.setBrush(surface)
-        painter.drawRoundedRect(QRectF(0.5, 0.5, self.width() - 1, self.height() - 1), radius, radius)
+        painter.setBrush(Qt.BrushStyle.NoBrush)
+        painter.drawPath(path)
+
+        inset = squircle_path(rect.adjusted(1, 1, -1, -1), max(1.0, radius - 1))
+        painter.setPen(QPen(QColor(255, 255, 255, 31), 1))
+        painter.drawPath(inset)
+
+        self.paint_progress(painter, rect, radius)
+        self.paint_mascot_glow(painter)
         painter.end()
+
+    def paint_progress(self, painter, rect, radius):
+        """A 2px arc on the border itself, starting at the top."""
+        task = None
+        for candidate in island_tasks.load():
+            if candidate.get("state") == "running":
+                task = candidate
+                break
+        if task is None:
+            return
+        progress = task.get("progress")
+        ring = QRectF(rect).adjusted(1, 1, -1, -1)
+        accent = QColor(self.active_theme.accent)
+        painter.setPen(QPen(accent, 2))
+        painter.setBrush(Qt.BrushStyle.NoBrush)
+        points = squircle_points(ring, radius - 1)
+        track = QColor(255, 255, 255, 46)
+        painter.setPen(QPen(track, 2))
+        painter.drawPath(path_from_points(points))
+        fraction = 0.06 if progress is None else max(0.02, float(progress))
+        arc = arc_path(points, fraction)
+        glow = QColor(accent)
+        glow.setAlpha(70)
+        painter.setPen(QPen(glow, 4))
+        painter.drawPath(arc)
+        painter.setPen(QPen(accent, 2))
+        painter.drawPath(arc)
+
+    def paint_mascot_glow(self, painter):
+        """A faint blue halo so the companion sits in light, not on a card."""
+        if self.thin.value > 0.5 or self.mascot_label.isHidden():
+            return
+        centre = self.mascot_label.mapTo(self, self.mascot_label.rect().center())
+        radius = self.mascot_label.width() * 0.95
+        glow = QRadialGradient(QPointF(centre), radius)
+        glow.setColorAt(0.0, QColor(90, 140, 255, int(255 * 0.25)))
+        glow.setColorAt(1.0, QColor(90, 140, 255, 0))
+        painter.setPen(Qt.PenStyle.NoPen)
+        painter.setBrush(glow)
+        painter.drawEllipse(QPointF(centre), radius, radius)
+
+    def shadow_for(self, width, height, radius, blur=SHADOW_BLUR, alpha=115, offset=0):
+        key = (width // 2, height // 2, int(radius), blur, alpha)
+        if key not in self.shadow_cache:
+            image = shadow_image(max(2, width), max(2, height), radius, blur)
+            image = _tint(image, alpha)
+            self.shadow_cache[key] = image
+        return self.shadow_cache[key]
 
     def showEvent(self, event):
         super().showEvent(event)
@@ -490,21 +858,30 @@ class Island(QWidget):
     def apply_theme(self):
         theme = all_themes().get(load()["theme"], AURORA)
         self.active_theme = theme
-        self.setStyleSheet(
-            f"QLabel{{color:{theme.text};background:transparent;}}"
+        sheet = (
+            f"QLabel{{color:{theme.text};background:transparent;font-size:13px;font-weight:500;}}"
             f"QLabel#brand{{font-weight:800;letter-spacing:1px;}}"
             f"QPushButton{{background:{theme.accent};color:{theme.text};border:0;"
             f"border-radius:{theme.radius}px;padding:6px 10px;}}"
             f"QPushButton:hover{{background:{theme.hover};}}"
             f"QWidget#islandShortcuts QPushButton{{padding:5px 4px;}}"
             f"QPushButton#islandClose{{background:transparent;padding:2px 8px;}}"
+            f"QProgressBar{{background:rgba(255,255,255,0.10);border:0;border-radius:5px;"
+            f"height:10px;text-align:center;color:{theme.text};}}"
+            f"QProgressBar::chunk{{background:{theme.accent};border-radius:5px;}}"
             f"QPushButton#islandMore{{background:{theme.accent};padding:0;border-radius:12px;font-weight:700;}}"
             f"QPushButton#islandClose:hover{{background:{theme.hover};}}")
+        self.setStyleSheet(sheet)
+        if hasattr(self, "body"):
+            self.body.setStyleSheet(sheet)
         return theme
 
     # --- content ---------------------------------------------------------
-    def refresh_mascot(self):
-        pixmap = mascot_pixmap(self.species, self.form, 34)
+    def refresh_mascot(self, size=None):
+        if size is None:
+            size = 52 if self.shape == "expanded" else 40
+        self.mascot_label.setFixedSize(size, size)
+        pixmap = mascot_pixmap(self.species, self.form, size)
         if pixmap is None or pixmap.isNull():
             self.mascot_label.clear()
             return False
@@ -519,6 +896,7 @@ class Island(QWidget):
             self.home_controls.setVisible(False)
             return
         self.hunger.setValue(round(nutrition.fullness))
+        self.fullness_label.setText(f"{round(nutrition.fullness)}%")
         self.hunger.setToolTip(nutrition.label)
         self.feed_button.setEnabled(nutrition.basket > 0 and nutrition.fullness < 95
                                     and not getattr(self.mascot, "feedback_until", None))
@@ -648,7 +1026,7 @@ class Island(QWidget):
         self.close_button.setText(text("bubble_close"))
         self.close_button.setAccessibleName(text("bubble_close_hint"))
         self.opacity_label.setText(text("opacity"))
-        self.hunger.setFormat(text("fullness"))
+        self.hunger.setTextVisible(False)
         self.feed_button.setText(text("feed_snack"))
         self.refill_button.setText(text("refill_bowl"))
         for key, string_key in (("Workspace", "workspace"), ("Mascot Studio", "mascot_studio"),
