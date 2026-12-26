@@ -87,7 +87,7 @@ esac''')
         self.assertTrue(WALLPAPER.is_file())
         self.assertTrue((CHROOT / "etc/skel" / STATE / "desktop-defaults.pending").is_file())
         self.assertIn("libglib2.0-bin", (ROOT / "config/package-lists/rawya.list.chroot").read_text().splitlines())
-        for component in ("wallpaper", "panel"):
+        for component in ("wallpaper", "panel", "launcher"):
             config = configparser.ConfigParser(interpolation=None)
             config.read(AUTOSTART / f"abo-rawya-desktop-{component}.desktop", encoding="utf-8")
             entry = config["Desktop Entry"]

@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Abo Rawya application menu
+Name[ar]=قائمة تطبيقات أبو راوية
+Comment=Brand the existing Plasma application menu for a new profile
+Comment[ar]=يضيف شعار أبو راوية لقائمة التطبيقات في الحساب الجديد
+Exec=/bin/sh /usr/lib/abo-rawya/desktop_launcher.sh
+OnlyShowIn=KDE;
+Terminal=false
+NoDisplay=true
