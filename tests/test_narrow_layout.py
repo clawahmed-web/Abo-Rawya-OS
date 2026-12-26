@@ -61,6 +61,12 @@ class NarrowLayoutTests(unittest.TestCase):
         else:
             os.environ["XDG_CONFIG_HOME"] = self._previous
 
+    def _write_prefs(self, **values):
+        import json
+        path = Path(os.environ["XDG_CONFIG_HOME"]) / "abo-rawya" / "preferences.json"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(values), encoding="utf-8")
+
     def _open(self, module, class_name):
         window = getattr(module, class_name)()
         window.resize(*SMALL)
@@ -107,6 +113,33 @@ class NarrowLayoutTests(unittest.TestCase):
                 window.close()
                 app.processEvents()
         self.assertEqual(clipped, [], "clipped text:\n" + "\n".join(clipped))
+
+    def test_arabic_windows_also_fit_and_are_not_clipped(self):
+        """Arabic labels are longer than the English ones they replace."""
+        self._write_prefs(interface_language="ar")
+        clipped = []
+        for name, module, class_name in _windows():
+            window = self._open(module, class_name)
+            try:
+                if name not in OVERLAYS:
+                    hint = window.minimumSizeHint()
+                    if hint.width() > SMALL[0] or hint.height() > SMALL[1]:
+                        clipped.append(f"{name}: needs {hint.width()}x{hint.height()} in Arabic")
+                for child in _visible_children(window):
+                    if not isinstance(child, (QPushButton, QLabel)):
+                        continue
+                    text = (child.text() if hasattr(child, "text") else "") or ""
+                    if not text.strip():
+                        continue
+                    if isinstance(child, QLabel) and child.wordWrap():
+                        continue
+                    if child.sizeHint().width() > child.width() + 2:
+                        clipped.append(f"{name}: '{text[:30]}' wants "
+                                       f"{child.sizeHint().width()}px, has {child.width()}px")
+            finally:
+                window.close()
+                app.processEvents()
+        self.assertEqual(clipped, [], "Arabic layout problems:\n" + "\n".join(clipped))
 
     def test_no_visible_widget_escapes_its_parent(self):
         escaped = []

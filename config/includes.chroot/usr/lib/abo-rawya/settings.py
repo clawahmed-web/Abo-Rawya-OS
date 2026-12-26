@@ -1,7 +1,7 @@
 import sys
 import navlog
 from PyQt6.QtCore import QLocale,Qt
-from PyQt6.QtWidgets import QApplication,QWidget,QVBoxLayout,QFormLayout,QCheckBox,QSpinBox,QDoubleSpinBox,QPushButton,QLabel,QComboBox,QMessageBox
+from PyQt6.QtWidgets import QApplication,QWidget,QScrollArea,QFrame,QVBoxLayout,QFormLayout,QCheckBox,QSpinBox,QDoubleSpinBox,QPushButton,QLabel,QComboBox,QMessageBox
 from preferences import load,save,DEFAULTS
 from file_manager import set_default,available
 from file_manager_setup import FileManagerSetup
@@ -22,7 +22,13 @@ class Settings(QWidget):
 
     def __init__(self):
         super().__init__();self.language=load_language();self.setWindowTitle(_t("Rawya Design Studio — Controls"));self.resize(440,380)
-        outer=QVBoxLayout(self);self.intro=QLabel(_t("Personalize your interactive workspace"));outer.addWidget(self.intro)
+        dialog_layout=QVBoxLayout(self)
+        # The controls scroll so the window still fits a small screen, in Arabic
+        # too, where every label is longer than its English counterpart.
+        self.scroll=QScrollArea();self.scroll.setWidgetResizable(True);self.scroll.setFrameShape(QFrame.Shape.NoFrame)
+        body=QWidget();outer=QVBoxLayout(body);outer.setContentsMargins(0,0,0,0)
+        self.scroll.setWidget(body);dialog_layout.addWidget(self.scroll,1)
+        self.intro=QLabel(_t("Personalize your interactive workspace"));outer.addWidget(self.intro)
         form=QFormLayout();self.form=form;outer.addLayout(form)
         self.mascot=QCheckBox();self.bubble=QCheckBox();self.motion=QCheckBox()
         self.size=QSpinBox();self.size.setRange(48,180);self.size.setSuffix(" px")
@@ -39,7 +45,7 @@ class Settings(QWidget):
         modes=QPushButton(_t("Installation modes | مودات التثبيت"));modes.clicked.connect(self.open_installation_modes);outer.addWidget(modes)
         storage=QPushButton(_t("Storage preflight — read-only"));storage.clicked.connect(self.open_storage_preflight);outer.addWidget(storage)
         self.lab_button=QPushButton(_t("Cybersecurity Lab | معمل الأمن السيبراني"));self.lab_button.clicked.connect(self.open_defensive_lab);outer.addWidget(self.lab_button)
-        apply=QPushButton(_t("Save settings"));apply.setAccessibleName(_t("Save settings"));apply.clicked.connect(self.apply);outer.addWidget(apply)
+        apply=QPushButton(_t("Save settings"));apply.setAccessibleName(_t("Save settings"));apply.clicked.connect(self.apply);dialog_layout.addWidget(apply)
         from PyQt6.QtGui import QKeySequence,QShortcut
         save_shortcut=QShortcut(QKeySequence.StandardKey.Save,self);save_shortcut.activated.connect(self.apply)
         reset=QPushButton(_t("Reset controls"));reset.clicked.connect(lambda:self.fill(DEFAULTS));outer.addWidget(reset)
