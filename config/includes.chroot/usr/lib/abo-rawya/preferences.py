@@ -1,4 +1,4 @@
-import json,os,tempfile,fcntl
+import json,os,tempfile,fcntl,time
 from contextlib import contextmanager
 from copy import deepcopy
 from pathlib import Path
@@ -51,7 +51,14 @@ def _locked(path):
     path.parent.mkdir(parents=True,exist_ok=True,mode=0o700)
     fd=os.open(str(path)+".lock",os.O_CREAT|os.O_WRONLY|os.O_NOFOLLOW|os.O_CLOEXEC,0o600)
     try:
-        fcntl.flock(fd,fcntl.LOCK_EX|fcntl.LOCK_NB)
+        deadline=time.monotonic()+2.0
+        while True:
+            try:
+                fcntl.flock(fd,fcntl.LOCK_EX|fcntl.LOCK_NB);break
+            except BlockingIOError:
+                # Another window is saving; wait briefly instead of losing the write.
+                if time.monotonic()>=deadline:raise BlockingIOError("Preferences are busy in another window") from None
+                time.sleep(.02)
         yield
     finally:
         os.close(fd)
@@ -90,7 +97,8 @@ def save(values,path=None):
     with _locked(path):
         try:current=_read_for_write(path)
         except ProfileStateError as error:raise OSError("Cannot safely save preferences") from error
-        latest=validate(values)
+        merged=dict(current);merged.update(values)
+        latest=validate(merged)
         for key in FIELDS:
             latest[key]=deepcopy(current[key])
         return _replace(latest,path)
