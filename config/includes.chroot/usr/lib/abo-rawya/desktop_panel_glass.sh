@@ -5,13 +5,12 @@ set -u
 # Plasma stores a panel's opacity in its application config, under
 # [PlasmaViews][Panel <id>], key panelOpacity: 0 adaptive, 1 opaque,
 # 2 translucent. The running panel only reads it when it is created, so the
-# value is written first and then applied with a single plasmashell restart,
-# once per profile.
+# value is written for the next session and nothing is restarted.
 #
-# KWin blurs whatever sits behind a translucent panel, so the panel reads as
-# glass rather than as a flat colour. If no compositor is running the panel
-# keeps a solid background, which is the readable outcome rather than a
-# see-through one.
+# An earlier version quit plasmashell to apply it immediately. That left the
+# session with no desktop at all: the shell did not come back, so there was no
+# wallpaper and no panel, only the autostart applications. A setting that
+# applies at next login is worth far more than a desktop that disappears.
 state="${XDG_STATE_HOME:-$HOME/.local/state}/abo-rawya"
 marker="$state/panel-glass.done"
 config="${XDG_CONFIG_HOME:-$HOME/.config}/plasma-org.kde.plasma.desktop-appletsrc"
@@ -39,19 +38,4 @@ done
 
 mkdir -p "$state" 2>/dev/null || true
 (umask 077; : > "$marker") 2>/dev/null || true
-
-# Apply it: one restart, then wait for the shell to come back. The session
-# keeps running either way.
-if command -v kquitapp6 >/dev/null 2>&1; then
-    kquitapp6 plasmashell >/dev/null 2>&1 || true
-    attempt=0
-    while [ "$attempt" -lt 20 ]; do
-        if pgrep -x plasmashell >/dev/null 2>&1; then
-            exit 0
-        fi
-        attempt=$((attempt + 1))
-        [ "$attempt" -eq 3 ] && { plasmashell >/dev/null 2>&1 & }
-        sleep 1
-    done
-fi
 exit 0
