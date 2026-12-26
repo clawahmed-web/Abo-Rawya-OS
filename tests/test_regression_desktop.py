@@ -15,15 +15,18 @@ LIB = Path(__file__).resolve().parents[1] / "config/includes.chroot/usr/lib/abo-
 sys.path.insert(0, str(LIB))
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from PyQt6.QtWidgets import QApplication  # noqa: E402
+try:
+    from PyQt6.QtWidgets import QApplication
+except ModuleNotFoundError as exc:  # the source-only review jobs have no Qt
+    raise unittest.SkipTest("PyQt6 is not installed here") from exc
 
-import favorites  # noqa: E402
-import file_manager  # noqa: E402
-import hub  # noqa: E402
-import preferences  # noqa: E402
-import theme_editor  # noqa: E402
-import theme_store  # noqa: E402
-from themes import PRESETS, AURORA, LAYOUTS, DOCKS  # noqa: E402
+import favorites
+import file_manager
+import hub
+import preferences
+import theme_editor
+import theme_store
+from themes import PRESETS, AURORA, LAYOUTS, DOCKS
 
 app = QApplication.instance() or QApplication(sys.argv)
 
