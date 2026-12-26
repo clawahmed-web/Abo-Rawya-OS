@@ -495,6 +495,7 @@ class Island(QWidget):
         extra.addStretch()
         self.language_button = QPushButton()
         self.language_button.setObjectName("islandQuiet")
+        _brand_shortcut(self.language_button, "language")
         self.language_button.setAccessibleName("Switch interface language")
         self.language_button.clicked.connect(self.toggle_language)
         extra.addWidget(self.language_button)
@@ -1241,8 +1242,13 @@ class Island(QWidget):
                 self.shortcut_buttons[key].setText(text(string_key))
         self.subtitle.setText(text("island_subtitle"))
         self.clock.hide()
-        self.language_button.setText("English" if is_rtl(self.language) else "العربية")
+        # The button names the language it is in, not the one it would switch
+        # to: an Arabic interface should not carry an English word on it.
+        self.language_button.setText(text("language_name"))
+        self.language_button.setAccessibleName(text("language"))
         self.language_button.setToolTip(text("language"))
+        for key, cell in self.stat_cells.items():
+            cell.title.setText(text("stat_" + key))
         apply_font(self, self.language)
         apply_direction(self, self.language)
         self.tick()
