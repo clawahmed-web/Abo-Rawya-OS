@@ -88,7 +88,12 @@ def parse_lsblk_inventory(payload, max_bytes=_MAX_INPUT_BYTES):
         child_summaries = [walk(child, depth + 1, all_mounts) for child in children]
 
         if kind != "disk":
-            return {"mountpoints": all_mounts}
+            # Mounts live at any depth below a partition (LUKS, LVM, RAID), so a
+            # child's mounts have to travel up with its own.
+            merged = set(all_mounts)
+            for child in child_summaries:
+                merged.update(child["mountpoints"])
+            return {"mountpoints": merged}
 
         model = node.get("model") or ""
         transport = node.get("tran") or ""
