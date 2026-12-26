@@ -224,6 +224,7 @@ def apply_direction(widget, language=None):
 
 _WINDOWS_BRIDGE_AR = {
     "Choose your companion — {count} appearances": "اختار رفيقك — {count} شكل",
+    " · {distinct} different drawings": " · منهم {distinct} رسمة مختلفة",
     'grid': 'شبكة',
     'list': 'قائمة',
     'compact': 'مضغوط',

@@ -72,3 +72,19 @@ def coverage():
     from mascot_catalog import SPECIES
     present=[s for s in SPECIES if species_assets(s)]
     return present,sum(len(v) for v in _MANIFEST.values()),[s for s in SPECIES if not species_assets(s)]
+
+def distinct_artwork():
+    """(selectable appearances, distinct drawings, per-animal breakdown).
+
+    The catalog offers every mode for every animal, but the approved pack does
+    not ship a drawing for all of them: a mode the pack lacks shows that
+    animal's normal view. Counting selectable appearances alone would tell the
+    user there are more drawings than the pack actually holds.
+    """
+    from mascot_catalog import SPECIES, FORMS
+    per={}
+    for species in SPECIES:
+        paths={str(asset_file(species, mode)) for mode in FORMS}
+        per[species]=(len(paths), len(FORMS))
+    appearances=len(SPECIES)*len(FORMS)
+    return appearances, sum(v[0] for v in per.values()), per

@@ -56,6 +56,21 @@ class MascotAssetTests(unittest.TestCase):
                     misses.append(f"{species}/{mode}: anchor at {x},{y} is transparent (alpha {alpha})")
         self.assertEqual(misses, [], "anchors off the character:\n" + "\n".join(misses))
 
+    def test_the_drawing_count_is_not_inflated(self):
+        """The studio must not claim more drawings than the pack holds."""
+        appearances, drawings, per = mascot_assets.distinct_artwork()
+        self.assertEqual(appearances, len(SPECIES) * len(FORMS))
+        self.assertEqual(drawings, sum(count for count, _ in per.values()))
+        real = set()
+        for species in SPECIES:
+            for mode in FORMS:
+                real.add(str(mascot_assets.asset_file(species, mode)))
+        self.assertEqual(drawings, len(real))
+        self.assertLessEqual(drawings, appearances)
+        for species, (count, modes) in per.items():
+            self.assertGreaterEqual(count, 1, f"{species} has no artwork")
+            self.assertEqual(modes, len(FORMS))
+
     def test_every_manifest_mode_is_a_catalog_mode(self):
         for species, modes in mascot_assets._MANIFEST.items():
             for mode in modes:

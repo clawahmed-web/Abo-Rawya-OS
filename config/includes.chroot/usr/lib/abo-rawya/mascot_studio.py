@@ -7,6 +7,7 @@ from PyQt6.QtWidgets import QApplication,QWidget,QVBoxLayout,QHBoxLayout,QFormLa
 from mascot_catalog import SPECIES,FORMS,MascotSelection
 from mascot_art import draw_body
 import mascot_assets
+from mascot_assets import distinct_artwork
 from preferences import load,save
 from signature_motion import PROFILES,sample,motion_name
 from mascot_references import reference_path,import_reference
@@ -54,7 +55,13 @@ class MascotStudio(QWidget):
         super().__init__();self.setWindowTitle(_t("Abshdy — Mascot Studio"));self.resize(680,430)
         self.setStyleSheet("QWidget{background:#19233f;color:#eff4ff;font-size:15px;} QComboBox,QPushButton{background:#5147ab;border:1px solid #7b83de;border-radius:10px;padding:10px;} QPushButton:hover{background:#5c68bd;}")
         prefs=load();self.initial=MascotSelection(prefs["mascot_species"],prefs["mascot_form"])
-        outer=QVBoxLayout(self);outer.addWidget(QLabel(_t("Choose your companion — {count} appearances").format(count=len(SPECIES)*len(FORMS))))
+        outer=QVBoxLayout(self)
+        appearances, drawings, _ = distinct_artwork()
+        header = QLabel(_t("Choose your companion — {count} appearances").format(count=appearances))
+        if drawings != appearances:
+            # Say what the pack really holds: some modes reuse another drawing.
+            header.setText(header.text() + _t(" · {distinct} different drawings").format(distinct=drawings))
+        outer.addWidget(header)
         row=QHBoxLayout();outer.addLayout(row)
         self.preview=Preview(self.initial);row.addWidget(self.preview,1)
         controls=QVBoxLayout();row.addLayout(controls,1)
