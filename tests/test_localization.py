@@ -141,6 +141,32 @@ class BubbleArabicTests(unittest.TestCase):
         self.assertEqual(load_language(), "en")
         bubble.close()
 
+    def test_hub_speaks_arabic_and_flips_to_rtl(self):
+        from PyQt6.QtCore import Qt
+        from hub import Hub
+
+        save_language("ar")
+        hub = Hub(launcher=lambda *a: (True, 1))
+        self.assertEqual(hub.buttons["Windows Bridge"].text(), "جسر ويندوز")
+        self.assertEqual(hub.search.placeholderText(), "دوّر على برنامج…")
+        self.assertEqual(hub.layoutDirection(), Qt.LayoutDirection.RightToLeft)
+        hub.search.setText("mascot")
+        self.assertIn("مطابق", hub.status.text())
+        self.assertTrue(hub.toggle_language())
+        self.assertEqual(hub.buttons["Windows Bridge"].text(), "Windows Bridge")
+        self.assertEqual(hub.layoutDirection(), Qt.LayoutDirection.LeftToRight)
+        hub.close()
+
+    def test_hub_favorites_keep_english_keys_when_arabic(self):
+        from hub import Hub
+
+        save_language("ar")
+        hub = Hub(launcher=lambda *a: (True, 1))
+        hub.set_favorites(["Files", "Browser"], persist=False)
+        self.assertEqual(set(hub.dock_buttons), {"Files", "Browser"})
+        self.assertEqual(hub.dock_buttons["Files"].text(), "الملفات")
+        hub.close()
+
     def test_settings_row_persists_the_language(self):
         from settings import Settings
 

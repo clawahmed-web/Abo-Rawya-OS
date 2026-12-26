@@ -34,7 +34,36 @@ STRINGS = {
     "reset_controls": {"en": "Reset controls", "ar": "إرجاع الإعدادات"},
     "saved_restart": {"en": "Saved. Restart components to apply.", "ar": "اتحفظ. أعد تشغيل المكوّنات للتطبيق."},
     "files_opened": {"en": "File manager opened", "ar": "اتفتح مدير الملفات"},
+    "hub_window": {"en": "Abo Rawya — Workspace", "ar": "أبو راوي — مساحة العمل"},
+    "hub_subtitle": {"en": "Your personal workspace", "ar": "مساحة عملك الشخصية"},
+    "hub_search": {"en": "Find an app…", "ar": "دوّر على برنامج…"},
+    "hub_undo": {"en": "Undo theme change", "ar": "رجّع تغيير الثيم"},
+    "hub_import": {"en": "Import theme JSON", "ar": "استيراد ثيم JSON"},
+    "hub_export": {"en": "Export current theme", "ar": "تصدير الثيم الحالي"},
+    "hub_edit_dock": {"en": "Edit dock favorites", "ar": "تعديل المفضلة في الشريط"},
+    "hub_favorites_title": {"en": "Choose up to six favorites", "ar": "اختار لحد ستة مفضلين"},
+    "hub_ready": {"en": "Ready", "ar": "جاهز"},
+    "hub_matching": {"en": "{count} matching apps", "ar": "{count} برنامج مطابق"},
     "files_unavailable": {"en": "Selected file manager unavailable", "ar": "مدير الملفات المختار غير متاح"},
+}
+
+APP_NAMES = {
+    "Files": {"en": "Files", "ar": "الملفات"},
+    "Browser": {"en": "Browser", "ar": "المتصفح"},
+    "System Settings": {"en": "System Settings", "ar": "إعدادات النظام"},
+    "Top Bubble": {"en": "Top Bubble", "ar": "الفقاعة العلوية"},
+    "Abshdy Mascot": {"en": "Abshdy Mascot", "ar": "الشخصية أبشدي"},
+    "Mascot Studio": {"en": "Mascot Studio", "ar": "استوديو الشخصية"},
+    "Mascot Playground": {"en": "Mascot Playground", "ar": "ملعب الشخصية"},
+    "Document Reader": {"en": "Document Reader", "ar": "قارئ المستندات"},
+    "Reversible Trash": {"en": "Reversible Trash", "ar": "سلة قابلة للرجوع"},
+    "Developer Studio": {"en": "Developer Studio", "ar": "استوديو المطوّر"},
+    "Behavior Studio": {"en": "Behavior Studio", "ar": "استوديو السلوك"},
+    "Theme Editor": {"en": "Theme Editor", "ar": "محرر الثيمات"},
+    "Design Studio": {"en": "Design Studio", "ar": "استوديو التصميم"},
+    "Windows Bridge": {"en": "Windows Bridge", "ar": "جسر ويندوز"},
+    "Android Manager": {"en": "Android Manager", "ar": "مدير أندرويد"},
+    "Universal Runtime": {"en": "Universal Runtime", "ar": "مشغّل التطبيقات"},
 }
 
 # Arabic weekday names, indexed by Qt's dayOfWeek (1 = Monday).
@@ -65,6 +94,15 @@ def label(text, language=None):
         if entry.get(DEFAULT_LANGUAGE) == text:
             return translate(key, language)
     return text
+
+
+def app_name(name, language=None):
+    """Display name for a hub application. Unknown names are shown as they are."""
+    entry = APP_NAMES.get(name)
+    if not isinstance(entry, dict):
+        return name
+    language = normalize(language)
+    return entry.get(language) or entry.get(DEFAULT_LANGUAGE) or name
 
 
 def clock_text(datetime, language=None):

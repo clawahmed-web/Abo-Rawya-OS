@@ -10,6 +10,7 @@ from preferences import load,save
 from file_manager import launch_plan as file_manager_plan
 from file_manager_setup import FileManagerSetup
 from favorites import validate_favorites
+from localization import translate,app_name,load_language,save_language,apply_direction,is_rtl
 
 ROOT = Path(__file__).resolve().parent
 APPS = {
@@ -35,6 +36,7 @@ class Hub(QWidget):
     def __init__(self, launcher=None):
         super().__init__()
         self.launcher = launcher or QProcess.startDetached
+        self.language = load_language()
         self.setWindowTitle("Abo Rawya — Workspace")
         self.resize(760, 510)
         self.theme=AURORA
@@ -43,15 +45,16 @@ class Hub(QWidget):
         title = QLabel("Abo Rawya OS")
         title.setStyleSheet("font-size:32px;font-weight:bold;")
         layout.addWidget(title)
-        layout.addWidget(QLabel("Your personal workspace"))
+        self.subtitle=QLabel("Your personal workspace");layout.addWidget(self.subtitle)
         self.search=QLineEdit();self.search.setPlaceholderText("Find an app…");layout.addWidget(self.search)
         self.theme_choice=QComboBox()
         self.themes=all_themes()
         for theme in self.themes.values():self.theme_choice.addItem(theme.name,theme.id)
         layout.addWidget(self.theme_choice)
         self.undo_button=QPushButton("Undo theme change");self.undo_button.setEnabled(False);self.undo_button.clicked.connect(self.undo_theme);layout.addWidget(self.undo_button)
-        import_button=QPushButton("Import theme JSON");import_button.clicked.connect(self.import_dialog);layout.addWidget(import_button)
-        export_button=QPushButton("Export current theme");export_button.clicked.connect(self.export_dialog);layout.addWidget(export_button)
+        import_button=self.import_button=QPushButton("Import theme JSON");import_button.clicked.connect(self.import_dialog);layout.addWidget(import_button)
+        export_button=self.export_button=QPushButton("Export current theme");export_button.clicked.connect(self.export_dialog);layout.addWidget(export_button)
+        self.language_button=QPushButton();self.language_button.setAccessibleName("Switch interface language");self.language_button.clicked.connect(self.toggle_language);layout.addWidget(self.language_button)
         grid = self.grid = QGridLayout()
         self.buttons = {}
         for index, (label, (program, arguments)) in enumerate(APPS.items()):
@@ -68,7 +71,7 @@ class Hub(QWidget):
         self.dock_bottom=QHBoxLayout();layout.addLayout(self.dock_bottom)
         self.dock_buttons={}
         self.set_favorites(load()["favorites"],persist=False)
-        edit=QPushButton("Edit dock favorites");edit.clicked.connect(self.edit_favorites);layout.addWidget(edit)
+        edit=self.edit_button=QPushButton("Edit dock favorites");edit.clicked.connect(self.edit_favorites);layout.addWidget(edit)
         self.status = QLabel("Ready")
         self.status.setWordWrap(True)
         layout.addWidget(self.status)
@@ -77,7 +80,27 @@ class Hub(QWidget):
         self.apply_theme(self.themes[self.theme_choice.currentData()])
         self.theme_choice.currentIndexChanged.connect(self.select_theme)
         self.search.textChanged.connect(self.filter_apps)
+        self.retranslate()
 
+    def retranslate(self):
+        t=lambda key:translate(key,self.language)
+        self.setWindowTitle(t("hub_window"))
+        self.subtitle.setText(t("hub_subtitle"))
+        self.search.setPlaceholderText(t("hub_search"))
+        self.undo_button.setText(t("hub_undo"))
+        self.import_button.setText(t("hub_import"))
+        self.export_button.setText(t("hub_export"))
+        self.edit_button.setText(t("hub_edit_dock"))
+        for name,button in self.buttons.items():button.setText(app_name(name,self.language))
+        for name,button in getattr(self,"dock_buttons",{}).items():button.setText(app_name(name,self.language))
+        self.language_button.setText("English" if is_rtl(self.language) else "العربية")
+        self.language_button.setToolTip(t("language"))
+        if not self.search.text().strip():self.status.setText(t("hub_ready"))
+        apply_direction(self,self.language)
+    def toggle_language(self):
+        try:save_language("en" if is_rtl(self.language) else "ar")
+        except (OSError,ValueError):return False
+        self.language=load_language();self.retranslate();self.filter_apps(self.search.text());return True
     def set_favorites(self,names,persist=True):
         selected=validate_favorites(names,APPS)
         for b in self.dock_buttons.values():
@@ -87,22 +110,23 @@ class Hub(QWidget):
         target={"left":self.dock_left,"right":self.dock_right,"bottom":self.dock_bottom}[self.theme.dock]
         for label in selected:
             program,args=APPS[label];b=QPushButton(label);b.clicked.connect(lambda _=False,n=label,e=program,a=args:self.launch(n,e,a))
-            self.dock_buttons[label]=b;target.addWidget(b)
+            b.setText(app_name(label,self.language));self.dock_buttons[label]=b;target.addWidget(b)
         if persist:
             p=load();p["favorites"]=selected;save(p)
     def edit_favorites(self):
-        dialog=QDialog(self);dialog.setWindowTitle("Choose up to six favorites")
+        dialog=QDialog(self);dialog.setWindowTitle(translate("hub_favorites_title",self.language));apply_direction(dialog,self.language)
         layout=QVBoxLayout(dialog);items=QListWidget();layout.addWidget(items)
         for name in APPS:
-            item=QListWidgetItem(name);item.setFlags(item.flags()|Qt.ItemFlag.ItemIsUserCheckable)
+            item=QListWidgetItem(app_name(name,self.language));item.setData(Qt.ItemDataRole.UserRole,name);item.setFlags(item.flags()|Qt.ItemFlag.ItemIsUserCheckable)
             item.setCheckState(Qt.CheckState.Checked if name in self.dock_buttons else Qt.CheckState.Unchecked);items.addItem(item)
         buttons=QDialogButtonBox(QDialogButtonBox.StandardButton.Ok|QDialogButtonBox.StandardButton.Cancel);layout.addWidget(buttons)
         buttons.accepted.connect(dialog.accept);buttons.rejected.connect(dialog.reject)
-        if dialog.exec()==QDialog.DialogCode.Accepted:self.set_favorites([items.item(i).text() for i in range(items.count()) if items.item(i).checkState()==Qt.CheckState.Checked])
+        if dialog.exec()==QDialog.DialogCode.Accepted:self.set_favorites([items.item(i).data(Qt.ItemDataRole.UserRole) or items.item(i).text() for i in range(items.count()) if items.item(i).checkState()==Qt.CheckState.Checked])
     def filter_apps(self,text):
         query=text.strip().casefold()
         for name,button in self.buttons.items():button.setVisible(query in name.casefold())
-        self.status.setText(str(sum(query in n.casefold() for n in self.buttons))+" matching apps")
+        count=sum(query in n.casefold() or query in app_name(n,self.language).casefold() for n in self.buttons)
+        self.status.setText(translate("hub_ready",self.language) if not query else translate("hub_matching",self.language).format(count=count))
     def select_theme(self,*_):
         theme=self.themes[self.theme_choice.currentData()]
         if theme.id!=self.theme.id:self.previous_theme=self.theme
