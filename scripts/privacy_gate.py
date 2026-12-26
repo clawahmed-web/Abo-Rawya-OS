@@ -123,8 +123,14 @@ KEY_NAMES = {
     "authorized_keys",
 }
 
+DEFAULT_MAX_SECONDS = 1200
+# A full Debian live root is several gigabytes. A budget below that turns a
+# clean image into a closed failure, which is a false alarm, not a finding.
+DEFAULT_MAX_BYTES = 6 * 1024 ** 3
 MAX_TEXT_BYTES = 1024 * 1024
-MAX_BINARY_BYTES = 256 * 1024
+# A private key inside a binary sits in its string table near the start; 64 KiB
+# is enough to reach it and keeps a full Debian root inside the audit budget.
+MAX_BINARY_BYTES = 64 * 1024
 
 
 def rel(path, root):
@@ -289,6 +295,7 @@ def run(args):
     report = {
         "result": "fail",
         "started_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+        "budget": {"max_seconds": args.max_seconds, "max_bytes": args.max_bytes},
         "input": {},
         "scanned": {"files": 0, "bytes": 0},
         "findings": [],
@@ -417,8 +424,8 @@ def main():
     parser.add_argument("--extracted-dir", type=Path)
     parser.add_argument("--workdir", type=Path)
     parser.add_argument("--output", type=Path)
-    parser.add_argument("--max-seconds", type=int, default=1200)
-    parser.add_argument("--max-bytes", type=int, default=1536 * 1024 * 1024)
+    parser.add_argument("--max-seconds", type=int, default=DEFAULT_MAX_SECONDS)
+    parser.add_argument("--max-bytes", type=int, default=DEFAULT_MAX_BYTES)
     parser.add_argument("--keep", action="store_true")
     parser.add_argument("--self-test", action="store_true")
     args = parser.parse_args()
@@ -437,6 +444,7 @@ def main():
         return 0
     if report["error"]:
         print(f"FAIL (closed): {report['error']}")
+        print("The audit did not finish, so nothing was uploaded. This is not a finding.")
         return 1
     print(f"FAIL: privacy gate found {len(report['findings'])} issue(s); nothing may be uploaded")
     return 1

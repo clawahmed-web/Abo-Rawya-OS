@@ -87,6 +87,13 @@ class PrivacyGateTests(unittest.TestCase):
         report = self.assertResult({"usr/lib/abo-rawya/blob.bin": blob}, "fail")
         self.assertIn("private_key_block", {f["rule"] for f in report["findings"]})
 
+    def test_the_budget_covers_a_full_debian_image(self):
+        # A real live root is several gigabytes; a budget below that turns a
+        # clean image into a closed failure, which is what happened once.
+        self.assertGreaterEqual(privacy_gate.DEFAULT_MAX_BYTES, 4 * 1024 ** 3)
+        self.assertGreaterEqual(privacy_gate.DEFAULT_MAX_SECONDS, 900)
+        self.assertGreaterEqual(privacy_gate.MAX_BINARY_BYTES, 32 * 1024)
+
     def test_missing_input_fails_closed(self):
         report = gate(Path("/nonexistent-tree-for-privacy-gate"))
         self.assertEqual(report["result"], "fail")
