@@ -5,7 +5,8 @@ from pathlib import Path
 from PyQt6.QtCore import Qt, QProcess, QTimer
 from PyQt6.QtWidgets import (QDialog, QVBoxLayout, QHBoxLayout, QLabel, QPushButton,
                             QComboBox, QTableWidget, QTableWidgetItem, QHeaderView,
-                            QAbstractItemView, QGroupBox, QLineEdit, QCheckBox, QFileDialog)
+                            QAbstractItemView, QGroupBox, QLineEdit, QCheckBox, QFileDialog,
+                            QScrollArea, QFrame, QWidget)
 from defense_lab import LAB_PACKAGES, validate_expected, LabError
 from preferences import load,save
 from localization import dialog_language
@@ -81,7 +82,8 @@ class DefensiveLab(QDialog):
         self.timer.setSingleShot(True)
         self.timer.timeout.connect(self.timed_out)
 
-        outer = QVBoxLayout(self)
+        dialog_layout = QVBoxLayout(self)
+        outer = dialog_layout
         lang_row = QHBoxLayout()
         self.language_label = QLabel()
         self.language = QComboBox()
@@ -91,6 +93,17 @@ class DefensiveLab(QDialog):
         lang_row.addWidget(self.language)
         lang_row.addStretch()
         outer.addLayout(lang_row)
+        # Everything below the language row scrolls, so the dialog still fits a
+        # small screen instead of forcing a height the display does not have.
+        self.scroll = QScrollArea()
+        self.scroll.setWidgetResizable(True)
+        self.scroll.setFrameShape(QFrame.Shape.NoFrame)
+        body = QWidget()
+        body_layout = QVBoxLayout(body)
+        body_layout.setContentsMargins(0, 0, 0, 0)
+        self.scroll.setWidget(body)
+        dialog_layout.addWidget(self.scroll, 1)
+        outer = body_layout
         self.intro = self.wrapped()
         self.profile = self.wrapped()
         outer.addWidget(self.intro)
@@ -150,7 +163,7 @@ class DefensiveLab(QDialog):
         outer.addWidget(self.planned)
         self.close_button = QPushButton()
         self.close_button.clicked.connect(self.reject)
-        outer.addWidget(self.close_button)
+        dialog_layout.addWidget(self.close_button)
         self.language.currentIndexChanged.connect(self.render)
         self.language.blockSignals(True)
         self.language.setCurrentIndex(self.language.findData(dialog_language(prefs.get("installation_modes_language"))))

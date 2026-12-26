@@ -4,7 +4,7 @@ import window_keys
 from localization import localize
 from dataclasses import replace
 from PyQt6.QtWidgets import QLabel
-from PyQt6.QtWidgets import QWidget,QVBoxLayout,QFormLayout,QLineEdit,QComboBox,QSpinBox,QCheckBox,QPushButton,QLabel,QApplication,QColorDialog,QHBoxLayout
+from PyQt6.QtWidgets import QWidget,QScrollArea,QFrame,QVBoxLayout,QFormLayout,QLineEdit,QComboBox,QSpinBox,QCheckBox,QPushButton,QLabel,QApplication,QColorDialog,QHBoxLayout
 from PyQt6.QtGui import QColor
 from themes import AURORA,Theme,LAYOUTS,DOCKS
 from theme_store import install_theme
@@ -16,7 +16,13 @@ def _t(text):
 class ThemeEditor(QWidget):
     def __init__(self,base=AURORA,installer=install_theme):
         super().__init__();self.base=base;self.installer=installer;self.resize(520,600);self.setWindowTitle(_t("Rawya — Theme Editor"))
-        layout=QVBoxLayout(self);form=QFormLayout();layout.addLayout(form)
+        dialog_layout=QVBoxLayout(self)
+        # The form scrolls: on a 600px-tall panel the fields still reach the
+        # user instead of the window growing past the screen.
+        self.scroll=QScrollArea();self.scroll.setWidgetResizable(True);self.scroll.setFrameShape(QFrame.Shape.NoFrame)
+        body=QWidget();layout=QVBoxLayout(body);layout.setContentsMargins(0,0,0,0)
+        self.scroll.setWidget(body);dialog_layout.addWidget(self.scroll,1)
+        form=QFormLayout();layout.addLayout(form)
         self.fields={};self.swatches={}
         for key in ("id","name","background","surface","accent","text","hover"):
             w=QLineEdit(str(getattr(base,key)));self.fields[key]=w
@@ -35,7 +41,7 @@ class ThemeEditor(QWidget):
         self.motion=QCheckBox();self.motion.setChecked(base.motion);form.addRow(_t("Motion preference"),self.motion)
         self.example=QPushButton(_t("Preview application tile"));layout.addWidget(self.example)
         self.status=QLabel();self.status.setWordWrap(True);layout.addWidget(self.status)
-        self.save_button=QPushButton(_t("Save new theme"));layout.addWidget(self.save_button);self.save_button.clicked.connect(self.save_theme)
+        self.save_button=QPushButton(_t("Save new theme"));dialog_layout.addWidget(self.save_button);self.save_button.clicked.connect(self.save_theme)
         for w in self.fields.values():w.textChanged.disconnect(self.preview);w.textChanged.connect(self.preview)
         self.layout_choice.currentIndexChanged.connect(self.preview);self.dock.currentIndexChanged.connect(self.preview);self.radius.valueChanged.connect(self.preview);self.motion.toggled.connect(self.preview)
         self.preview()
