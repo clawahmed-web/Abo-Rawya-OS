@@ -1,0 +1,12 @@
+#!/bin/sh
+# Ship bytecode for the desktop applications.
+#
+# The library lives in /usr/lib/abo-rawya, which is root-owned, so a normal
+# user cannot write a __pycache__ there. Without precompiled files every launch
+# recompiles every imported module, which is measurable in the time between a
+# click and a visible window.
+set -e
+if [ -d /usr/lib/abo-rawya ]; then
+    python3 -m compileall -q /usr/lib/abo-rawya >/dev/null 2>&1 || true
+    chmod -R a+rX /usr/lib/abo-rawya 2>/dev/null || true
+fi
