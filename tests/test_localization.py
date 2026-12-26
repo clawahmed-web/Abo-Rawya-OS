@@ -1,0 +1,155 @@
+import os
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "config/includes.chroot/usr/lib/abo-rawya"))
+
+import localization
+from localization import LANGUAGES, STRINGS, clock_text, is_rtl, normalize, save_language, load_language, translate
+
+
+class FakeDateTime:
+    def __init__(self, weekday, text):
+        self._weekday = weekday
+        self._text = text
+
+    def date(self):
+        return self
+
+    def dayOfWeek(self):
+        return self._weekday
+
+    def toString(self, _format):
+        return self._text
+
+
+class StringTableTests(unittest.TestCase):
+    def test_every_key_has_both_languages(self):
+        for key, entry in STRINGS.items():
+            with self.subTest(key=key):
+                self.assertTrue(entry.get("en"))
+                self.assertTrue(entry.get("ar"))
+
+    def test_unknown_key_is_returned_unchanged(self):
+        self.assertEqual(translate("no-such-key", "ar"), "no-such-key")
+
+    def test_unsupported_language_falls_back_to_english(self):
+        self.assertEqual(translate("files", "fr"), "Files")
+        self.assertEqual(normalize("fr"), "en")
+        self.assertEqual(normalize(None), "en")
+
+    def test_rtl_is_arabic_only(self):
+        self.assertTrue(is_rtl("ar"))
+        self.assertFalse(is_rtl("en"))
+        self.assertFalse(is_rtl("de"))
+
+    def test_arabic_clock_uses_arabic_weekday(self):
+        stamp = FakeDateTime(6, "10:24:00")
+        self.assertEqual(clock_text(stamp, "ar"), "السبت  10:24:00")
+        self.assertEqual(clock_text(stamp, "en"), "10:24:00")
+
+    def test_languages_cover_english_and_arabic(self):
+        self.assertEqual(set(LANGUAGES), {"en", "ar"})
+
+
+class PreferenceTests(unittest.TestCase):
+    def setUp(self):
+        self._previous = os.environ.get("XDG_CONFIG_HOME")
+        self._dir = tempfile.TemporaryDirectory()
+        os.environ["XDG_CONFIG_HOME"] = self._dir.name
+
+    def tearDown(self):
+        if self._previous is None:
+            os.environ.pop("XDG_CONFIG_HOME", None)
+        else:
+            os.environ["XDG_CONFIG_HOME"] = self._previous
+        self._dir.cleanup()
+
+    def test_default_is_english(self):
+        self.assertEqual(load_language(), "en")
+
+    def test_save_and_load_roundtrip(self):
+        save_language("ar")
+        self.assertEqual(load_language(), "ar")
+        save_language("en")
+        self.assertEqual(load_language(), "en")
+
+    def test_unsupported_language_is_rejected_and_nothing_changes(self):
+        save_language("ar")
+        with self.assertRaises(ValueError):
+            save_language("fr")
+        with self.assertRaises(ValueError):
+            save_language(None)
+        self.assertEqual(load_language(), "ar")
+
+    def test_corrupt_language_value_falls_back_to_english(self):
+        from preferences import config_path
+        path = config_path()
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text('{"interface_language": "klingon"}', encoding="utf-8")
+        self.assertEqual(load_language(), "en")
+
+
+class BubbleArabicTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+        from PyQt6.QtWidgets import QApplication
+        cls.app = QApplication.instance() or QApplication([])
+
+    def setUp(self):
+        self._previous = os.environ.get("XDG_CONFIG_HOME")
+        self._dir = tempfile.TemporaryDirectory()
+        os.environ["XDG_CONFIG_HOME"] = self._dir.name
+
+    def tearDown(self):
+        if self._previous is None:
+            os.environ.pop("XDG_CONFIG_HOME", None)
+        else:
+            os.environ["XDG_CONFIG_HOME"] = self._previous
+        self._dir.cleanup()
+
+    def test_bubble_speaks_arabic_and_flips_to_rtl(self):
+        from PyQt6.QtCore import Qt
+        from bubble import Bubble
+
+        save_language("ar")
+        bubble = Bubble(launcher=lambda *a: (True, 1), status_provider=lambda: {})
+        self.assertEqual(bubble.shortcut_buttons["Runtime"].text(), "التشغيل")
+        self.assertEqual(bubble.shortcut_buttons["Files"].text(), "الملفات")
+        self.assertEqual(bubble.expand.text(), "المزيد")
+        self.assertEqual(bubble.layoutDirection(), Qt.LayoutDirection.RightToLeft)
+        self.assertIn("السبت", bubble.clock.text())
+        bubble.close()
+
+    def test_toggle_language_switches_back_to_english(self):
+        from PyQt6.QtCore import Qt
+        from bubble import Bubble
+
+        save_language("ar")
+        bubble = Bubble(launcher=lambda *a: (True, 1), status_provider=lambda: {})
+        self.assertTrue(bubble.toggle_language())
+        self.assertEqual(bubble.shortcut_buttons["Runtime"].text(), "Runtime")
+        self.assertEqual(bubble.layoutDirection(), Qt.LayoutDirection.LeftToRight)
+        self.assertEqual(load_language(), "en")
+        bubble.close()
+
+    def test_settings_row_persists_the_language(self):
+        from settings import Settings
+
+        save_language("en")
+        window = Settings()
+        index = window.language_choice.findData("ar")
+        self.assertGreaterEqual(index, 0)
+        window.language_choice.setCurrentIndex(index)
+        window.apply()
+        self.assertEqual(load_language(), "ar")
+        self.assertEqual(window.windowTitle(), "استوديو التصميم — الإعدادات")
+        window.close()
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -408,3 +408,15 @@
 
 - 184 verified on exact head `76e449432d110c95b31d14469aab4b699ef98c89`; triple review run `51399779794` passed all three jobs. Review 3 completed package inventory, Qt smoke, Java, EXE, APK signature, libvirt/QEMU, VM disk, desktop capture, native Dolphin/Nemo graphical smoke, and artifact uploads. PR #34 remains Draft/unmerged. CI evidence only; no physical disk or installation validation.
 - 185 candidate: storage preflight now permits highlighting one row to inspect a candidate's existing read-only facts in a dedicated preview panel. The panel explicitly says PREVIEW ONLY; it is not an installation target and is not saved. Preview clears on rescan and inventory errors. No target property, commit/confirm action, partitioning, formatting, mounting or disk writes. Qt smoke coverage asserts row preview, warning text and reset behavior. Branch `qa/patch-185`, parent exact Patch 184 SHA `76e449432d110c95b31d14469aab4b699ef98c89`; exact-head triple QA pending.
+
+## Patch 186 candidate — Arabic interface for the Top Bubble and Controls (qa/patch-186)
+
+Child of the Patch 156–185 integrated stack. Adds `localization.py` (English/Egyptian
+Arabic string table, RTL helper, persisted `interface_language` preference), wires the
+Top Bubble and the Controls window to it, and flips layout direction to right-to-left
+with Arabic weekday names in the clock. 13 new tests in `tests/test_localization.py`
+including offscreen Qt assertions on the real Bubble. See `docs/ARABIC_UI.md`.
+
+Limits: third-party applications, the KDE desktop and the installer are not localized,
+and no live-ISO or physical-keyboard behaviour is claimed. Candidate only — no merge,
+no promotion, and the 156–185 stack keeps its order.
