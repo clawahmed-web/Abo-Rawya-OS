@@ -1,0 +1,15 @@
+[General]
+ColorScheme=AboRawya
+Name=Abo Rawya Aurora
+TerminalApplication=konsole
+XftAntialias=true
+XftHintStyle=hintslight
+font=Noto Sans,10,-1,5,50,0,0,0,0,0
+
+[Icons]
+Theme=breeze-dark
+
+[KDE]
+AnimationDurationFactor=1
+SingleClick=false
+ShowDeleteCommand=true
