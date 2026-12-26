@@ -5,18 +5,33 @@ The procedural drawing in mascot_art stays as the fallback for anything the pack
 does not cover, so a missing file can never blank the companion.
 """
 import json
+import re
 from pathlib import Path
 
 ROOT=Path(__file__).resolve().parent/"assets"/"mascots"
+_VARIANT=re.compile(r"_v\d+(_[a-z])?$")
+
+
+def _collapse(manifest):
+    """Owner folders that ship alternate takes (coding_v2_a) describe one mode."""
+    out={}
+    for species,modes in manifest.items():
+        clean={}
+        for mode,relative in modes.items():
+            clean.setdefault(_VARIANT.sub("",mode),relative)
+        out[species]=clean
+    return out
+
+
 _MANIFEST={}
 try:
-    _MANIFEST=json.loads((ROOT/"manifest.json").read_text(encoding="utf-8"))
+    _MANIFEST=_collapse(json.loads((ROOT/"manifest.json").read_text(encoding="utf-8")))
 except (OSError,ValueError):
     _MANIFEST={}
 
 _ANCHORS={}
 try:
-    _ANCHORS=json.loads((ROOT/"anchors.json").read_text(encoding="utf-8"))
+    _ANCHORS=_collapse(json.loads((ROOT/"anchors.json").read_text(encoding="utf-8")))
 except (OSError,ValueError):
     _ANCHORS={}
 
