@@ -8,7 +8,7 @@ from file_manager_setup import FileManagerSetup
 from install_profiles_ui import InstallationModes
 from defense_lab_ui import DefensiveLab
 from storage_preflight_ui import StoragePreflightDialog
-from localization import apply_font,LANGUAGES,translate,label,load_language,apply_direction,is_rtl,bridge as _bridge
+from localization import apply_font,LANGUAGES,translate,label,load_language,apply_direction,is_rtl,bridge as _bridge,localize
 from subprocess import TimeoutExpired
 def _t(text):
     return _bridge(text,load_language())
@@ -70,13 +70,13 @@ class Settings(QWidget):
         self.size.setValue(p["mascot_size"]);self.speed.setValue(p["mascot_speed"])
         self.file_manager.setCurrentIndex(self.file_manager.findData(p["file_manager"]))
     def open_installation_modes(self):
-        InstallationModes(self).exec()
+        localize(InstallationModes(self),self.language).exec()
     def open_defensive_lab(self):
-        DefensiveLab(self).exec()
+        localize(DefensiveLab(self),self.language).exec()
     def open_storage_preflight(self):
-        StoragePreflightDialog(self).exec()
+        localize(StoragePreflightDialog(self),self.language).exec()
     def compare_file_managers(self):
-        FileManagerSetup(self).exec()
+        localize(FileManagerSetup(self),self.language).exec()
         self.file_manager.setCurrentIndex(self.file_manager.findData(load()['file_manager']))
     def apply_file_manager(self):
         manager=self.file_manager.currentData()

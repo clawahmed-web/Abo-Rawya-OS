@@ -104,6 +104,35 @@ def translate(key, language=None):
     return entry.get(language) or entry.get(DEFAULT_LANGUAGE) or key
 
 
+def localize(widget, language=None):
+    """Translate the labels a window already built. Unknown text is left alone."""
+    language = language or load_language()
+    if normalize(language) != "ar":
+        return widget
+    from PyQt6.QtWidgets import QLabel, QPushButton, QCheckBox, QLineEdit, QComboBox
+    for cls in (QLabel, QPushButton, QCheckBox):
+        for child in widget.findChildren(cls):
+            text = child.text()
+            if text:
+                translated = bridge(text, language)
+                if translated != text:
+                    child.setText(translated)
+    for child in widget.findChildren(QLineEdit):
+        text = child.placeholderText()
+        if text:
+            child.setPlaceholderText(bridge(text, language))
+    for child in widget.findChildren(QComboBox):
+        for index in range(child.count()):
+            text = child.itemText(index)
+            translated = bridge(text, language)
+            if translated != text:
+                child.setItemText(index, translated)
+    title = widget.windowTitle()
+    if title:
+        widget.setWindowTitle(bridge(title, language))
+    return widget
+
+
 def label(text, language=None):
     """Translate a known English interface word, else keep the text as given."""
     for key, entry in STRINGS.items():
@@ -179,6 +208,62 @@ def apply_direction(widget, language=None):
     return direction
 
 _WINDOWS_BRIDGE_AR = {
+    "Choose your companion — {count} appearances": "اختار رفيقك — {count} شكل",
+    'grid': 'شبكة',
+    'list': 'قائمة',
+    'compact': 'مضغوط',
+    'bottom': 'تحت',
+    'left': 'شمال',
+    'right': 'يمين',
+    'Cursor game': 'لعبة المؤشر',
+    'Idle animation': 'حركة وقت السكون',
+    'Program bounded companion behavior': 'برمجة سلوك محدود للرفيق',
+    'Rawya — Behavior Studio': 'روّية — استوديو السلوك',
+    'Restart the mascot to apply.': 'شغّل الشخصية من جديد عشان يتطبق.',
+    'Save rules': 'احفظ القواعد',
+    'Sleep delay': 'مدة قبل النوم',
+    'alternate': 'بالتبادل',
+    'chase': 'مطاردة',
+    'flee': 'هروب',
+    'off': 'مقفول',
+    'Launch selected': 'شغّل المحدد',
+    'Local development tools — installed state': 'أدوات التطوير المحلية — حالة التثبيت',
+    'Optional IDEs are not installed automatically.': 'بيئات التطوير الاختيارية مش بتتثبت لوحدها.',
+    'Rawya Developer Studio': 'روّية — استوديو المطور',
+    'Refresh availability': 'حدّث التوفر',
+    'Rawya Mascot Playground': 'روّية — ملعب الشخصية',
+    'Cancel': 'إلغاء',
+    'Check installed packages / simulate APT': 'افحص الحزم المثبتة / جرّب APT',
+    'Choose optional modes to plan. Core security stays selected.': 'اختار المودات الاختيارية للتخطيط. أمان النظام الأساسي بيفضل مختار.',
+    'Core system (required)': 'النظام الأساسي (مطلوب)',
+    'Creative / Media': 'إبداع / وسائط',
+    'Cybersecurity Lab': 'معمل الأمن السيبراني',
+    'Development': 'تطوير',
+    'Estimate download and disk space (offline)': 'قدّر التنزيل والمساحة (بدون إنترنت)',
+    'Everyday': 'الاستخدام اليومي',
+    'Gaming': 'ألعاب',
+    'Installation modes': 'مودات التثبيت',
+    'Language': 'اللغة',
+    'Office': 'مكتب',
+    'Package plan (not installed status)': 'خطة الحزم (مش حالة تثبيت)',
+    'Save choices only': 'احفظ الاختيارات بس',
+    'Stage previous selection': 'جهّز الاختيار السابق',
+    'Windows compatibility': 'توافق ويندوز',
+    'Authorized defensive practice only. Tools are not launched or installed here. No isolated VM has been created.': 'تمرين دفاعي بإذن بس. الأدوات مش بتتفتح ولا بتتثبت من هنا. مفيش جهاز معزول اتعمل.',
+    'Calculated SHA-256': 'SHA-256 المحسوب',
+    'Check file integrity': 'افحص سلامة الملف',
+    'Check installed tools': 'افحص الأدوات المثبتة',
+    'Choose an authorized regular file (up to 64 MiB). Compare against a trusted digest when available. A match does not prove a file is safe.': 'اختار ملف عادي بإذن (لحد ٦٤ ميجا). قارنه ببصمة موثوقة لو موجودة. التطابق مش دليل إن الملف آمن.',
+    'Choose file…': 'اختار ملف…',
+    'Close': 'اقفل',
+    'Cybersecurity Lab — Defensive tools': 'معمل الأمن السيبراني — أدوات دفاعية',
+    'Cybersecurity profile not requested in saved choices.': 'بروفايل الأمن السيبراني مش مطلوب في الاختيارات المحفوظة.',
+    'Expected SHA-256 (optional)': 'SHA-256 المتوقع (اختياري)',
+    'I own this file or have permission to inspect it.': 'الملف ده بتاعي أو معايا إذن أفحصه.',
+    'Network analysis and isolated practice environments are planned separately; no network scans, packet capture or web tests run here.': 'تحليل الشبكة وبيئات التمرين المعزولة مخططين لوحدهم؛ مفيش فحص شبكة ولا التقاط حزم ولا اختبارات ويب بتشتغل هنا.',
+    'No file selected': 'مفيش ملف مختار',
+    'English': 'الإنجليزية',
+
     'Rawya — Windows Bridge': 'روّية — جسر ويندوز',
     'Review VM configuration': 'مراجعة إعدادات الجهاز',
     'Check host readiness': 'افحص جاهزية الجهاز',

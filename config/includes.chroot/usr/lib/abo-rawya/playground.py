@@ -1,6 +1,7 @@
 import sys
 import navlog
 import window_keys
+from localization import localize
 from PyQt6.QtCore import Qt,QTimer,QRectF
 from PyQt6.QtGui import QPainter,QColor
 from PyQt6.QtWidgets import QApplication,QWidget
@@ -40,5 +41,5 @@ class Playground(QWidget):
         for dx in (13,29): p.drawEllipse(QRectF(self.state.x+dx,self.state.y+15,6,8))
         p.end()
 def main():
-    app=QApplication(sys.argv); window=Playground(); window_keys.install(window); window.show(); navlog.since_start("playground"); return app.exec()
+    app=QApplication(sys.argv); window=Playground(); window_keys.install(window); localize(window);window.show(); navlog.since_start("playground"); return app.exec()
 if __name__=="__main__": sys.exit(main())
