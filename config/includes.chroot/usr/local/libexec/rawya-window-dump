@@ -1,0 +1,63 @@
+#!/usr/bin/env bash
+set -u
+# Opt-in diagnostic only, next to rawya-gui-probe and gated the same way: it
+# runs only when the kernel command line asks for the GUI probe. It reads no
+# user data; it lists the windows on the running desktop so a capture can be
+# explained instead of guessed at.
+
+session_user() {
+  local sid _ kind active uid
+  while read -r sid _; do
+    [[ -n "$sid" ]] || continue
+    kind="$(loginctl show-session "$sid" -p Type --value 2>/dev/null)" || continue
+    active="$(loginctl show-session "$sid" -p Active --value 2>/dev/null)" || continue
+    uid="$(loginctl show-session "$sid" -p User --value 2>/dev/null)" || continue
+    [[ "$kind" == x11 || "$kind" == wayland ]] || continue
+    [[ "$active" == yes && "$uid" =~ ^[0-9]+$ && "$uid" != 0 ]] || continue
+    if pgrep -u "$uid" -x plasmashell >/dev/null; then printf '%s\n' "$uid"; return 0; fi
+  done < <(loginctl list-sessions --no-legend --no-pager)
+  return 1
+}
+
+for ((i = 0; i < 90; i++)); do
+  uid="$(session_user)" && break
+  sleep 5
+done
+[[ -n "${uid:-}" ]] || { echo 'RAWYA_WINDOWS no session'; exit 0; }
+
+# Let the session finish placing its windows before the list is taken.
+sleep "${RAWYA_WINDOW_DUMP_DELAY:-25}"
+
+pid="$(pgrep -u "$uid" -x plasmashell | head -1)"
+envs=""
+if [[ -n "$pid" && -r "/proc/$pid/environ" ]]; then
+  envs="$(tr '\0' '\n' < "/proc/$pid/environ" 2>/dev/null |
+          grep -E '^(DISPLAY|WAYLAND_DISPLAY|XAUTHORITY)=' || true)"
+fi
+echo "RAWYA_WINDOWS uid=$uid plasmashell=$pid"
+printf '%s\n' "$envs" | sed 's/^/RAWYA_WINDOWS env /'
+
+echo 'RAWYA_WINDOWS processes'
+ps -u "$uid" -o pid=,comm=,args= 2>/dev/null |
+  grep -E 'mascot|island|bubble|plasmashell|kwin' | cut -c1-160 | head -20 |
+  sed 's/^/RAWYA_WINDOWS proc /'
+
+if ! command -v xwininfo >/dev/null 2>&1; then
+  echo 'RAWYA_WINDOWS xwininfo is not installed in this image'
+  exit 0
+fi
+display="$(printf '%s\n' "$envs" | sed -n 's/^DISPLAY=//p' | head -1)"
+if [[ -n "$display" ]]; then
+  echo "RAWYA_WINDOWS xwininfo display=$display"
+  auth="$(printf '%s\n' "$envs" | sed -n 's/^XAUTHORITY=//p' | head -1)"
+  if [[ -n "$auth" ]]; then
+    runuser -u "#$uid" -- env DISPLAY="$display" XAUTHORITY="$auth" \
+      xwininfo -root -tree 2>&1 | head -60 | sed 's/^/RAWYA_WINDOWS win /'
+  else
+    runuser -u "#$uid" -- env DISPLAY="$display" \
+      xwininfo -root -tree 2>&1 | head -60 | sed 's/^/RAWYA_WINDOWS win /'
+  fi
+else
+  echo 'RAWYA_WINDOWS no DISPLAY: the session is pure Wayland'
+fi
+exit 0

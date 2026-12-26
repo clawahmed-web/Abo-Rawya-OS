@@ -1,0 +1,18 @@
+[Unit]
+Description=Abo Rawya opt-in window list for a desktop capture
+After=rawya-gui-probe.service
+ConditionKernelCommandLine=rawya.gui_probe=1
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/libexec/rawya-window-dump
+StandardOutput=journal+console
+StandardError=journal+console
+TimeoutStartSec=300
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=read-only
+PrivateTmp=yes
+
+[Install]
+WantedBy=graphical.target
