@@ -97,7 +97,11 @@ class BubbleArabicTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
-        from PyQt6.QtWidgets import QApplication
+        try:
+            from PyQt6.QtWidgets import QApplication
+        except ModuleNotFoundError as exc:
+            # The pure-source review jobs have no Qt; the Qt gate installs it.
+            raise unittest.SkipTest("PyQt6 is not installed here") from exc
         cls.app = QApplication.instance() or QApplication([])
 
     def setUp(self):
