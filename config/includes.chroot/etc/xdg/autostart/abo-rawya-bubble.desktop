@@ -1,9 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=Rawya Top Bubble
-Name[ar]=شريط أبو راوية العلوي
-Comment=Status bar with the clock and quick shortcuts
-Comment[ar]=شريط الحالة بالساعة والاختصارات السريعة
-Exec=/usr/bin/python3 /usr/lib/abo-rawya/bubble.py
-OnlyShowIn=KDE;
-Terminal=false

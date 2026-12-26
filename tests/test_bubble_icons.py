@@ -17,7 +17,7 @@ except ModuleNotFoundError as exc:
     raise unittest.SkipTest("PyQt6 is not installed here") from exc
 
 from bubble import Bubble
-from bubble_layout import EXPANDED_HEIGHT
+from bubble_layout import ISLAND_EXPANDED_HEIGHT
 
 app = QApplication.instance() or QApplication([])
 
@@ -40,7 +40,7 @@ class BubbleIconsTests(unittest.TestCase):
                             self.assertTrue(button.text())
                             self.assertFalse(button.icon().pixmap(16, 16).isNull())
                             self.assertTrue(window.shortcuts.rect().contains(button.geometry()))
-                        self.assertLessEqual(window.height(), EXPANDED_HEIGHT)
+                        self.assertLessEqual(window.height(), ISLAND_EXPANDED_HEIGHT)
                     finally:
                         window.close()
                         app.processEvents()

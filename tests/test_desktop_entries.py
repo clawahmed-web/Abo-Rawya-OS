@@ -79,16 +79,23 @@ class DesktopEntryTests(unittest.TestCase):
                 self.assertTrue(group.get("Icon", "").strip(), f"{path.name} has no Icon")
                 self.assertIn(group.get("Type"), ("Application",), f"{path.name} is not an Application")
 
-    def test_the_session_starts_the_bubble_and_the_mascot(self):
-        """The user's decision: the mascot opens as soon as the machine starts."""
+    def test_the_session_starts_the_island_with_the_mascot(self):
+        """The user's decision: the mascot opens as soon as the machine starts.
+
+        The island is the mascot's home, so it ships inside that process. A
+        second autostart entry for bubble.py would put a second island on top
+        of the first one.
+        """
         lines = []
         for path in AUTOSTART.glob("*.desktop"):
             exec_line = _parse(path)["Desktop Entry"].get("Exec", "")
             lines.append(exec_line)
         joined = " ".join(lines)
-        self.assertIn("bubble", joined, "nothing starts the bubble at login")
-        self.assertTrue("mascot" in joined or "hub" in joined,
-                        "nothing starts the mascot or the workspace at login")
+        self.assertIn("mascot", joined, "nothing starts the mascot at login")
+        self.assertNotIn("bubble.py", joined,
+                         "the island must not start as a second process over the mascot")
+        companion = (CHROOT / "usr/lib/abo-rawya/mascot.py").read_text(encoding="utf-8")
+        self.assertIn("from bubble import Island", companion)
 
 
 if __name__ == "__main__":

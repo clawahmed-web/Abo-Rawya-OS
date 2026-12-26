@@ -16,6 +16,7 @@ from mascot_art import draw_body
 import mascot_assets
 import liveness
 from mascot_home import MascotHome
+from bubble import Island
 from proximity import Proximity
 from cursor_play import CursorPlay
 from nutrition import Nutrition
@@ -42,6 +43,8 @@ class Mascot(QWidget):
         self.setAcceptDrops(True)
         self.child_windows=[]
         self.home=None
+        self.island=None
+        self.standalone_home=None
         self.proximity=Proximity()
         self.play=CursorPlay()
         self.nutrition=Nutrition()
@@ -73,7 +76,9 @@ class Mascot(QWidget):
             self.feedback_message=''
             self.setToolTip('Abshdy — right-click for controls')
         self.nutrition.advance(.05)
-        if self.home is not None:self.home.refresh_food()
+        if self.home is not None:
+            refresh=getattr(self.home,'refresh_food',None) or getattr(self.home,'refresh_home',None)
+            if refresh is not None:refresh()
         pos=QCursor.pos()
         self.update_rest(pos,.05)
         self.advance_play(g,pos,.05)
@@ -154,7 +159,7 @@ class Mascot(QWidget):
         enabled=(self.behavior.play_mode!="off" and self.cursor_reactions and not self.state.paused and not self.state.reduced_motion
                  and not self.feedback_until and self.state.mood in ("happy","surprised"))
         home=None
-        if self.home is not None and self.home.isVisible() and not self.home.collapsed:
+        if self.home is not None and self.home.isVisible() and not getattr(self.home,'collapsed',False):
             home=(self.home.x()+(self.home.width()-self.width())/2-g.x(),
                   self.home.y()+self.home.height()-self.height()-g.y())
         if self.play.mode=="idle" and self.behavior.play_mode in ("flee","chase"):self.play.next_mode=self.behavior.play_mode
@@ -324,13 +329,27 @@ class Mascot(QWidget):
             return bool(ok)
         except (OSError,RuntimeError,ValueError) as exc:
             self.setToolTip(str(exc));return False
-    def open_home(self):
-        if self.home is None:self.home=MascotHome(self)
-        self.home.show();self.home.place();self.home.recall()
+    def open_home(self,expand=True):
+        """The island is the companion's home; the old window is only a fallback."""
+        if self.island is None:
+            self.island=Island(mascot=self)
+            self.island.show()
+            self.island.place()
+        self.home=self.island
+        if expand:
+            self.island.recall()
+            self.island.refresh_home()
+        return self.island
+    def open_standalone_home(self):
+        """The full home window, kept for anyone who wants the bigger room."""
+        if self.standalone_home is None:self.standalone_home=MascotHome(self)
+        self.standalone_home.show();self.standalone_home.place();self.standalone_home.recall()
+        return self.standalone_home
     def closeEvent(self,event):
         self.toggle_auto_media(False)
         if self.media_process.state()!=QProcess.ProcessState.NotRunning:self.media_process.waitForFinished(500)
-        if self.home is not None:self.home.close()
+        if self.island is not None:self.island.close()
+        if self.standalone_home is not None:self.standalone_home.close()
         super().closeEvent(event)
     def contextMenuEvent(self,event):
         menu=QMenu(self)
@@ -366,9 +385,8 @@ class Mascot(QWidget):
         elif selected==home:self.open_home()
         elif selected==close: self.close()
 def open_home_at_start(mascot):
-    """The companion opens its home as soon as the machine starts."""
-    mascot.open_home()
-    return mascot.home
+    """The companion's island is open, collapsed, as soon as the machine starts."""
+    return mascot.open_home(expand=False)
 
 
 def main():

@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Abo Rawya glass panel
+Name[ar]=شريط أبو راوية الزجاجي
+Comment=Make the panel translucent with the desktop showing through
+Comment[ar]=يخلي الشريط شفاف ويبان سطح المكتب من وراه
+Exec=/bin/sh /usr/lib/abo-rawya/desktop_panel_glass.sh
+OnlyShowIn=KDE;
+X-GNOME-Autostart-enabled=true
+NoDisplay=true
+Icon=abo-rawya
