@@ -67,7 +67,7 @@ class WindowsBridge(QWidget):
         self.items=QListWidget();layout.addWidget(self.items)
         self.connection.currentIndexChanged.connect(lambda _: (self.items.clear(), setattr(self,"last_network_diagnostic",None), setattr(self,"last_network_privacy_audit",None)))
         self.items.currentItemChanged.connect(lambda *_: (setattr(self,"last_network_diagnostic",None), setattr(self,"last_network_privacy_audit",None)))
-        for label,callback in (("Refresh local guests",self.refresh),("Start selected guest",lambda:self.action("start")),("Request graceful shutdown",lambda:self.action("stop")),("Open guest display",self.open_console)):
+        for label,callback in ((_t("Refresh local guests"),self.refresh),(_t("Start selected guest"),lambda:self.action("start")),(_t("Request graceful shutdown"),lambda:self.action("stop")),(_t("Open guest display"),self.open_console)):
             button=QPushButton(label);button.clicked.connect(callback);layout.addWidget(button)
         self.status=QLabel(_t("No guest queried. Windows must already be configured."));self.status.setWordWrap(True);layout.addWidget(self.status)
         _apply_font(self,self.language);_apply_direction(self,self.language)
