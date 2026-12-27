@@ -48,6 +48,19 @@ is not readable JSON is `broken` rather than skipped.
 damaged line and never raises. `describe_audit_log(result)` turns a result into
 one short English sentence for the interface.
 
+## What is recorded today
+
+Patch 193 wires the first two actions in: moving a file to the mascot trash and
+restoring it. Each entry carries the original path and the trash token, so the
+trail can be read beside the trash inventory.
+
+- A refused restore (the original path exists again) records nothing extra.
+- If the trail cannot be written, the move and the restore still happen. The
+  trash is the user's safety net and never depends on the log.
+- Consent screens, the defensive lab and the installer are **not** wired yet.
+  They are the next patches, and until then this document does not claim they
+  are.
+
 ## Recording never breaks the desktop
 
 `record(action, **details)` returns `True` when the line was written and `False`
@@ -69,5 +82,5 @@ before anything is written.
 - Writing and verifying happen on the same machine. A user who can rewrite the
   file can also rewrite the whole chain; the digest chain shows casual edits, not
   a determined attacker with the user's own permissions.
-- Wiring the existing consent and trash actions to record here is the next patch,
-  not this one.
+- The trash actions are wired (patch 193); the consent screens, the defensive
+  lab and the installer are not.
