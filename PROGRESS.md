@@ -420,3 +420,60 @@ including offscreen Qt assertions on the real Bubble. See `docs/ARABIC_UI.md`.
 Limits: third-party applications, the KDE desktop and the installer are not localized,
 and no live-ISO or physical-keyboard behaviour is claimed. Candidate only — no merge,
 no promotion, and the 156–185 stack keeps its order.
+
+## Patch 186 candidate — desktop session, companion and privacy gate (branch head 3607364)
+
+The branch moved well past the Arabic interface. This section records what is on the
+head now and what has actually been run, so the next person does not have to read the
+commit log to find out.
+
+### Verified image
+
+- Build 52047812622 on `3607364`, all six jobs green: build, privacy gate,
+  live-boot (userspace), live-boot (desktop), firmware (bios), firmware (uefi).
+- `live-image-amd64.hybrid.iso`, 3,251,601,408 bytes, sha256
+  `fa5b1a41459029a568a0f8bd32ebd2a65c90d86dddd99e302fe052c1e16a6e92`.
+- The desktop capture is a real QEMU session: wallpaper, the companion and the island
+  are on screen, and the window list taken inside the guest shows exactly two of our
+  windows (island 416x148, companion 96x96).
+- Acceptance is still what it was: this is an automated live-boot check, not a
+  physical-machine or owner-device acceptance, and not a boot certification.
+
+### What was fixed on the way
+
+- The glass-panel hook quit `plasmashell` to apply the panel opacity. The shell did not
+  come back, so the session had no wallpaper and no panel and the desktop capture was
+  black for 420 seconds. The value is written for the next session now and nothing is
+  restarted.
+- The companion ran as a native Wayland client and painted as an opaque black square:
+  the guest journal shows `kmsro: driver missing` and `failed to create dri2 screen`, so
+  Qt fell back to software EGL, where the surface has no alpha. The autostart runs the
+  companion through XWayland now, which keeps the alpha.
+- The clock label was built without a parent, so the first `setVisible(True)` turned it
+  into a window of its own in the middle of the desktop. It is parented and stays
+  hidden; the current design has no clock on the pill.
+- The island asked for a KWin blur through `xprop` on every session, and `xprop`
+  segfaults against the XWayland id it was handed. The call runs only on X11.
+
+### What was added
+
+- Privacy gate step that fails closed, with a residue hook for build leftovers.
+- Island: one element, owner's shape, content sizing that grows instead of clipping,
+  progress ring, task rows, window adoption, companion detach, and the companion drawn
+  with body lighting and a floor shadow inside the lens.
+- Arabic is complete: the three readings and the language button name the language they
+  are in, and the button carries a globe icon.
+- Tests: 513 unit tests plus the Qt smoke suite; the only local failures are
+  `hashlib.file_digest` on the local Python 3.10, which CI does not hit on 3.12.
+- `tests/test_island_zoom.py` holds the owner's acceptance test — Arabic at 200% with
+  nothing clipped — in the suite.
+- `rawya-window-dump` runs beside the GUI probe under the same opt-in kernel flag and
+  prints the session's windows to the console, which is what identified the black
+  square. It never runs on a normal boot and reads no user data.
+
+### Limits
+
+- Candidate only: no merge, no promotion, no release. The 156-185 stack keeps its order.
+- The privacy gate proves the built image carries no host or personal paths; it is not a
+  security audit of the packages.
+- The window dump is a diagnostic, not a test assertion.
