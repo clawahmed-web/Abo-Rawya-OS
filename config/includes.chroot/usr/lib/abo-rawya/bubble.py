@@ -415,7 +415,10 @@ class Island(QWidget):
         self.percent = QLabel()
         self.percent.setObjectName("islandPercent")
         row.addWidget(self.percent)
-        self.clock = QLabel()
+        # Parented and never shown: an unparented label is its own top-level
+        # window, so the first setVisible(True) in apply_shape put a stray clock
+        # window in the middle of the desktop with a title bar around it.
+        self.clock = QLabel(self)
         self.clock.hide()
         self.expand = QPushButton("⋯")
         self.expand.setObjectName("islandMore")
@@ -579,7 +582,7 @@ class Island(QWidget):
         self.refresh_mascot()
         self.tasks_box.setVisible(expanded and bool(self.task_rows))
         self.mascot_label.setVisible(shape != "slim")
-        self.clock.setVisible(shape != "slim")
+        self.clock.setVisible(False)
         self.expand.setVisible(shape == "expanded")
         self.close_button.setVisible(shape == "expanded")
         self.task_block.setVisible(expanded and bool(self.current_task()))
