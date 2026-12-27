@@ -37,6 +37,15 @@ pid=$!
 for ((i=0;i<180;i++)); do
   if rawya_boot_ready "$mode" "$evidence/serial.log"; then
     if [[ "$mode" == desktop ]]; then
+      # The window dump runs beside the probe and finishes its last snapshot
+      # later than the readiness marker. Capturing first killed the guest
+      # before those snapshots existed, so only the earliest one was ever
+      # recorded. Wait for the dump to report it is done; the capture then also
+      # shows a settled desktop instead of a half-drawn one.
+      for ((j=0;j<70;j++)); do
+        grep -q 'RAWYA_WINDOWS done' "$evidence/serial.log" && break
+        sleep 5
+      done
       python3 "$(dirname "${BASH_SOURCE[0]}")/live_desktop_capture.py" "$tmp/qmp.sock" "$evidence"
     fi
     echo 'PASS: readiness marker observed' | tee "$evidence/result.txt"
