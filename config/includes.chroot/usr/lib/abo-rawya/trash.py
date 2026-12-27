@@ -2,6 +2,17 @@
 import json, os, stat, uuid
 from pathlib import Path
 
+import audit_log
+
+
+def _record(action, **details):
+    """Note the action in the audit trail; a missing trail never blocks it."""
+    try:
+        return audit_log.record(action, **details)
+    except (OSError, ValueError):
+        return False
+
+
 def default_root():
     return Path(os.environ.get("XDG_DATA_HOME", Path.home()/".local/share"))/"abo-rawya"/"mascot-trash"
 
@@ -26,6 +37,7 @@ class MascotTrash:
             if not target.exists():
                 meta.unlink(missing_ok=True); folder.rmdir()
             raise
+        _record("file moved to trash", path=str(source), token=token)
         return token
     def restore(self,token):
         if len(token)!=32 or any(c not in "0123456789abcdef" for c in token): raise ValueError("Invalid trash token")
@@ -38,6 +50,7 @@ class MascotTrash:
         # Hard-link creation fails if destination exists: never overwrite it.
         os.link(payload,original,follow_symlinks=False)
         payload.unlink(); meta.unlink(); folder.rmdir()
+        _record("file restored from trash", path=str(original), token=token)
         return original
     def entries(self):
         out=[]
