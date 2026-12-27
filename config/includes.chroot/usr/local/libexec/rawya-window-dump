@@ -4,6 +4,9 @@ set -u
 # runs only when the kernel command line asks for the GUI probe. It reads no
 # user data; it lists the windows on the running desktop so a capture can be
 # explained instead of guessed at.
+#
+# Three snapshots, because the first one is taken before the autostart
+# applications have settled and a single early look misses them.
 
 session_user() {
   local sid _ kind active uid
@@ -19,58 +22,59 @@ session_user() {
   return 1
 }
 
+uid=""
 for ((i = 0; i < 90; i++)); do
   uid="$(session_user)" && break
   sleep 5
 done
-[[ -n "${uid:-}" ]] || { echo 'RAWYA_WINDOWS no session'; exit 0; }
+[[ -n "$uid" ]] || { echo 'RAWYA_WINDOWS no session'; exit 0; }
+user="$(id -nu "$uid" 2>/dev/null || true)"
+[[ -n "$user" ]] || user="$uid"
+echo "RAWYA_WINDOWS session uid=$uid user=$user"
 
-# Let the session finish placing its windows before the list is taken.
-sleep "${RAWYA_WINDOW_DUMP_DELAY:-25}"
-
-pid="$(pgrep -u "$uid" -x plasmashell | head -1)"
-envs=""
-if [[ -n "$pid" && -r "/proc/$pid/environ" ]]; then
-  envs="$(tr '\0' '\n' < "/proc/$pid/environ" 2>/dev/null |
-          grep -E '^(DISPLAY|WAYLAND_DISPLAY|XAUTHORITY)=' || true)"
-fi
-echo "RAWYA_WINDOWS uid=$uid plasmashell=$pid"
-printf '%s\n' "$envs" | sed 's/^/RAWYA_WINDOWS env /'
-
-echo 'RAWYA_WINDOWS processes'
-ps -u "$uid" -o pid=,comm=,args= 2>/dev/null |
-  grep -E 'mascot|island|bubble|plasmashell|kwin' | cut -c1-160 | head -20 |
-  sed 's/^/RAWYA_WINDOWS proc /'
-
-# Anything our own applications printed, including a traceback: their stdout
-# goes to the journal, which the console does not carry.
-echo 'RAWYA_WINDOWS journal'
-journalctl -b --no-pager -o cat _COMM=python3 2>/dev/null | tail -25 |
-  cut -c1-200 | sed 's/^/RAWYA_WINDOWS log /'
-
-if ! command -v xwininfo >/dev/null 2>&1; then
-  echo 'RAWYA_WINDOWS xwininfo is not installed in this image'
-  exit 0
-fi
-display="$(printf '%s\n' "$envs" | sed -n 's/^DISPLAY=//p' | head -1)"
-if [[ -n "$display" ]]; then
-  echo "RAWYA_WINDOWS xwininfo display=$display"
-  auth="$(printf '%s\n' "$envs" | sed -n 's/^XAUTHORITY=//p' | head -1)"
-  as_user() {
-    if command -v runuser >/dev/null 2>&1; then
-      runuser -u "#$uid" -- env "$@"
-    else
-      su -s /bin/sh -c "exec env $(printf '%q ' "$@")" "#$uid"
-    fi
-  }
-  if [[ -n "$auth" ]]; then
-    as_user DISPLAY="$display" XAUTHORITY="$auth" xwininfo -root -tree 2>&1 |
-      head -60 | sed 's/^/RAWYA_WINDOWS win /'
-  else
-    as_user DISPLAY="$display" xwininfo -root -tree 2>&1 |
-      head -60 | sed 's/^/RAWYA_WINDOWS win /'
+snapshot() {
+  local label="$1" pid envs display auth
+  pid="$(pgrep -u "$uid" -x plasmashell | head -1)"
+  envs=""
+  if [[ -n "$pid" && -r "/proc/$pid/environ" ]]; then
+    envs="$(tr '\0' '\n' < "/proc/$pid/environ" 2>/dev/null |
+            grep -E '^(DISPLAY|WAYLAND_DISPLAY|XAUTHORITY)=' || true)"
   fi
-else
-  echo 'RAWYA_WINDOWS no DISPLAY: the session is pure Wayland'
-fi
+  echo "RAWYA_WINDOWS [$label] plasmashell=$pid"
+  printf '%s\n' "$envs" | sed "s/^/RAWYA_WINDOWS [$label] env /"
+
+  ps -u "$uid" -o pid=,comm=,args= 2>/dev/null |
+    grep -E 'mascot|island|bubble|plasmashell|kwin' | cut -c1-160 | head -20 |
+    sed "s/^/RAWYA_WINDOWS [$label] proc /"
+
+  journalctl -b --no-pager -o cat _COMM=python3 2>/dev/null | tail -20 |
+    cut -c1-200 | sed "s/^/RAWYA_WINDOWS [$label] log /"
+
+  display="$(printf '%s\n' "$envs" | sed -n 's/^DISPLAY=//p' | head -1)"
+  if [[ -z "$display" ]]; then
+    echo "RAWYA_WINDOWS [$label] no DISPLAY: the session is pure Wayland"
+    return 0
+  fi
+  if ! command -v xwininfo >/dev/null 2>&1; then
+    echo "RAWYA_WINDOWS [$label] xwininfo is not installed in this image"
+    return 0
+  fi
+  auth="$(printf '%s\n' "$envs" | sed -n 's/^XAUTHORITY=//p' | head -1)"
+  echo "RAWYA_WINDOWS [$label] xwininfo display=$display"
+  if [[ -n "$auth" ]]; then
+    runuser -u "$user" -- env DISPLAY="$display" XAUTHORITY="$auth" \
+      xwininfo -root -tree 2>&1 | head -80 |
+      sed "s/^/RAWYA_WINDOWS [$label] win /"
+  else
+    runuser -u "$user" -- env DISPLAY="$display" \
+      xwininfo -root -tree 2>&1 | head -80 |
+      sed "s/^/RAWYA_WINDOWS [$label] win /"
+  fi
+}
+
+for delay in 30 120 240; do
+  sleep "$delay"
+  snapshot "+${delay}s"
+done
+echo 'RAWYA_WINDOWS done'
 exit 0
