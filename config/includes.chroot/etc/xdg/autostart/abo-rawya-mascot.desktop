@@ -4,6 +4,11 @@ Name=Abshdy Mascot
 Name[ar]=ماسكوت الأبجدي
 Comment=Your companion appears on the desktop at login
 Comment[ar]=رفيقك بيظهر على سطح المكتب أول ما الجهاز يشتغل
-Exec=/usr/bin/python3 /usr/lib/abo-rawya/mascot.py
+# The companion is a translucent, frameless window. On this image the
+# Wayland surface has no alpha when Qt falls back to software EGL (the
+# guest log shows 'kmsro: driver missing'), and the window then shows as an
+# opaque black square. XWayland keeps the alpha, so the companion is told
+# to use it.
+Exec=/usr/bin/env QT_QPA_PLATFORM=xcb /usr/bin/python3 /usr/lib/abo-rawya/mascot.py
 OnlyShowIn=KDE;
 Terminal=false
