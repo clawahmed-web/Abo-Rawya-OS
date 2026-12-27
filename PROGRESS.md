@@ -498,6 +498,29 @@ commit log to find out.
   security audit of the packages.
 - The window dump is a diagnostic, not a test assertion.
 
+## Patch 204-205 — Security Center (report and window)
+
+The Security Center is now one read-only report with a reason on every line, and
+one window that shows it.
+
+- `usr/lib/abo-rawya/security_center.py` collects four facts: the privilege state
+  of the service units, the age of the ClamAV rule files, the firewall state from
+  `/etc/ufw/ufw.conf`, and the time of the last successful update. Each section
+  returns `ok`, `attention` or `unknown` with its reasons; a missing input is
+  `unknown`, never `ok`.
+- `usr/lib/abo-rawya/security_center_ui.py` is the window: four sections with
+  their states and reasons, English and Arabic with right-to-left for Arabic, and
+  two buttons, "Check again" and "Close".
+- Nothing here calls systemd, changes a firewall rule, downloads signatures or
+  writes to the disk. Tests check the source for command execution and write
+  calls.
+- `ufw_conf_to_status_text` translates ufw's `DROP`/`ACCEPT` into `deny`/`allow`;
+  without it the firewall section reported an open firewall that was closed.
+- Tests: 28 in `tests/test_security_center.py` and 19 in
+  `tests/test_security_center_ui.py`, including a guard that runs the unit audit
+  over the units that actually ship.
+- Details: `docs/SECURITY_CENTER.md`.
+
 ## مرجع خريطة المنتج
 
 - خريطة المالك الكاملة: `docs/Abo_Rawya_OS_Full_Product_Roadmap_2026-12-27.pdf`
