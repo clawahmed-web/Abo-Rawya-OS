@@ -421,6 +421,8 @@ Limits: third-party applications, the KDE desktop and the installer are not loca
 and no live-ISO or physical-keyboard behaviour is claimed. Candidate only — no merge,
 no promotion, and the 156–185 stack keeps its order.
 
+- 187 candidate: first recovery building block, read-only and bounded. `recovery_snapshots.py` parses one `manifest.json` (safe ids, whole-number timestamps and sizes, 256 KB / 256 entry caps, duplicate keys and ids rejected) and reports each snapshot's age in days, size, whether its directory is really present, and a future-timestamp flag, newest first. A missing root, a symlinked root or manifest, and a broken manifest all report `unavailable` with a reason rather than an empty list. Symbolic links are never followed; a test asserts the directory's names and mtimes are unchanged after a read. No restore, delete, mount, rename or write of any kind, and no snapshot selection. 17 tests in `tests/test_recovery_snapshots.py`. See `docs/RECOVERY_SNAPSHOTS.md`. Branch `qa/patch-187`, parent exact head `0244b2c`; exact-head triple QA pending.
+
 ## Patch 186 candidate — desktop session, companion and privacy gate (branch head 3607364)
 
 The branch moved well past the Arabic interface. This section records what is on the
