@@ -42,6 +42,12 @@ ps -u "$uid" -o pid=,comm=,args= 2>/dev/null |
   grep -E 'mascot|island|bubble|plasmashell|kwin' | cut -c1-160 | head -20 |
   sed 's/^/RAWYA_WINDOWS proc /'
 
+# Anything our own applications printed, including a traceback: their stdout
+# goes to the journal, which the console does not carry.
+echo 'RAWYA_WINDOWS journal'
+journalctl -b --no-pager -o cat _COMM=python3 2>/dev/null | tail -25 |
+  cut -c1-200 | sed 's/^/RAWYA_WINDOWS log /'
+
 if ! command -v xwininfo >/dev/null 2>&1; then
   echo 'RAWYA_WINDOWS xwininfo is not installed in this image'
   exit 0
@@ -50,12 +56,19 @@ display="$(printf '%s\n' "$envs" | sed -n 's/^DISPLAY=//p' | head -1)"
 if [[ -n "$display" ]]; then
   echo "RAWYA_WINDOWS xwininfo display=$display"
   auth="$(printf '%s\n' "$envs" | sed -n 's/^XAUTHORITY=//p' | head -1)"
+  as_user() {
+    if command -v runuser >/dev/null 2>&1; then
+      runuser -u "#$uid" -- env "$@"
+    else
+      su -s /bin/sh -c "exec env $(printf '%q ' "$@")" "#$uid"
+    fi
+  }
   if [[ -n "$auth" ]]; then
-    runuser -u "#$uid" -- env DISPLAY="$display" XAUTHORITY="$auth" \
-      xwininfo -root -tree 2>&1 | head -60 | sed 's/^/RAWYA_WINDOWS win /'
+    as_user DISPLAY="$display" XAUTHORITY="$auth" xwininfo -root -tree 2>&1 |
+      head -60 | sed 's/^/RAWYA_WINDOWS win /'
   else
-    runuser -u "#$uid" -- env DISPLAY="$display" \
-      xwininfo -root -tree 2>&1 | head -60 | sed 's/^/RAWYA_WINDOWS win /'
+    as_user DISPLAY="$display" xwininfo -root -tree 2>&1 |
+      head -60 | sed 's/^/RAWYA_WINDOWS win /'
   fi
 else
   echo 'RAWYA_WINDOWS no DISPLAY: the session is pure Wayland'
