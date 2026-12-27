@@ -487,3 +487,10 @@ commit log to find out.
 - The privacy gate proves the built image carries no host or personal paths; it is not a
   security audit of the packages.
 - The window dump is a diagnostic, not a test assertion.
+
+## مرجع خريطة المنتج
+
+- خريطة المالك الكاملة: `docs/Abo_Rawya_OS_Full_Product_Roadmap_2026-12-27.pdf`
+  (SHA-256 `034c7784562e1d9a63887af0744f12ce061744a99a41adb42cd5f022c76458c0`).
+- كل بند فيها مقابل الكود في `docs/REQUIREMENTS-MATRIX-ABORAWYA.md` (١٤٥ بندًا)
+  مع الجدول الزمني المحسوب.
