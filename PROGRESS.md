@@ -427,6 +427,8 @@ no promotion, and the 156–185 stack keeps its order.
 
 - 189 candidate: driver inventory, read-only. `driver_inventory.py` parses bounded `lspci -nnk` text into PCI records (slot, class name, vendor/device ids, bound driver, alternative modules), then summarises by class and lists every device with no bound driver, sorted by slot. 512 KB / 512 device caps, UTF-8 required, malformed records skipped and input that is not text rejected. It never loads, unloads, installs or removes a driver and never changes a module parameter. A missing driver is not treated as proof of unsupported hardware. 10 tests in `tests/test_driver_inventory.py`. See `docs/DRIVER_INVENTORY.md`. Branch `qa/patch-189`, parent `e35d809` (Patch 188); exact-head triple QA pending.
 
+- 190 candidate: installation readiness verdict. `install_readiness.py` joins the profile document (188), the recovery snapshot inventory (187) and the PCI/driver inventory (189) into one read-only answer: `blocked` when storage facts are unavailable or the profile resolves to no packages, `attention` when devices have no bound driver, external requirements exist or no recovery snapshot is recorded, otherwise `ready`. Blockers and warnings stay separate, and bad inputs are rejected instead of being flattened into "ready". It performs no I/O and installs nothing. 7 tests in `tests/test_install_readiness.py`. See `docs/INSTALL_READINESS.md`. Branch `qa/patch-190`, parent `bd24e94` (Patch 189); exact-head triple QA pending.
+
 ## Patch 186 candidate — desktop session, companion and privacy gate (branch head 3607364)
 
 The branch moved well past the Arabic interface. This section records what is on the
