@@ -521,6 +521,25 @@ one window that shows it.
   over the units that actually ship.
 - Details: `docs/SECURITY_CENTER.md`.
 
+## Patch 207-209 — guest safety guards
+
+Three read-only decisions around the Windows guest, one for each rule the owner
+set for it.
+
+- `vm_network_policy.py` reads a libvirt network definition and a domain
+  definition and says whether the guest opens anything to the outside: a forward
+  mode other than NAT, a host interface binding, a forwarded port, a bridged
+  interface or a passed-through device all raise attention, with the reason.
+- `vm_shutdown_plan.py` decides the next step in closing a guest: ask it, wait
+  out the 180 second grace period, then ask the owner. Consent never skips the
+  wait, and nothing is forced without it.
+- `vm_snapshot_budget.py` refuses a snapshot that does not fit: growth estimate
+  plus a 20 GiB reserve against the free space, and a limit of four snapshots per
+  guest.
+- None of them calls libvirt, `virsh` or `qemu-img`; none reads or writes a disk.
+- Tests: 23, 21 and 16.
+- Details: `docs/VM_GUEST_SAFETY.md`.
+
 ## مرجع خريطة المنتج
 
 - خريطة المالك الكاملة: `docs/Abo_Rawya_OS_Full_Product_Roadmap_2026-12-27.pdf`
