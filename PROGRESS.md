@@ -683,6 +683,34 @@ Four decisions around running a program, all read-only.
 - This closes the mascot phase: motions, dropped files, pause during games and
   incognito, the player beside it, the developer studio, and the capture-free show.
 
+## Patch 243-246 — محرك Abbshdy AI على Cloudflare
+
+- `model_registry.py` is the catalogue of models as data: family, parameter count,
+  quantisation, memory and graphics memory, where it comes from and its licence. A
+  model with no licence, or one nobody can name, is refused, and graphics memory
+  above memory is refused too. It answers what fits smallest first. Nothing is
+  downloaded and no model is chosen.
+- `privacy_panel.py` counts only what would really leave the machine: local work
+  always stays, a service that is not allowed keeps its pieces here, and the total is
+  split per service and shown in KB, MB or GB.
+- `engine_budget.py` keeps the machine free: a share of memory (70% by default, 10-95
+  allowed) less a 1 GB reserve; a model over the budget is refused; a game leaves a
+  zero budget and stops the engine; what was held is handed back.
+- `cloud_engine.py` is the engine itself, on Cloudflare Workers AI's free allocation,
+  which is the owner's decision of 29 December 2026: the model ids, the licences they
+  ship under (Granite 4.0 Apache-2.0, Llama 3.2 Community Licence, Qwen3 Apache-2.0)
+  and Cloudflare's Neuron prices per million tokens, each with its source; the 10,000
+  Neurons a day allowance, reset at 00:00 UTC, as a stop before the call rather than
+  an error after it; the models Cloudflare wants a billing method for refused
+  outright; the request body and the URL the REST API expects; and a reading of the
+  reply that keeps Cloudflare's own reason.
+- Tests: 31, 37, 28 and 51.
+- Details: `docs/AI_ENGINE.md`.
+- What it does not do: `cloud_engine.py` sends nothing and holds no credential. The
+  engine answers no question until the owner's Cloudflare account id and an API token
+  are put in place on the machine. No model is downloaded, no licence is
+  bought, and nothing is spent.
+
 ## مرجع خريطة المنتج
 
 - خريطة المالك الكاملة: `docs/Abo_Rawya_OS_Full_Product_Roadmap_2026-12-27.pdf`
