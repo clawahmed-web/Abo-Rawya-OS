@@ -670,6 +670,19 @@ Four decisions around running a program, all read-only.
 - Still open in this phase: the reading and eating motions that must not capture
   content.
 
+## Patch 241 — الرفيق يقرأ ويأكل للمشهد فقط
+
+- `motion_without_capture.py` turns a file into the only two facts the mascot may
+  hold: what kind it is (judged by its ending) and how big in one of four coarse
+  buckets. It picks the motion that goes with the kind, says plainly that nothing
+  was opened, and keeps no name.
+- Reading the contents at all is a separate answer that needs a consent, and without
+  one the answer is a refusal rather than a silent read.
+- Tests: 36.
+- Details: `docs/MASCOT_COMPANION.md`.
+- This closes the mascot phase: motions, dropped files, pause during games and
+  incognito, the player beside it, the developer studio, and the capture-free show.
+
 ## مرجع خريطة المنتج
 
 - خريطة المالك الكاملة: `docs/Abo_Rawya_OS_Full_Product_Roadmap_2026-12-27.pdf`
