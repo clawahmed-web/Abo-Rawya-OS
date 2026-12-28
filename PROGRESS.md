@@ -557,6 +557,27 @@ Two judges that read a record instead of touching the machine.
 - Tests: 23 and 22.
 - Details: `docs/VM_GUEST_DIAGNOSTICS.md`.
 
+## Patch 214-217 — runtime safety guards
+
+Four decisions around running a program, all read-only.
+
+- `runtime_inspector.py` shows kind, size, digest, architecture and signature
+  state, then proposes a route with its reason: signed Windows programs go to
+  Wine, unsigned ones to the VM first, AppImages and Linux programs run natively,
+  packages go to the package manager, and an unidentified file is inspected
+  first. Every route carries `needs_confirmation`.
+- `launch_guard.py` compares the checked record with the facts read just before
+  launch and refuses on a size, time or digest change, a missing or unreadable
+  file, a record without a digest, or no approval.
+- `run_ledger.py` records every run (bounded at 100 per application, 500 total)
+  and plans the revocation: forget the runs, and delete the named prefix when the
+  owner asks, while refusing to act on a running application.
+- `wine_prefix_backup.py` allows a copy only when it fits beside a 2 GiB reserve
+  and under three kept copies, and refuses a restore onto a prefix in use, from an
+  incomplete copy, or over an existing prefix without agreement.
+- Tests: 20, 21, 21 and 19.
+- Details: `docs/RUNTIME_SAFETY.md`.
+
 ## مرجع خريطة المنتج
 
 - خريطة المالك الكاملة: `docs/Abo_Rawya_OS_Full_Product_Roadmap_2026-12-27.pdf`
