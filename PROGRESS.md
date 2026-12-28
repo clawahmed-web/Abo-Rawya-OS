@@ -619,6 +619,31 @@ Four decisions around running a program, all read-only.
   Design Studio, the hundred templates, theme import and export with rollback, and
   the translation of the project interface.
 
+## Patch 229-233 — الودجات، الثيم، القوالب، كلام الواجهة وDesign Studio
+
+- `widget_board.py` keeps the five widgets the owner asked for (clock, weather,
+  calendar, tasks, notes): on and off, the order they sit in, three sizes, a
+  refusal for a widget that is already there, and a list of what each widget still
+  needs before it can show anything (a place for the weather, an account for the
+  calendar and the tasks).
+- `theme_bundle.py` takes a theme out as one text and brings it back: every colour
+  role checked before anything is applied, a theme from another version refused,
+  and the last five themes kept so one step back is always possible.
+- `template_catalog.py` is the hundred templates, twenty in each of five groups,
+  each with a name in Arabic and in English, its starting blocks and its page
+  count, found by id or by searching either name.
+- `project_ui_text.py` holds the words of the project screen in both languages,
+  falls back to the other language when a word is missing there, and refuses a key
+  nobody wrote instead of showing the key on screen.
+- `design_studio.py` is the page under the studio: an ordered list of layers with a
+  kind, a place and a size, added, removed, moved, resized, brought forward or sent
+  back, with a layer that would fall off the page refused and a click landing on
+  the frontmost layer under it.
+- Tests: 41, 36, 30, 27 and 44.
+- Details: `docs/DESKTOP_WORKSPACE_AND_TEMPLATES.md`.
+- This closes the desktop phase: dock, placement, shortcuts, screen size, language,
+  widgets, theme travel, templates, the project words and the design page.
+
 ## مرجع خريطة المنتج
 
 - خريطة المالك الكاملة: `docs/Abo_Rawya_OS_Full_Product_Roadmap_2026-12-27.pdf`
