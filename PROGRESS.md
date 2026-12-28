@@ -578,6 +578,20 @@ Four decisions around running a program, all read-only.
 - Tests: 20, 21, 21 and 19.
 - Details: `docs/RUNTIME_SAFETY.md`.
 
+## Patch 219-221 — desktop direction, dock and settings
+
+- `rtl_apply.py` sets right-to-left on a widget tree for Arabic, Hebrew, Farsi and
+  Urdu, and keeps paths, links, digests, versions and bare numbers left to right
+  inside that text. The tests skip themselves where PyQt6 is absent.
+- `dock_model.py` arranges the dock: pin, unpin, move and running indicators, with
+  a limit of 12, no duplicates, installed applications only, and a refused change
+  returning the list untouched with its reason.
+- `settings_history.py` checks each value against its range, keeps the previous
+  value in a bounded history, undoes one step at a time, resets to the defaults,
+  and returns the ordered steps of a save that cannot leave half a file behind.
+- Tests: 22, 25 and 24.
+- Details: `docs/DESKTOP_DIRECTION_AND_SETTINGS.md`.
+
 ## مرجع خريطة المنتج
 
 - خريطة المالك الكاملة: `docs/Abo_Rawya_OS_Full_Product_Roadmap_2026-12-27.pdf`
