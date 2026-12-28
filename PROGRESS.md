@@ -644,6 +644,32 @@ Four decisions around running a program, all read-only.
 - This closes the desktop phase: dock, placement, shortcuts, screen size, language,
   widgets, theme travel, templates, the project words and the design page.
 
+## Patch 235-239 — الرفيق الذكي: الحركات، الملفات، اللعب، المشغل والاستوديو
+
+- `mascot_motion.py` is the seven motions the owner asked for (sleep, wake, eat,
+  curiosity, approach, hide, chase): how long each runs, whether it can be cut
+  short, what it needs first (food to eat, a target to chase), and a refusal for a
+  second motion on top of one that cannot be cut short.
+- `drop_consent.py` makes a dropped file ask first: a preview never opens contents,
+  reading and deleting each need their own yes for that exact file, an answer goes
+  stale after five minutes, and a delete always lands in the bin with a thirty-day
+  way back.
+- `pause_rules.py` keeps the mascot still: during a game it may only sleep or hide,
+  it may not look at the screen and may not notify; in incognito it may only sleep
+  and sees nothing at all.
+- `media_sidecar.py` puts a player beside the companion: three panel sizes, the
+  largest that fits is chosen, the panel sits on the right with a margin, a size
+  that does not fit is refused, music makes the mascot dance and video makes it
+  curious.
+- `developer_workspace.py` separates the tools that are installed from the ones
+  that are only available, names a required tool that is missing, and lets a build
+  or a test run only when the tool is installed, the project is trusted and the
+  owner asked for that run. Opening a project never runs anything.
+- Tests: 35, 31, 31, 34 and 31.
+- Details: `docs/MASCOT_COMPANION.md`.
+- Still open in this phase: the reading and eating motions that must not capture
+  content.
+
 ## مرجع خريطة المنتج
 
 - خريطة المالك الكاملة: `docs/Abo_Rawya_OS_Full_Product_Roadmap_2026-12-27.pdf`
