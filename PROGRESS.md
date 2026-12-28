@@ -592,6 +592,33 @@ Four decisions around running a program, all read-only.
 - Tests: 22, 25 and 24.
 - Details: `docs/DESKTOP_DIRECTION_AND_SETTINGS.md`.
 
+## Patch 223-227 — مكان سطح المكتب، الاختصارات، الحجم واللغة
+
+- `desktop_placement.py` places the dock on one of the four screen edges, keeps it
+  on a screen that exists, and refuses a placement that would leave the owner with
+  no dock at all. It also says which edge a second screen should use so the two do
+  not face each other.
+- `shortcut_map.py` is the table of the five places the owner works in (Workspace,
+  Mascot Studio, Runtime, Design, Files): one key opens one place, a key already in
+  use is refused before it is saved, and a saved table with two places on one key
+  is reported instead of half applied.
+- `shortcut_install.py` turns that table into the files the desktop reads: one
+  launcher entry per place plus the shortcut file that points each key at its
+  launcher. A table with a shared key, or a place with no command behind it,
+  produces no files at all.
+- `display_scale.py` carries the three sizes the owner asked for (100, 150 and 200
+  percent), suggests one from the screen's pixels, gives the text and icon size at
+  each, says whether a change needs a restart, and keeps the choice in the settings
+  the caller saves.
+- `language_choice.py` keeps the language the owner picked instead of asking again:
+  Arabic and English, a tag like `ar-EG` read as `ar`, Arabic opening the interface
+  right to left, and a refusal when the language is already the one in use.
+- Tests: 19, 19, 27, 34 and 39.
+- Details: `docs/DESKTOP_PERSONALISATION.md`.
+- Still open in this phase: the widgets (clock, weather, calendar, tasks, notes),
+  Design Studio, the hundred templates, theme import and export with rollback, and
+  the translation of the project interface.
+
 ## مرجع خريطة المنتج
 
 - خريطة المالك الكاملة: `docs/Abo_Rawya_OS_Full_Product_Roadmap_2026-12-27.pdf`
