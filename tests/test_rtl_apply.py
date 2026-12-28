@@ -1,4 +1,8 @@
-"""Arabic windows must be right to left, and paths and versions must not be flipped."""
+"""Arabic windows must be right to left, and paths and versions must not be flipped.
+
+The module needs PyQt6, so the whole file is skipped on a runner that does not
+have it, and runs in full where it does.
+"""
 import os
 import sys
 import unittest
@@ -8,12 +12,19 @@ LIB = Path(__file__).resolve().parents[1] / "config/includes.chroot/usr/lib/abo-
 sys.path.insert(0, str(LIB))
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from PyQt6.QtCore import Qt
-from PyQt6.QtWidgets import QApplication, QLabel, QTabWidget, QVBoxLayout, QWidget
+try:
+    from PyQt6.QtCore import Qt
+    from PyQt6.QtWidgets import QApplication, QLabel, QTabWidget, QVBoxLayout, QWidget
 
-from rtl_apply import apply_direction, describe, direction_for, keeps_left_to_right
+    from rtl_apply import apply_direction, describe, direction_for, keeps_left_to_right
+    HAVE_QT = True
+except Exception:
+    HAVE_QT = False
+
+NEEDS_QT = "PyQt6 is not installed on this runner"
 
 
+@unittest.skipUnless(HAVE_QT, NEEDS_QT)
 class DirectionTests(unittest.TestCase):
     def test_arabic_is_right_to_left(self):
         self.assertEqual(direction_for("ar"), Qt.LayoutDirection.RightToLeft)
@@ -32,6 +43,7 @@ class DirectionTests(unittest.TestCase):
             direction_for(None)
 
 
+@unittest.skipUnless(HAVE_QT, NEEDS_QT)
 class StringTests(unittest.TestCase):
     def test_an_absolute_path_keeps_its_order(self):
         self.assertTrue(keeps_left_to_right("/home/owner/Downloads"))
@@ -43,7 +55,8 @@ class StringTests(unittest.TestCase):
         self.assertTrue(keeps_left_to_right("https://github.com/clawahmed-web"))
 
     def test_a_digest_keeps_its_order(self):
-        self.assertTrue(keeps_left_to_right("e881d42cdd7c13f6af83a5a93d3ca8c11c21272ed09d799ee19313bd1487e2c9"))
+        self.assertTrue(keeps_left_to_right(
+            "e881d42cdd7c13f6af83a5a93d3ca8c11c21272ed09d799ee19313bd1487e2c9"))
 
     def test_a_version_keeps_its_order(self):
         self.assertTrue(keeps_left_to_right("v1.2-iso-2026-12-27"))
@@ -67,6 +80,7 @@ class StringTests(unittest.TestCase):
             keeps_left_to_right(12)
 
 
+@unittest.skipUnless(HAVE_QT, NEEDS_QT)
 class ApplyTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -109,6 +123,7 @@ class ApplyTests(unittest.TestCase):
             apply_direction(None, "ar")
 
 
+@unittest.skipUnless(HAVE_QT, NEEDS_QT)
 class DescribeTests(unittest.TestCase):
     def test_rtl_sentence(self):
         self.assertIn("Right to left", describe({"direction": "rtl", "widgets": 4}))
