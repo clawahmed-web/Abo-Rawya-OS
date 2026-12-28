@@ -540,6 +540,23 @@ set for it.
 - Tests: 23, 21 and 16.
 - Details: `docs/VM_GUEST_SAFETY.md`.
 
+## Patch 211-212 — guest diagnostics
+
+Two judges that read a record instead of touching the machine.
+
+- `vm_tls_probe.py` judges a TLS handshake recorded inside the guest: obsolete
+  protocol, name mismatch, an expired or soon-to-expire certificate and a failed
+  handshake each raise attention with the reason, and a record that cannot answer
+  is unknown, never ok. `judge_probes` covers gateway, name lookup and TLS
+  together, and `report_lines` writes the result without addresses.
+- `vm_resource_fit.py` judges the guest's share from what it actually used: 90%
+  or more needs more memory, 40% or less could give some back, more than 5% steal
+  means the host is oversubscribed. A change is refused when it would leave the
+  host under 4 GiB or without a CPU of its own.
+- Neither opens a connection, allocates memory or edits a domain.
+- Tests: 23 and 22.
+- Details: `docs/VM_GUEST_DIAGNOSTICS.md`.
+
 ## مرجع خريطة المنتج
 
 - خريطة المالك الكاملة: `docs/Abo_Rawya_OS_Full_Product_Roadmap_2026-12-27.pdf`
