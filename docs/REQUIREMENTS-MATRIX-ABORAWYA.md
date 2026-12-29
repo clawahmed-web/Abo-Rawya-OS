@@ -55,7 +55,7 @@
 | تسجيل خطة التثبيت ونتائجها ومنع التثبيت فوق النظام دون اختيار صريح | جزئي | `install_readiness.py`، `docs/INSTALL_READINESS.md` | ص.٤ |
 | Recovery snapshots موثقة بحجم وتاريخ وسلامة | جزئي | `recovery_snapshots.py` (قراءة فقط، P187)، `checkpoint_pick.py` (أحدث متحقق منه بس، سبب لكل رفض، مفيش حاجة من المستقبل) | ص.٤ |
 | استعادة النظام أو ملفاته إلى نقطة سابقة بعد فحص وتأكيد | مش بدأ | لا يوجد كود استعادة | ص.٤ |
-| استعادة بعد انقطاع الطاقة أو فشل التحديث مع التحقق من SHA256 | جزئي | `installer_profile_store.py` (كتابة ذرية)، `docs/RECOVERY_SNAPSHOTS.md` | ص.٤ |
+| استعادة بعد انقطاع الطاقة أو فشل التحديث مع التحقق من SHA256 | جزئي | `installer_profile_store.py` (كتابة ذرية)، `docs/RECOVERY_SNAPSHOTS.md`، `restore_plan.py` (خطة كتابة/سيب/سلة بموافقة، مفيش حذف) | ص.٤ |
 | حماية من symlinks ومسارات الخروج من الجذر | جزئي | `installer_profile_store.py`، `tests/test_installer_profile_store.py` | ص.٤ |
 | سجل Snapshot لا يثبت نسخة صالحة إلا بعد فحص المحتوى والمانيفست | جزئي | `checkpoint_manifest.py --verify`، `snapshot_verify.py` (بصمة لكل مدخل، مانيفست محسوب على السجل نفسه، ناقص/زائد/متغير في قوايم) | ص.٤ |
 
