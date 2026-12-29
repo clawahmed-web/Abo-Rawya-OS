@@ -932,6 +932,34 @@ Four decisions around running a program, all read-only.
 - What it does not do: it does not restore a real machine and nothing shows the plan
   to the owner yet.
 
+## Patch 281 — عميل الجيت واي
+
+- `engine_gateway.py` is the other end of the gateway: one question, one answer, and a
+  running count of the neurons it spent.
+- The key rides in a header and never appears in a message or a `repr`. The daily
+  allowance is a hard stop: when it is gone the engine says so and sends nothing.
+- A 429 comes back as "wait this long", a withdrawn model as "withdrawn", and neither
+  is retried blindly.
+- Tests: 26. No connection is opened in the module; the tests answer with canned
+  replies.
+
+## Patch 282 — فحص الكتالوج
+
+- `model_catalog.py` compares the models the engine uses with a catalogue fetched
+  today: which are withdrawn (with the date), which are not in the catalogue at all,
+  and which are fine.
+- A replacement is only offered from the same family, and the caller decides.
+- Tests: 22.
+
+## جيت واي الذكاء الاصطناعي — شغال بنداء حقيقي
+
+- `aburawy-ai-gateway` is a Worker on the owner's Cloudflare account with an
+  `[ai] binding`, so no Cloudflare token is needed on the machine.
+- 401 without the key, 429 above 30 requests a minute, `max_tokens` 512 a call.
+- First real call: 7.4 seconds, 89 tokens, 9.32 neurons.
+- Details: `docs/GATEWAY.md`.
+- What it does not do: no account-wide rate limit, and text only for now.
+
 ## مرجع خريطة المنتج
 
 - خريطة المالك الكاملة: `docs/Abo_Rawya_OS_Full_Product_Roadmap_2026-12-27.pdf`
