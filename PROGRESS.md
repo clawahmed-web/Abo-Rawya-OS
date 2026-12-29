@@ -839,6 +839,16 @@ Four decisions around running a program, all read-only.
 - What it does not do: nothing here signs in to anything, and it holds no
   credential to do it for the owner.
 
+## Patch 269 — عقد الإضافة موثّق
+
+- `docs/PLUGIN_API.md` writes down the contract that exists: the manifest fields
+  the registry accepts, the fixed list of permissions, why a missing permission
+  keeps a plugin off, what the sandbox allows per action and what it refuses, and
+  what a plugin can never reach.
+- It also states the limits plainly: there is no SDK package and no runner yet,
+  and nothing executes a plugin.
+- Docs only, no code change.
+
 ## مرجع خريطة المنتج
 
 - خريطة المالك الكاملة: `docs/Abo_Rawya_OS_Full_Product_Roadmap_2026-12-27.pdf`
