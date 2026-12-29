@@ -764,6 +764,24 @@ Four decisions around running a program, all read-only.
 - What it does not do: no key has been used with a real service, no plugin exists,
   and the sandbox that would run one is a separate item.
 
+## Patch 258-259 — قراءة ملف، وأول تشغيل
+
+- `engine_files.py` is how a file reaches the engine: the name, size and kind
+  first with no contents at all; reading needs an explicit yes for that exact
+  file; only text, code and data kinds are read, and a PDF or an image is refused
+  with a plain reason instead of sending bytes a model cannot read. The message
+  carries a header, the text and the question, and a cut file says it was cut.
+- `first_boot.py` is the first start: seven questions in a fixed order, each
+  answer checked, and no finishing while a required one is missing. It never asks
+  for a password and never keeps one — a password offered to it is refused — and
+  the account step records only that the owner set one. Privacy starts off, and
+  the engine question records the choice while saying the engine cannot answer
+  yet.
+- Tests: 24 and 26.
+- Details: `docs/FIRST_BOOT.md`، و`docs/AI_ENGINE.md` for the file reading.
+- What it does not do: no screen draws the questions yet, and no real machine has
+  been through a first start.
+
 ## مرجع خريطة المنتج
 
 - خريطة المالك الكاملة: `docs/Abo_Rawya_OS_Full_Product_Roadmap_2026-12-27.pdf`
