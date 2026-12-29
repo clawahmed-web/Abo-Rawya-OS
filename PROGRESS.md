@@ -980,6 +980,17 @@ Four decisions around running a program, all read-only.
 - Nothing reads a disk here: the caller hands in what it found.
 - Tests: 24.
 
+## Patch 287 — ملف يدخل الشات
+
+- `chat_attachment.py` turns one file into one message the model can read, and
+  refuses the three cases that would hurt: a type it cannot read, a file over 2 MB,
+  and a document long enough to eat the context.
+- A long document is cut at 8,000 characters and the cut says how much was left out,
+  so nobody thinks they read the whole file.
+- An oversized file is refused before the reader is called at all.
+- Tests: 23. No file is opened here; the caller passes the reader.
+- What it does not do: no PDF or Office extraction yet, and no images.
+
 ## مرجع خريطة المنتج
 
 - خريطة المالك الكاملة: `docs/Abo_Rawya_OS_Full_Product_Roadmap_2026-12-27.pdf`
