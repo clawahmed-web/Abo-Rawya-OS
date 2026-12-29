@@ -1,0 +1,13 @@
+name: Private key guard
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  guard:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Refuse any private key in the tree
+        run: python3 scripts/check_private_keys.py .
