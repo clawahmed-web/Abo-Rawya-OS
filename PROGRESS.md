@@ -797,6 +797,19 @@ Four decisions around running a program, all read-only.
 - What it does not do: nothing captures a real crash yet — this is the record and
   the store, not the hook that would notice a crash.
 
+## Patch 263 — قنوات الإصدار
+
+- `release_channels.py` keeps the three channels apart and makes a build climb one
+  step at a time: Experimental takes a build whose three reviews are green and
+  whose ISO hash is recorded; Beta needs it published and coming from Experimental;
+  Stable needs it published and coming from Beta. A build never skips a step, and
+  a refusal names the reason in Arabic.
+- The book records which build sits in each channel with its hash, and every move
+  a build made. It publishes nothing and uploads nothing: the release itself stays
+  a separate act the owner hears about first.
+- Tests: 23.
+- Details: `docs/RELEASE_CHANNELS.md`.
+
 ## مرجع خريطة المنتج
 
 - خريطة المالك الكاملة: `docs/Abo_Rawya_OS_Full_Product_Roadmap_2026-12-27.pdf`
