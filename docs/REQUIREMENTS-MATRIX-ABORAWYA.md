@@ -30,7 +30,7 @@
 | تقديم تجربة أبو راوية فوق مكونات قياسية دون استبدالها | منفّذ | `usr/share/abo-rawya`، `usr/lib/abo-rawya` | ص.٣ |
 | استقلال المستودع والإصدارات | منفّذ | `release/`، `.github/workflows/build-iso.yml` | ص.٣ |
 | عدم تعديل أقراص المستخدم أو تقسيماته تلقائيًا | جزئي | `install_storage_preflight.py` | ص.٣ |
-| عرض حالة كل برنامج: مثبت/غير متاح/مثبت معروف/غير معروف | جزئي | `package_inventory.py` | ص.٣ |
+| عرض حالة كل برنامج: مثبت/غير متاح/مثبت معروف/غير معروف | جزئي | `package_inventory.py`، `package_states.py` (خمس حالات بسبب لكل واحدة؛ «متاح» محتاج مرشّح، و«ممنوع» بيغلب) | ص.٣ |
 | تطبيق مسار تشغيل مستقل لكل برنامج | جزئي | `exe_route.py`، `launch_plan.py` | ص.٣ |
 | عدم قراءة أو رفع أو حذف ملفات دون إجراء واضح وموافقة | جزئي | `trash.py`، `file_manager.py` | ص.٣ |
 | سجل قابل للفحص مع إمكانية Rollback | جزئي | `navlog.py`، `checkpoint_manifest.py` | ص.٣ |
@@ -118,7 +118,7 @@
 | Runtime Inspector يعرض النوع والتوقيع والحجم وSHA256 | جزئي | `exe_identity.py`، `pe_inspect.py` | ص.٧ |
 | اقتراح المسار الأفضل مع السبب وطلب تأكيد قبل التشغيل | جزئي | `exe_route.py`، `launch_plan.py` | ص.٧ |
 | Prefix منفصل لكل تطبيق/لعبة مع نسخ احتياطي واستعادة | جزئي | `wine_prefix.py` | ص.٧ |
-| إظهار Installed / Available / Missing / Unknown / Blocked | جزئي | `package_inventory.py` | ص.٧ |
+| إظهار Installed / Available / Missing / Unknown / Blocked | جزئي | `package_inventory.py`، `package_states.py` (الحالات الخمسة بالظبط، وملخص بيرجّعهم كلهم) | ص.٧ |
 | رفض تشغيل ملف تغيّر بعد الفحص وفحص hash قبل التشغيل | جزئي | `exe_scan.py`، `exe_identity.py`، `prelaunch_check.py` (بصمة قبل التشغيل، رفض لو اتغيّر أو غاب أو الفحص قديم) | ص.٧ |
 | سجل تشغيل محلي يتيح إلغاء الصلاحيات وحذف بيانات التطبيق | جزئي | `navlog.py`، `app_data_reset.py` (جرد داخل مجلد التطبيق، موافقة صريحة، إزالة عبر السلة مش حذف، سطر للسجل) | ص.٧ |
 | مصفوفة ألعاب أولوية (Genshin, Wuthering Waves, PUBG, …) | مش بدأ | لا يوجد كود قياس لكل لعبة | ص.٧ |
