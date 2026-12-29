@@ -782,6 +782,21 @@ Four decisions around running a program, all read-only.
 - What it does not do: no screen draws the questions yet, and no real machine has
   been through a first start.
 
+## Patch 261 — تقارير الأعطال محلية أولًا
+
+- `crash_reports.py` keeps a crash useful without keeping the owner's private
+  details. The home path, any `/home/<user>` or `/Users/<user>`, bearer headers,
+  `token=`/`password=`/`api_key=` pairs and any long unbroken run that looks like
+  a key are taken out **before the record is written**, and the record says how
+  many pieces went. The stack is redacted too and cut to its first twenty lines.
+- The store keeps a capped number of reports, oldest dropped first, in a JSON file
+  at 0600. Sharing is off: `share()` refuses without a yes for that exact report
+  and says nothing was sent; with a yes it returns the redacted text only.
+- Tests: 32.
+- Details: `docs/CRASH_REPORTS.md`.
+- What it does not do: nothing captures a real crash yet — this is the record and
+  the store, not the hook that would notice a crash.
+
 ## مرجع خريطة المنتج
 
 - خريطة المالك الكاملة: `docs/Abo_Rawya_OS_Full_Product_Roadmap_2026-12-27.pdf`
