@@ -960,6 +960,26 @@ Four decisions around running a program, all read-only.
 - Details: `docs/GATEWAY.md`.
 - What it does not do: no account-wide rate limit, and text only for now.
 
+## Patch 284 — سقف البنشمارك
+
+- `benchmark_budget.py` gives a benchmark run its own cap (5,000 neurons) so the
+  owner's chat keeps the rest of the day.
+- A task is not started if its likely cost would cross the cap, and the estimate
+  comes from what the run has already spent. The first version only asked "is
+  anything left?" and overshot 30 by 7 neurons; the average fixes it.
+- A failed task is recorded as failed and the run moves on. Nothing is retried to
+  make a number look better.
+- Tests: 25.
+
+## Patch 285 — الفحص الأخير قبل التشغيل
+
+- `prelaunch_check.py` compares the file on disk now with the file that was checked:
+  a different hash is a refusal, a missing file is a refusal, and a check older than
+  a day means "look again", not "go ahead".
+- A size that changed on its own is refused too; the hash is the judge.
+- Nothing reads a disk here: the caller hands in what it found.
+- Tests: 24.
+
 ## مرجع خريطة المنتج
 
 - خريطة المالك الكاملة: `docs/Abo_Rawya_OS_Full_Product_Roadmap_2026-12-27.pdf`
