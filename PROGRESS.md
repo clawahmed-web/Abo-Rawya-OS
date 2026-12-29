@@ -730,6 +730,23 @@ Four decisions around running a program, all read-only.
   says so; the rest are the owner's own. No task has been run against a real engine,
   because there is still no account and no token.
 
+## Patch 251-253 — المحادثة والـ١٠٠ مهمة
+
+- `engine_chat.py` is the conversation with the engine: turns in order with a
+  system line, trimmed from the oldest end until the send fits the character and
+  turn limits, and never the newest question that goes. When the engine stops, the
+  question stays and no answer is invented for it.
+- `benchmark_tasks.py` is the hundred tasks, written as data in ten groups of ten:
+  the owner's own project, explaining code, summarising books, translating both
+  ways, arithmetic, organising files, ordinary conversation, technical concepts,
+  and tasks with a forbidden word. Every task carries a phrase its answer must
+  contain, so an empty or vague answer cannot pass.
+- Tests: 22 and 14.
+- Details: `docs/AI_ENGINE.md`، و`docs/REQUIREMENTS-MATRIX-ABORAWYA.md` محدّث
+  بحالة بنود المحرك.
+- What it does not do: no conversation has been held and no task has been run,
+  because the owner's Cloudflare keys are not in place yet.
+
 ## مرجع خريطة المنتج
 
 - خريطة المالك الكاملة: `docs/Abo_Rawya_OS_Full_Product_Roadmap_2026-12-27.pdf`
