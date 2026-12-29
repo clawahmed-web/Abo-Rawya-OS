@@ -918,6 +918,20 @@ Four decisions around running a program, all read-only.
 - What it does not do: it does not restore anything. It answers with a name and a
   reason; the restore is a later step.
 
+## Patch 279 — خطة الاستعادة
+
+- `restore_plan.py` says what a restore would do to every path before anything is
+  written: bring it back from the checkpoint, leave it alone, or move it to the
+  caller's trash because it is not in the checkpoint.
+- The checkpoint is checked first. If its manifest does not match its own contents,
+  nothing is planned at all.
+- Nothing is deleted: `deletes: 0` by construction, and the report writes one line
+  for the local log. `run()` refuses without an explicit yes, and a truthy string is
+  not a yes.
+- Tests: 24.
+- What it does not do: it does not restore a real machine and nothing shows the plan
+  to the owner yet.
+
 ## مرجع خريطة المنتج
 
 - خريطة المالك الكاملة: `docs/Abo_Rawya_OS_Full_Product_Roadmap_2026-12-27.pdf`
