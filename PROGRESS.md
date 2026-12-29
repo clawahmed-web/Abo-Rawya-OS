@@ -991,6 +991,17 @@ Four decisions around running a program, all read-only.
 - Tests: 23. No file is opened here; the caller passes the reader.
 - What it does not do: no PDF or Office extraction yet, and no images.
 
+## Patch 289 — خمس حالات صادقة للحزمة
+
+- `package_states.py` turns what the package tools reported into one of five states
+  with a reason: installed, available, missing, unknown, blocked.
+- "Available" needs a candidate. Without one, a package that is not installed is
+  missing (a source was searched and had nothing) or unknown (nothing was searched),
+  and those are different answers.
+- "Blocked" wins over everything, including a candidate and an installed copy.
+- The summary always returns all five keys, so nothing hides in a missing one.
+- Tests: 26. No package tool runs here; the caller brings what it found.
+
 ## مرجع خريطة المنتج
 
 - خريطة المالك الكاملة: `docs/Abo_Rawya_OS_Full_Product_Roadmap_2026-12-27.pdf`
