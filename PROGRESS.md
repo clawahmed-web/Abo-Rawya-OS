@@ -905,6 +905,19 @@ Four decisions around running a program, all read-only.
 - What it does not do: it does not read a disk or a backup target; it compares two
   records the caller hands it.
 
+## Patch 277 — من أي checkpoint نرجع
+
+- `checkpoint_pick.py` picks the newest checkpoint whose manifest was verified, and
+  only that. An unverified checkpoint is never a candidate however new it is.
+- A checkpoint dated after now is refused: a wrong clock is a reason to stop, not a
+  reason to restore.
+- Every checkpoint left out comes back with a reason, so the choice is not something
+  the owner has to trust. A malformed record is reported, not fatal.
+- Times are compared as instants, so an offset stamp and a UTC stamp sort correctly.
+- Tests: 22.
+- What it does not do: it does not restore anything. It answers with a name and a
+  reason; the restore is a later step.
+
 ## مرجع خريطة المنتج
 
 - خريطة المالك الكاملة: `docs/Abo_Rawya_OS_Full_Product_Roadmap_2026-12-27.pdf`
