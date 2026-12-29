@@ -810,6 +810,21 @@ Four decisions around running a program, all read-only.
 - Tests: 23.
 - Details: `docs/RELEASE_CHANNELS.md`.
 
+## Patch 265 — صندوق رمل الإضافات
+
+- `plugin_sandbox.py` answers what a plugin may touch before it touches anything:
+  the plugin must be switched on, it must have declared the permission the ask
+  needs, and a file must really sit inside a root the owner allowed — checked on
+  the resolved path, so `..` and a symlink that points outside are both refused.
+- A network ask needs a real host name: a URL, a host carrying credentials or an
+  empty host is refused. The clipboard needs its own permission.
+- Every answer is recorded with its reason and the report counts the refusals.
+  It never opens a file, a socket or the clipboard.
+- Tests: 24.
+- Details: `docs/PLUGIN_SANDBOX.md`.
+- What it does not do: this is a gate, not a kernel sandbox, and no plugin code is
+  run anywhere yet.
+
 ## مرجع خريطة المنتج
 
 - خريطة المالك الكاملة: `docs/Abo_Rawya_OS_Full_Product_Roadmap_2026-12-27.pdf`
