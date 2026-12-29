@@ -862,6 +862,35 @@ Four decisions around running a program, all read-only.
 - What it does not do: there is no transport to any real storage service yet, so
   nothing has been synced anywhere.
 
+## Patch 271 — وثائق المزامنة
+
+- `docs/SYNC.md` says what a sync plan does: directions, a conflict that keeps both
+  copies, no delete action at all, and the consent gate.
+- Matrix: the sync row names `sync_plan.py` and still says there is no transport to
+  real storage.
+
+## Patch 272 — ما على الـDock وبأي ترتيب
+
+- `dock_pins.py` holds the owner's dock: the order they gave, one entry per app, and
+  a running indicator for each pinned app plus any running app they did not pin.
+- A record carries its format, and an unknown format is refused instead of guessed.
+- Tests: 23.
+- What it does not do: it does not draw the dock. `bubble_layout.py` and
+  `favorites.py` still own the screen.
+
+## Patch 273 — إعادة ضبط بيانات تطبيق
+
+- `app_data_reset.py` answers three questions: what is under the app's own folder,
+  which permissions it holds, and what a reset would move. Absolute paths, `..` and
+  the folder itself are refused, not repaired.
+- Nothing is deleted: every removal goes to the caller's trash mover, and the report
+  says `deletes: 0` by construction. `run()` refuses without an explicit yes, and a
+  truthy string is not a yes.
+- `revoke` takes one app's permissions away and leaves the others alone.
+- Tests: 29.
+- What it does not do: it does not touch the real filesystem or the real permission
+  store; it plans and hands the moving to the caller.
+
 ## مرجع خريطة المنتج
 
 - خريطة المالك الكاملة: `docs/Abo_Rawya_OS_Full_Product_Roadmap_2026-12-27.pdf`
