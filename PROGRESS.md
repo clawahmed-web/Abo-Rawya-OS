@@ -711,6 +711,25 @@ Four decisions around running a program, all read-only.
   are put in place on the machine. No model is downloaded, no licence is
   bought, and nothing is spent.
 
+## Patch 249-250 — ذاكرة المحرك والهارنس
+
+- `engine_memory.py` is the engine's own memory on the machine. Every item carries
+  whether it is private, and only the rest may leave: a question sent to a service
+  carries only what the owner allowed. Wiping sticks — one item, one kind, or
+  everything — and `wipe_file()` empties the file behind the store too, so nothing
+  comes back. The store is a JSON file at 0600 and it never touches another file.
+- `engine_benchmark.py` is the harness for the owner's hundred tasks. A task is a
+  prompt plus checks (a phrase that must be there, one that must not, a longest
+  length, whether the answer is Arabic). It scores each answer, and when the engine
+  stops it marks the rest as not run with the reason kept, never as a failure.
+  `summary()` gives passed, failed, not run, the pass rate over what actually ran,
+  and the Neurons the run cost.
+- Tests: 28 and 36.
+- Details: `docs/AI_ENGINE.md`.
+- What it does not do: the harness holds twenty worked tasks, not the hundred, and
+  says so; the rest are the owner's own. No task has been run against a real engine,
+  because there is still no account and no token.
+
 ## مرجع خريطة المنتج
 
 - خريطة المالك الكاملة: `docs/Abo_Rawya_OS_Full_Product_Roadmap_2026-12-27.pdf`
