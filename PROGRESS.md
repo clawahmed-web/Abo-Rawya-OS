@@ -747,6 +747,23 @@ Four decisions around running a program, all read-only.
 - What it does not do: no conversation has been held and no task has been run,
   because the owner's Cloudflare keys are not in place yet.
 
+## Patch 255-256 — المفاتيح والإضافات
+
+- `secret_store.py` keeps the keys the services need, by name, with the service,
+  the date added and the date last rotated. Everything the panel shows carries a
+  masked tail only; the value leaves through `get()` alone, for the code that
+  sends it. The file is 0600, and the module says plainly that this is file
+  permissions and not encryption, with a real keyring as the next step.
+- `plugin_registry.py` declares plugins as data — id, name, version, source, the
+  permissions they want, installed or only listed — and carries no code. A plugin
+  that asks for a permission the system does not know is refused; switching one on
+  needs it installed and every permission granted; taking a permission back
+  switches off every plugin that needed it. Nothing executes.
+- Tests: 24 and 23.
+- Details: `docs/PLUGINS_AND_KEYS.md`.
+- What it does not do: no key has been used with a real service, no plugin exists,
+  and the sandbox that would run one is a separate item.
+
 ## مرجع خريطة المنتج
 
 - خريطة المالك الكاملة: `docs/Abo_Rawya_OS_Full_Product_Roadmap_2026-12-27.pdf`
