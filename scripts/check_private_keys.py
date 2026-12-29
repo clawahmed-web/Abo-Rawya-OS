@@ -6,18 +6,16 @@ that way: it looks at the files themselves, not at anybody's good intentions.
 Run it over the tree (default) or over the paths you name.
 """
 import os
+import re
 import sys
 
 # Built from parts so this file does not carry the markers it looks for.
 _P = b"PRIVATE KEY"
-MARKERS = (
-    b"BEGIN PGP " + _P + b" BLOCK",
-    b"BEGIN RSA " + _P,
-    b"BEGIN DSA " + _P,
-    b"BEGIN EC " + _P,
-    b"BEGIN OPENSSH " + _P,
-    b"PuTTY-User-Key" + b"-File",
-)
+BEGIN_RE = re.compile(rb"-----BEGIN [A-Z0-9 ]*" + _P + rb"(?: BLOCK)?-----")
+END_RE = re.compile(rb"-----END [A-Z0-9 ]*" + _P + rb"(?: BLOCK)?-----")
+BODY_CHARS = 200
+PUTTY_HEAD = b"PuTTY-User-Key" + b"-File-"
+PUTTY_BODY = b"Private-Lines:"
 
 PRIVATE_SUFFIXES = (".asc", ".gpg", ".key", ".pem", ".ppk")
 PRIVATE_WORDS = ("secret", "private")
@@ -33,8 +31,27 @@ def looks_private_name(name):
     return any(word in lowered for word in PRIVATE_WORDS)
 
 
+def armored_key(body):
+    """A real key has a BEGIN, an END, and a long base64 body between them.
+
+    A scanner that looks for keys carries the words too; it does not carry the
+    key. The body length is what tells the two apart.
+    """
+    for begin in BEGIN_RE.finditer(body):
+        end = END_RE.search(body, begin.end())
+        if not end:
+            continue
+        middle = re.sub(rb"\s", b"", body[begin.end():end.start()])
+        if len(middle) < BODY_CHARS:
+            continue
+        if not re.fullmatch(rb"[A-Za-z0-9+/=]+", middle):
+            continue
+        return begin.group(0).decode("ascii", "replace")
+    return None
+
+
 def find_marker(path):
-    """The marker this file carries, or None."""
+    """What this file carries that should not be here, or None."""
     try:
         if os.path.getsize(path) > MAX_BYTES:
             return None
@@ -44,9 +61,11 @@ def find_marker(path):
         return None
     if b"\x00" in body[:4096]:
         return None
-    for marker in MARKERS:
-        if marker in body:
-            return marker.decode("ascii")
+    marker = armored_key(body)
+    if marker:
+        return marker
+    if PUTTY_HEAD in body and PUTTY_BODY in body:
+        return "PuTTY private key"
     return None
 
 
