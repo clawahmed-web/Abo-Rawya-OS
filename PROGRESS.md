@@ -891,6 +891,20 @@ Four decisions around running a program, all read-only.
 - What it does not do: it does not touch the real filesystem or the real permission
   store; it plans and hands the moving to the caller.
 
+## Patch 275 — لا نسخة صالحة إلا بعد فحص المحتوى والمانيفست
+
+- `snapshot_verify.py` checks a snapshot record against what is really there. A name
+  and a date prove nothing: every entry carries a SHA-256, and an entry with only a
+  size makes the whole record invalid.
+- `manifest_digest` covers the name, the timestamp and every entry in a fixed order,
+  so a record edited after the fact no longer matches its own digest.
+- Nothing is repaired. Missing, extra and changed files come back as lists for the
+  owner; the module never writes over either side.
+- Paths stay inside the snapshot: an absolute path or one with `..` is refused.
+- Tests: 27.
+- What it does not do: it does not read a disk or a backup target; it compares two
+  records the caller hands it.
+
 ## مرجع خريطة المنتج
 
 - خريطة المالك الكاملة: `docs/Abo_Rawya_OS_Full_Product_Roadmap_2026-12-27.pdf`
