@@ -53,7 +53,7 @@
 | Dual Boot مستقل بكشف الأقراص وعرض الخطة قبل التنفيذ | مش بدأ | لا يوجد كود تقسيم | ص.٤ |
 | فحص الطاقة والمساحة والنسخ الاحتياطي وUEFI قبل التثبيت | جزئي | `install_storage_preflight.py`، `vm_tpm.py` | ص.٤ |
 | تسجيل خطة التثبيت ونتائجها ومنع التثبيت فوق النظام دون اختيار صريح | جزئي | `install_readiness.py`، `docs/INSTALL_READINESS.md` | ص.٤ |
-| Recovery snapshots موثقة بحجم وتاريخ وسلامة | جزئي | `recovery_snapshots.py` (قراءة فقط، P187) | ص.٤ |
+| Recovery snapshots موثقة بحجم وتاريخ وسلامة | جزئي | `recovery_snapshots.py` (قراءة فقط، P187)، `checkpoint_pick.py` (أحدث متحقق منه بس، سبب لكل رفض، مفيش حاجة من المستقبل) | ص.٤ |
 | استعادة النظام أو ملفاته إلى نقطة سابقة بعد فحص وتأكيد | مش بدأ | لا يوجد كود استعادة | ص.٤ |
 | استعادة بعد انقطاع الطاقة أو فشل التحديث مع التحقق من SHA256 | جزئي | `installer_profile_store.py` (كتابة ذرية)، `docs/RECOVERY_SNAPSHOTS.md` | ص.٤ |
 | حماية من symlinks ومسارات الخروج من الجذر | جزئي | `installer_profile_store.py`، `tests/test_installer_profile_store.py` | ص.٤ |
