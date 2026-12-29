@@ -825,6 +825,20 @@ Four decisions around running a program, all read-only.
 - What it does not do: this is a gate, not a kernel sandbox, and no plugin code is
   run anywhere yet.
 
+## Patch 267 — حسابات بدون كلمات مرور
+
+- `accounts.py` keeps what an account is and never what opens it: the service, a
+  label, the user name, whether the owner signed in himself and when. The record
+  carries `password_stored: false`, and there is nowhere in it for a password.
+- A password, token or PIN offered to the module is refused with a message saying
+  where a password belongs; any other extra field is refused too. The same service
+  and user name twice is refused.
+- Signing in is recorded as the owner's own act with a date; signing out clears it.
+- Tests: 21.
+- Details: `docs/ACCOUNTS.md`.
+- What it does not do: nothing here signs in to anything, and it holds no
+  credential to do it for the owner.
+
 ## مرجع خريطة المنتج
 
 - خريطة المالك الكاملة: `docs/Abo_Rawya_OS_Full_Product_Roadmap_2026-12-27.pdf`
