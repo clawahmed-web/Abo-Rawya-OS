@@ -849,6 +849,19 @@ Four decisions around running a program, all read-only.
   and nothing executes a plugin.
 - Docs only, no code change.
 
+## Patch 270 — مزامنة اختيارية بلا حذف
+
+- `sync_plan.py` plans a sync before anything moves: what would be uploaded and
+  what downloaded, in the direction the owner chose. A conflict is never resolved
+  by overwriting — both copies stay, one under a name that says which side it came
+  from — and the plan has no delete action to give.
+- `run()` refuses without an explicit yes and calls a transfer the caller passes
+  in, so the tests use a recorder and nothing touches a network or a disk.
+- Tests: 24.
+- Details: `docs/SYNC.md`.
+- What it does not do: there is no transport to any real storage service yet, so
+  nothing has been synced anywhere.
+
 ## مرجع خريطة المنتج
 
 - خريطة المالك الكاملة: `docs/Abo_Rawya_OS_Full_Product_Roadmap_2026-12-27.pdf`

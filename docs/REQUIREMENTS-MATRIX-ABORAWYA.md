@@ -189,7 +189,7 @@
 | Office وPDF وMedia وCompression وPassword Manager وBackup | جزئي | `config/package-lists` | ص.١٠ |
 | Python وDeveloper tools وSDKs وCompilers | جزئي | `config/package-lists` | ص.١٠ |
 | واجهات APIs وPlugins مع إدارة مفاتيح آمنة | جزئي | `secret_store.py` (مفاتيح بالاسم، عرض مموّه، ملف ٠٦٠٠)، `plugin_registry.py` (صلاحيات معلنة وبوابة تشغيل؛ مفيش تنفيذ) | ص.١٠ |
-| مزامنة اختيارية مع التخزين والنسخ الاحتياطي | جزئي | `trash.py`، لا مزامنة | ص.١٠ |
+| مزامنة اختيارية مع التخزين والنسخ الاحتياطي | جزئي | `trash.py`، `sync_plan.py` (خطة وموافقة، مفيش حذف، تعارض بيحتفظ بالاتنين)؛ مفيش ناقل لتخزين حقيقي | ص.١٠ |
 | مراقبة CPU/GPU/RAM/Disk/Network/Temperature/Battery/Processes | منفّذ | `system_status.py` | ص.١٠ |
 | إعدادات موحدة تميز بين إعدادات المستخدم والنظام والـVM | جزئي | `settings.py` | ص.١٠ |
 
