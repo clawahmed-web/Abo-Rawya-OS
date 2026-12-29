@@ -120,7 +120,7 @@
 | Prefix منفصل لكل تطبيق/لعبة مع نسخ احتياطي واستعادة | جزئي | `wine_prefix.py` | ص.٧ |
 | إظهار Installed / Available / Missing / Unknown / Blocked | جزئي | `package_inventory.py` | ص.٧ |
 | رفض تشغيل ملف تغيّر بعد الفحص وفحص hash قبل التشغيل | جزئي | `exe_scan.py`، `exe_identity.py` | ص.٧ |
-| سجل تشغيل محلي يتيح إلغاء الصلاحيات وحذف بيانات التطبيق | جزئي | `navlog.py` | ص.٧ |
+| سجل تشغيل محلي يتيح إلغاء الصلاحيات وحذف بيانات التطبيق | جزئي | `navlog.py`، `app_data_reset.py` (جرد داخل مجلد التطبيق، موافقة صريحة، إزالة عبر السلة مش حذف، سطر للسجل) | ص.٧ |
 | مصفوفة ألعاب أولوية (Genshin, Wuthering Waves, PUBG, …) | مش بدأ | لا يوجد كود قياس لكل لعبة | ص.٧ |
 | قبول اللعبة بتثبيت رسمي وتشغيل فعلي وقياس FPS و1% low | حوكمة | `docs/GAME_COMPATIBILITY.md` | ص.٧ |
 
@@ -129,7 +129,7 @@
 | البند | الحالة | الدليل من الكود | المصدر |
 |---|---|---|---|
 | Workspace مع قائمة تطبيقات وبحث وملفات وإعدادات | منفّذ | `home_layout.py`، `bubble.py`، `hub.py` | ص.٨ |
-| Dock قابل للتخصيص مع إزالة وتثبيت ومؤشرات تشغيل | جزئي | `bubble_layout.py`، `favorites.py` | ص.٨ |
+| Dock قابل للتخصيص مع إزالة وتثبيت ومؤشرات تشغيل | جزئي | `bubble_layout.py`، `favorites.py`، `dock_pins.py` (ترتيب المالك، تثبيت مرة واحدة، مؤشرات التشغيل) | ص.٨ |
 | Top Bubble بشكل pill صغير يتوسع ويختصر | منفّذ | `bubble.py`، `island_windows.py`، `island_zoom.py` | ص.٨ |
 | اختصارات Workspace وMascot Studio وRuntime وDesign وFiles | جزئي | `launch_plan.py`، `hub.py` | ص.٨ |
 | مواضع متجاوبة مع أبعاد الشاشة ودعم شاشات متعددة | جزئي | `bubble_layout.py`، `collision.py`، `tests/test_narrow_layout.py` | ص.٨ |
