@@ -113,7 +113,7 @@
 | فصل قراءة الإعدادات عن إثبات الاتصال | منفّذ | `vm_network_inspection.py`، `vm_network_compare.py` | ص.٦ |
 | اختبار DNS وGateway وTLS داخل VM وتوثيق النتيجة | جزئي | `docs/VM_NETWORK_DIAGNOSTICS.md` | ص.٦ |
 | تصدير JSON بموافقة وإخفاء UUID وMAC وعناوين IP | منفّذ | `vm_network_report_export.py`، `tests/test_vm_network_report_export.py` | ص.٦ |
-| تجربة تطبيقات Windows في نافذة VM كأنها نوافذ محلية | جزئي | `win_window.py`، `tests/test_win_window.py` — خطة RemoteApp/FreeRDP لكل تطبيق (الضيف شغال، RDP مفتوح، مسار ويندوز مطلق) وأمر `xfreerdp` وملف `.rdp`؛ اللي بينادي هو اللي بيوصّل. على اللابتوب الضيف بـsoftware rendering | ص.٦ |
+| تجربة تطبيقات Windows في نافذة VM كأنها نوافذ محلية | جزئي | `win_window.py` (خطة RemoteApp/FreeRDP لكل تطبيق: الضيف شغال، RDP مفتوح، مسار ويندوز مطلق، وأمر `xfreerdp` وملف `.rdp`) + `win_launcher.py` (ملف `.desktop` صالح لكل تطبيق: اسم ملف نظيف، رفض سطر جديد أو `=` في الاسم، رفض مسار مطلق كأول عنصر، ورفض الكتابة فوق ملف موجود) مع تستاتهم؛ الناقص: ربط الاتنين بواجهة النظام على جهاز فيه KVM وويندوز | ص.٦ |
 | نقل EXE واحد بعد فحصه وموافقة المستخدم مع التحقق من SHA256 | جزئي | `exe_stage.py`، `exe_scan.py` | ص.٦ |
 | مشاركة مجلدات أو Clipboard أو شبكة مضاف تلقائيًا | جزئي | `vm_share.py`، `tests/test_vm_share.py` — خطة مشاركة (مسار، اسم، نقطة تركيب، اتجاه) ووسائط `-virtfs`، والجذر ومجلد المستخدم مرفوضين؛ الشبكة لسه مش مغطاة | ص.٦ |
 | GPU passthrough أو تجاوز قيود الألعاب | مش بدأ | **اتشال من الخطة**: جهاز المالك لابتوب بـOptimus/MUX، والاحتمال ٥٠–٧٠٪ وممكن يعلّق الجهاز. البديل: قياس على العتاد نفسه (bare metal) | ص.٦ |
