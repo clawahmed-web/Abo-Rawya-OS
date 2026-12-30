@@ -34,6 +34,14 @@ def _whole(value, what):
     return value
 
 
+def _amount(value, what):
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise ValueError(what)
+    if value < 0:
+        raise ValueError(what)
+    return float(value)
+
+
 def _now(value):
     if isinstance(value, bool) or not isinstance(value, int):
         raise ValueError(BAD_NOW)
@@ -56,7 +64,7 @@ def _calls(value):
         if not isinstance(item, dict):
             raise ValueError(NOT_A_CALL)
         ts = _whole(item.get("ts"), NOT_A_CALL)
-        neurons = _whole(item.get("neurons"), NOT_A_CALL)
+        neurons = _amount(item.get("neurons"), NOT_A_CALL)
         kind = _kind(item.get("kind", CHAT))
         out.append({"ts": ts, "neurons": neurons, "kind": kind})
     return out
