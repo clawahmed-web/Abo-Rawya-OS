@@ -14,6 +14,9 @@ Four rules:
   models, so "deprecated" is a fact to pass on, not a reason to guess another one.
 * Nothing here opens a connection. The caller passes the one function that does, so
   the tests answer with canned responses and no network is touched.
+* Pacing is somebody else's answer. The caller may hand in a gate that says whether
+  a call may go now and a recorder that writes down what a call cost; this module
+  asks the gate before it sends and tells the recorder after, and it owns neither.
 """
 DAILY_NEURONS = 10000
 NO_KEY = "الجيت واي رفض المفتاح، فمفيش طلب اتبعت."
@@ -43,7 +46,7 @@ def _messages(value):
 class Gateway(object):
     """One gateway, one day's allowance, one question at a time."""
 
-    def __init__(self, url, key, post, limit=DAILY_NEURONS):
+    def __init__(self, url, key, post, limit=DAILY_NEURONS, gate=None, record=None):
         if not isinstance(url, str) or not url.strip().startswith("https://"):
             raise ValueError("the gateway is an https address")
         if not isinstance(key, str) or not key.strip():
@@ -52,11 +55,17 @@ class Gateway(object):
             raise ValueError("post is the function that makes the request")
         if isinstance(limit, bool) or not isinstance(limit, int) or limit <= 0:
             raise ValueError("the daily allowance is a whole number")
+        if gate is not None and not callable(gate):
+            raise ValueError("the gate is a function that answers whether a call may go")
+        if record is not None and not callable(record):
+            raise ValueError("the recorder is a function that keeps what a call cost")
         self.url = url.strip().rstrip("/")
         self.limit = limit
         self.used = 0.0
         self._key = key.strip()
         self._post = post
+        self._gate = gate
+        self._record = record
 
     def remaining(self):
         return max(0.0, self.limit - self.used)
@@ -70,13 +79,25 @@ class Gateway(object):
     def __repr__(self):
         return "Gateway(url={!r}, used={:.2f}, limit={})".format(self.url, self.used, self.limit)
 
-    def ask(self, model, messages):
+    def ask(self, model, messages, kind="chat"):
         """One question, one answer, and what it cost."""
         if not isinstance(model, str) or not model.strip():
             raise ValueError("a model is text")
         clean = _messages(messages)
+        if not isinstance(kind, str) or not kind.strip():
+            raise ValueError("a call is chat or a benchmark")
+        kind = kind.strip()
         if self.remaining() <= 0:
             return {"ok": False, "reason": NO_BUDGET, "spent": self.used}
+        if self._gate is not None:
+            verdict = self._gate(kind)
+            if not isinstance(verdict, dict):
+                raise ValueError("the gate answers with a mapping")
+            if not verdict.get("allowed"):
+                return {"ok": False, "gated": True,
+                        "reason": verdict.get("reason") or NO_BUDGET,
+                        "wait_s": verdict.get("wait_s", 0),
+                        "spent": self.used, "remaining": self.remaining()}
         headers = {"content-type": "application/json", "X-Gateway-Key": self._key}
         body = {"model": model.strip(), "messages": clean}
         try:
@@ -101,6 +122,8 @@ class Gateway(object):
         if isinstance(neurons, bool) or not isinstance(neurons, (int, float)):
             neurons = 0
         self.spent(neurons)
+        if self._record is not None:
+            self._record(float(neurons), kind)
         return {
             "ok": True,
             "response": answer.get("response"),
