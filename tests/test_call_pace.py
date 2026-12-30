@@ -75,6 +75,12 @@ class SpendTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             pace.spent([call(NOW, True)], NOW)
 
+    def test_a_fractional_neuron_count_is_kept(self):
+        self.assertEqual(pace.spent([call(NOW, 9.32)], NOW), 9.32)
+
+    def test_a_fractional_neuron_count_is_not_rounded(self):
+        self.assertAlmostEqual(pace.spent([call(NOW, 9.32), call(NOW, 0.68)], NOW), 10.0)
+
     def test_a_ledger_that_is_not_a_list_is_refused(self):
         with self.assertRaises(ValueError):
             pace.spent({"ts": NOW}, NOW)
