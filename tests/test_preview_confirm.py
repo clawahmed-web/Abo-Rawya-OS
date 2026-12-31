@@ -119,6 +119,11 @@ class DeleteTests(unittest.TestCase):
         self.assertEqual(ask["recoverable_days"], drop_consent.TRASH_DAYS)
         self.assertIn(str(drop_consent.TRASH_DAYS), ask["reason"])
 
+    def test_a_missing_file_is_named_missing_rather_than_not_a_file(self):
+        ask = preview_confirm.request_delete(facts(kind="missing"))
+        self.assertFalse(ask["recoverable"])
+        self.assertIn("مش موجود", ask["reason"])
+
     def test_a_file_already_in_the_bin_is_not_offered_again(self):
         ask = preview_confirm.request_delete(facts(inside_trash=True))
         self.assertFalse(ask["recoverable"])

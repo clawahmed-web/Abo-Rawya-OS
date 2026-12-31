@@ -98,6 +98,9 @@ def read(facts, grant=None, now=None):
 def request_delete(facts):
     """What the confirmation must say, or why no bin can be promised."""
     kept = _facts(facts)
+    if kept["kind"] == "missing":
+        return {"needs_approval": True, "recoverable": False, "recoverable_days": 0,
+                "action": DELETE, "reason": MISSING.format(kept["path"])}
     if kept["inside_trash"]:
         return {"needs_approval": True, "recoverable": False, "recoverable_days": 0,
                 "action": DELETE, "reason": DELETE_ALREADY.format(kept["path"])}
