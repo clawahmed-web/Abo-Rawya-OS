@@ -196,7 +196,7 @@
 
 | البند | الحالة | الدليل من الكود | المصدر |
 |---|---|---|---|
-| متصفح افتراضي مع فحص الملفات قبل فتحها | جزئي | `reader.py`، `reader_window.py` | ص.١٠ |
+| متصفح افتراضي مع فحص الملفات قبل فتحها | جزئي | `reader.py`، `reader_window.py`، و`download_gate.py`: تصنيف الملف من امتداده وقرار واحد من أربعة (افتح/اسأل/افحص/ارفض)، والتنفيذي والسكربت والأرشيف مابيتفتحوش لوحدهم أبدًا — من غير فحص بيروح للفاحص، وبنتيجة كويسة لسه بيسأل المالك. **اللي لسه:** المتصفح الافتراضي نفسه مش متظبّط (وده إعداد نظام محتاج كلمة المالك)، والبوابة مش مربوطة بمسار التنزيل | ص.١٠ |
 | مركز برامج يوضح المصدر والتوقيع والإصدار والتبعيات | جزئي | `package_inventory.py`، `deb_inspect.py` | ص.١٠ |
 | Office وPDF وMedia وCompression وPassword Manager وBackup | منفّذ | `config/package-lists/rawya.list.chroot` (الست حزم الموعودة اتضافت: libreoffice-writer/calc/impress، okular، poppler-utils، vlc، ark، zip، unzip، keepassxc، deja-dup، rsync)، `suite_check.py` (الفحص على القائمة المعلنة: السبع فئات كاملة، صفر ناقص) | ص.١٠ |
 | Python وDeveloper tools وSDKs وCompilers | منفّذ | `config/package-lists/rawya.list.chroot` (git، python3-dev، gcc، make، gdb اتضافوا)، `suite_check.py` (فئة المطوّر: ٥ من ٥ موجودين) | ص.١٠ |
