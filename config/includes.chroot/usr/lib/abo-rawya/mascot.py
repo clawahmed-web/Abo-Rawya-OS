@@ -30,6 +30,12 @@ from signature_motion import PROFILES,sample as signature_pose
 from companion_events import Activity,decide
 from media_motion import dance_pose
 from media_status import parse_status
+import mascot_drop
+import drop_consent
+
+# A drop answer carries the policy's own mood; the widget has its own small set.
+DROP_MOODS={mascot_drop.MOOD_PREVIEW:"busy",mascot_drop.MOOD_READ:"reading",
+            mascot_drop.MOOD_DELETE:"busy",mascot_drop.MOOD_REFUSED:"surprised"}
 
 class Mascot(QWidget):
     def __init__(self):
@@ -313,22 +319,53 @@ class Mascot(QWidget):
     def dropEvent(self,event):
         urls=event.mimeData().urls()
         if len(urls)!=1 or not urls[0].isLocalFile():return
+        path=urls[0].toLocalFile()
+        try: preview=mascot_drop.receive({"kind":mascot_drop.FILE,"path":path})
+        except ValueError as exc: self.show_feedback("surprised",str(exc));return
         previous=self.state.paused
         self.state.paused=True
         dialog=QMessageBox(self)
         dialog.setWindowTitle("Abshdy — File action")
         dialog.setText("What should Abshdy do with this file?")
+        dialog.setInformativeText(preview["reason"])
         read=dialog.addButton("Read locally",QMessageBox.ButtonRole.ActionRole)
         trash=dialog.addButton("Move to reversible trash",QMessageBox.ButtonRole.ActionRole)
         dialog.addButton(QMessageBox.StandardButton.Cancel)
         dialog.exec()
-        choice=dialog.clickedButton(); path=urls[0].toLocalFile()
+        choice=dialog.clickedButton()
         try:
-            if choice==read:self.perform_file_action("read",path)
-            elif choice==trash:self.perform_file_action("trash",path)
+            if choice==read:self.handle_dropped_file(path,"read")
+            elif choice==trash:self.handle_dropped_file(path,"trash")
+            else:self.show_feedback(DROP_MOODS[mascot_drop.MOOD_REFUSED],preview["reason"])
         finally:
             self.state.paused=previous
         event.acceptProposedAction()
+    def handle_dropped_file(self,path,choice):
+        """The owner's answer, decided by the drop policy and never by the widget."""
+        item={"kind":mascot_drop.FILE,"path":path}
+        try:
+            if choice=="read":
+                grant=drop_consent.answer("read",path,True,int(time.time()))
+                answer=mascot_drop.receive(item,grant)
+                if answer.get("action")!="preview_and_read":
+                    self._drop_feedback(answer);return False
+                done=self.perform_file_action("read",path)
+                self._drop_feedback(answer);return bool(done)
+            if choice=="trash":
+                grant=drop_consent.answer("delete",path,True,int(time.time()))
+                answer=mascot_drop.confirm_delete(path,grant)
+                if not answer.get("deleted"):
+                    self._drop_feedback(answer);return False
+                done=self.perform_file_action("trash",path)
+                self._drop_feedback(answer);return bool(done)
+        except (OSError,RuntimeError,ValueError) as exc:
+            self.show_feedback("surprised",str(exc));return False
+        self.show_feedback(DROP_MOODS[mascot_drop.MOOD_REFUSED],mascot_drop.PREVIEW_ONLY)
+        return False
+    def _drop_feedback(self,answer):
+        """Say what the policy said, in the widget's own mood."""
+        mood=DROP_MOODS.get(answer.get("mood"),"surprised") if isinstance(answer,dict) else "surprised"
+        self.show_feedback(mood,answer.get("reason","") if isinstance(answer,dict) else "")
     def open_files(self,launcher=None):
         try:
             program,args=file_manager_plan(load()['file_manager'])
