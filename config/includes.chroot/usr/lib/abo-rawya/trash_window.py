@@ -1,5 +1,9 @@
 import sys
+import time
 import navlog
+import drop_consent
+import preview_confirm
+from reader_window import file_facts
 from PyQt6.QtCore import Qt,pyqtSignal
 from PyQt6.QtWidgets import QApplication,QWidget,QVBoxLayout,QLabel,QPushButton,QFileDialog,QMessageBox,QListWidget,QListWidgetItem
 from trash import MascotTrash
@@ -33,7 +37,18 @@ class TrashWindow(QWidget):
         path,_=QFileDialog.getOpenFileName(self,"Choose file")
         if path:self.feed(path)
     def feed(self,path):
-        if QMessageBox.question(self,"Move to reversible trash",f"Move this file to Abshdy's reversible trash?\n{path}")!=QMessageBox.StandardButton.Yes:return False
+        facts=file_facts(path)
+        ask=preview_confirm.request_delete(facts)
+        question="Move this file to Abshdy's reversible trash?\n{}\n\n{}".format(path,ask["reason"])
+        if QMessageBox.question(self,"Move to reversible trash",question)!=QMessageBox.StandardButton.Yes:return False
+        try:
+            now=int(time.time())
+            grant=drop_consent.answer("delete",str(path),True,now)
+            verdict=preview_confirm.confirm_delete(facts,grant,now)
+        except ValueError as exc:
+            self.message.setText(str(exc));return False
+        if not verdict["deleted"]:
+            self.message.setText(verdict["reason"]);return False
         try:
             self.trash.move(path); self.message.setText("Nom nom! File safely stored. Restore it below."); self.reload()
             return True
