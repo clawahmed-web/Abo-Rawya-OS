@@ -27,10 +27,11 @@ _USER_KEYS = {
     "mascot_enabled", "mascot_species", "mascot_form", "mascot_size", "mascot_speed",
     "auto_sleep", "reduced_motion", "cursor_reactions", "bubble_enabled",
     "bubble_opacity", "home_width", "theme", "behavior", "favorites",
+    "interface_language",
 }
-# The language of the interface and the file manager's default belong to the machine.
+# The default file manager and the install modes change the machine, not a taste.
 _SYSTEM_KEYS = {
-    "interface_language", "file_manager", "file_manager_setup_done",
+    "file_manager", "file_manager_setup_done",
     "installation_modes", "installation_modes_language", "installation_modes_language_set",
 }
 # The profile history is what the machine's setup produced, kept for the VM profiles.
@@ -103,6 +104,21 @@ def audit(known=None):
         else:
             missing.append(key)
     return {"rows": rows, "missing": missing, "complete": not missing}
+
+
+def split(changes):
+    """Divide a batch of changes into what the window may save and what it must hand over."""
+    if not isinstance(changes, dict):
+        raise ValueError("التغييرات محتاجة قايمة إعدادات وقيم.")
+    save_these, hand_over = {}, []
+    for key, value in changes.items():
+        answer = may_write(key)
+        if answer["may_write"]:
+            save_these[answer["key"]] = value
+        else:
+            hand_over.append({"key": answer["key"], "scope": answer["scope"],
+                              "value": value, "reason": answer["reason"]})
+    return {"save": save_these, "hand_over": hand_over}
 
 
 def describe(result):

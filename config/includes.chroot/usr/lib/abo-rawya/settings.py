@@ -4,6 +4,7 @@ import navlog
 from PyQt6.QtCore import QLocale,Qt
 from PyQt6.QtWidgets import QApplication,QWidget,QScrollArea,QFrame,QVBoxLayout,QFormLayout,QCheckBox,QSpinBox,QDoubleSpinBox,QPushButton,QLabel,QComboBox,QMessageBox
 from preferences import load,save,DEFAULTS
+import settings_scope
 from file_manager import set_default,available
 from file_manager_setup import FileManagerSetup
 from install_profiles_ui import InstallationModes
@@ -97,9 +98,19 @@ class Settings(QWidget):
         except (OSError,ValueError,TimeoutExpired) as error:
             self.status.setText(str(error));return False
     def apply(self):
-        p=load();p.update(mascot_enabled=self.mascot.isChecked(),bubble_enabled=self.bubble.isChecked(),reduced_motion=self.motion.isChecked(),mascot_size=self.size.value(),mascot_speed=self.speed.value(),interface_language=self.language_choice.currentData())
-        try:save(p);self.language=load_language();self.retranslate();self.status.setText(translate("saved_restart",self.language))
-        except OSError as error:self.status.setText(str(error))
+        changes={"mascot_enabled":self.mascot.isChecked(),"bubble_enabled":self.bubble.isChecked(),
+                 "reduced_motion":self.motion.isChecked(),"mascot_size":self.size.value(),
+                 "mascot_speed":self.speed.value(),"interface_language":self.language_choice.currentData()}
+        try:divided=settings_scope.split(changes)
+        except ValueError as error:self.status.setText(str(error));return False
+        p=load();p.update(divided["save"])
+        try:save(p);self.language=load_language();self.retranslate()
+        except OSError as error:self.status.setText(str(error));return False
+        if divided["hand_over"]:
+            names=", ".join(row["key"] for row in divided["hand_over"])
+            self.status.setText(translate("saved_restart",self.language)+" ("+names+": "+settings_scope.NEEDS_OWNER.format(names)+")")
+        else:self.status.setText(translate("saved_restart",self.language))
+        return True
 def main():
     app=QApplication(sys.argv);window=Settings();window.show();navlog.since_start("settings");return app.exec()
 if __name__=="__main__":sys.exit(main())
