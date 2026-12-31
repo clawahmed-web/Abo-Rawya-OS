@@ -198,8 +198,8 @@
 |---|---|---|---|
 | متصفح افتراضي مع فحص الملفات قبل فتحها | جزئي | `reader.py`، `reader_window.py` | ص.١٠ |
 | مركز برامج يوضح المصدر والتوقيع والإصدار والتبعيات | جزئي | `package_inventory.py`، `deb_inspect.py` | ص.١٠ |
-| Office وPDF وMedia وCompression وPassword Manager وBackup | جزئي | `config/package-lists` | ص.١٠ |
-| Python وDeveloper tools وSDKs وCompilers | جزئي | `config/package-lists` | ص.١٠ |
+| Office وPDF وMedia وCompression وPassword Manager وBackup | جزئي | `config/package-lists`، `suite_check.py` (الوعد كبيانات: ٧ فئات لكل واحدة المطلوب والاختياري، والفحص على القائمة المعلنة) — **الفحص بيقول إن قائمة البناء الحالية مافيهاش الحزم الموعودة:** مفيش LibreOffice ولا Okular ولا VLC ولا Ark ولا KeePassXC ولا Déjà Dup؛ ١٠ حزم مطلوبة ناقصة في السبع فئات. القرار عند المالك: نضيف الحزم ولا نعدّل الوعد | ص.١٠ |
+| Python وDeveloper tools وSDKs وCompilers | جزئي | `config/package-lists`، `suite_check.py` (فئة المطوّر بتطلب git وpython3-dev وgcc) — **التلاتة مش في قائمة البناء الحالية**؛ القرار عند المالك | ص.١٠ |
 | واجهات APIs وPlugins مع إدارة مفاتيح آمنة | جزئي | `secret_store.py` (مفاتيح بالاسم، عرض مموّه، ملف ٠٦٠٠)، `plugin_registry.py` (صلاحيات معلنة وبوابة تشغيل؛ مفيش تنفيذ) | ص.١٠ |
 | مزامنة اختيارية مع التخزين والنسخ الاحتياطي | جزئي | `trash.py`، `sync_plan.py` (خطة وموافقة، مفيش حذف، تعارض بيحتفظ بالاتنين)؛ مفيش ناقل لتخزين حقيقي | ص.١٠ |
 | مراقبة CPU/GPU/RAM/Disk/Network/Temperature/Battery/Processes | منفّذ | `system_status.py` | ص.١٠ |
