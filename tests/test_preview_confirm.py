@@ -101,6 +101,11 @@ class ReadTests(unittest.TestCase):
         grant = drop_consent.answer("read", FILE, False, 100)
         self.assertFalse(preview_confirm.read(facts(), grant, 100)["allowed"])
 
+    def test_a_missing_file_is_named_missing_rather_than_not_a_file(self):
+        answer = preview_confirm.read(facts(kind="missing"))
+        self.assertFalse(answer["allowed"])
+        self.assertIn("مش موجود", answer["reason"])
+
     def test_a_directory_is_not_read(self):
         answer = preview_confirm.read(facts(kind="directory"))
         self.assertFalse(answer["allowed"])
