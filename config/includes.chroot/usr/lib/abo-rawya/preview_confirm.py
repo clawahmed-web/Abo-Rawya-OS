@@ -82,6 +82,9 @@ def preview(facts):
 def read(facts, grant=None, now=None):
     """Whether the contents may be read, with the owner's yes for this file."""
     kept = _facts(facts)
+    if kept["kind"] == "missing":
+        return {"allowed": False, "action": READ, "needs_approval": True,
+                "reason": MISSING.format(kept["path"])}
     if kept["kind"] != "file":
         return {"allowed": False, "action": READ, "needs_approval": True,
                 "reason": READ_NOT_FILE.format(kept["path"])}
