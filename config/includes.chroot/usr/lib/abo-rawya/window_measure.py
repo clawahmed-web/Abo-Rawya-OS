@@ -58,9 +58,13 @@ def measure(widget, scale):
 
 
 def report(widget, screen, scale, slack=0):
-    """Whether this widget fits that screen at that scale, measured."""
+    """Whether this widget fits that screen at that scale, measured.
+
+    The window is measured once at 100 percent and `hidpi_fit` does the scaling, so a
+    size is never multiplied by the scale twice.
+    """
     chosen = _scale(scale)
-    return hidpi_fit.fit(screen, measure(widget, chosen), chosen, slack)
+    return hidpi_fit.fit(screen, measure(widget, hidpi_fit.SCALES[0]), chosen, slack)
 
 
 def audit(widget, screen, slack=0):
