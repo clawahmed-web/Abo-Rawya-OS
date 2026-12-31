@@ -65,7 +65,7 @@
 | تثبيت Core صغيرة مع ملفات تعريف انتقائية | جزئي | `install_profiles.py`، `config/package-lists` | ص.٤ |
 | عرض الحزم المثبتة والناقصة والتنزيلات المتوقعة | جزئي | `package_inventory.py`، `package_estimates.py` | ص.٤ |
 | Dual Boot مستقل بكشف الأقراص وعرض الخطة قبل التنفيذ | جزئي | `dualboot_plan.py` (خطة أو رفض بسبب: قرص ويندوز لازم اختيار صريح، BitLocker بيوقف، المساحة بتتحسب قبل الخطة؛ مفيش قراءة قرص ولا كتابة) | ص.٤ |
-| فحص الطاقة والمساحة والنسخ الاحتياطي وUEFI قبل التثبيت | جزئي | `install_storage_preflight.py`، `vm_tpm.py` | ص.٤ |
+| فحص الطاقة والمساحة والنسخ الاحتياطي وUEFI قبل التثبيت | جزئي | `install_storage_preflight.py`، `vm_tpm.py`، `install_environment.py` (طاقة وfirmware من `/sys`)، `install_preflight.py` (حكم واحد للتلات: blocked لبطارية تحت ٤٠٪ أو مساحة أقل من المطلوب، attention للي المالك لازم يشوفه، والحقيقة الناقصة بتتسمّى ومابتتحسبش نجاح) — **الفحص جاهز كحكم؛ ماتشغّلش على جهاز حقيقي بقراءاته** | ص.٤ |
 | تسجيل خطة التثبيت ونتائجها ومنع التثبيت فوق النظام دون اختيار صريح | جزئي | `install_readiness.py`، `install_log.py` (خطة مقابل نتيجة، `NO_PLAN`، الخطوة المتخطّاة ظاهرة)، `docs/INSTALL_READINESS.md` | ص.٤ |
 | Recovery snapshots موثقة بحجم وتاريخ وسلامة | جزئي | `recovery_snapshots.py` (قراءة فقط، P187)، `checkpoint_pick.py` (أحدث متحقق منه بس، سبب لكل رفض، مفيش حاجة من المستقبل) | ص.٤ |
 | استعادة النظام أو ملفاته إلى نقطة سابقة بعد فحص وتأكيد | جزئي | `restore_gate.py` (بوّابة: وسيط إقلاع متحقق للاستعادة الكاملة، لقطة متحققة ببصمة، مساحة ≥ ٨ جيجا، كلمة تأكيد = أول ٨ حروف من البصمة، واستعادة واحدة في المرة) + `file_restore.py` (خطة + تطبيق ببصمة، كتابة ذرية، رفض symlink) + `snapshot_restore.py` + `restore_verify.py` + `restore_plan.py`؛ الناقص: تنفيذ الاستعادة الكاملة على جهاز حقيقي من وسيط الإقلاع | ص.٤ |
@@ -111,7 +111,7 @@
 | NAT افتراضية فقط دون فتح وصول خارجي تلقائي | جزئي | `libvirt_network.py`، `docs/VM_GUEST_NETWORKING.md` | ص.٦ |
 | تشخيص NIC وDHCP lease ومقارنة QEMU Guest Agent | منفّذ | `vm_dhcp_leases.py`، `vm_guest_agent_info.py`، `vm_network_diagnostic.py` | ص.٦ |
 | فصل قراءة الإعدادات عن إثبات الاتصال | منفّذ | `vm_network_inspection.py`، `vm_network_compare.py` | ص.٦ |
-| اختبار DNS وGateway وTLS داخل VM وتوثيق النتيجة | جزئي | `docs/VM_NETWORK_DIAGNOSTICS.md` | ص.٦ |
+| اختبار DNS وGateway وTLS داخل VM وتوثيق النتيجة | جزئي | `docs/VM_NETWORK_DIAGNOSTICS.md`، `vm_net_checks.py` (التلات فحوص بالترتيب من الأقرب للأبعد بالأمر والنتيجة المتوقعة والمهلة، والحكم بيفرّق بين شبكة وresolver وساعة/شهادة، والفحص اللي ماتعملش بيطلع unknown) — **ماتشغّلتش جوه VM حقيقي** | ص.٦ |
 | تصدير JSON بموافقة وإخفاء UUID وMAC وعناوين IP | منفّذ | `vm_network_report_export.py`، `tests/test_vm_network_report_export.py` | ص.٦ |
 | تجربة تطبيقات Windows في نافذة VM كأنها نوافذ محلية | جزئي | `win_window.py` (خطة RemoteApp/FreeRDP لكل تطبيق: الضيف شغال، RDP مفتوح، مسار ويندوز مطلق، وأمر `xfreerdp` وملف `.rdp`) + `win_launcher.py` (ملف `.desktop` صالح لكل تطبيق: اسم ملف نظيف، رفض سطر جديد أو `=` في الاسم، رفض مسار مطلق كأول عنصر، ورفض الكتابة فوق ملف موجود) مع تستاتهم؛ الناقص: ربط الاتنين بواجهة النظام على جهاز فيه KVM وويندوز | ص.٦ |
 | نقل EXE واحد بعد فحصه وموافقة المستخدم مع التحقق من SHA256 | جزئي | `exe_stage.py`، `exe_scan.py` | ص.٦ |
