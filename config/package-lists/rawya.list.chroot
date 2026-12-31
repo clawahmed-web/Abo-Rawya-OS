@@ -37,3 +37,21 @@ breeze-icon-theme
 hicolor-icon-theme
 
 libglib2.0-bin
+
+libreoffice-writer
+libreoffice-calc
+libreoffice-impress
+okular
+poppler-utils
+vlc
+ark
+zip
+unzip
+keepassxc
+deja-dup
+rsync
+git
+python3-dev
+gcc
+make
+gdb
