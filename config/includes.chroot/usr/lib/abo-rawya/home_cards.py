@@ -41,6 +41,18 @@ class CardState:
     attention: bool = False
 
 
+def columns_for(width, minimum=220, gap=12):
+    """How many cards fit in one row, so no card is squeezed or cut off."""
+    for value, name in ((width, "width"), (minimum, "minimum"), (gap, "gap")):
+        if type(value) is not int or value < 0:
+            raise ValueError("A " + name + " is a whole number")
+    if minimum <= 0:
+        raise ValueError("A minimum card width is positive")
+    if width < minimum:
+        return 1
+    return max(1, (width + gap) // (minimum + gap))
+
+
 def _unknown(card, reason):
     return CardState(card.id, card.title, card.source, card.action, card.dangerous,
                      False, None, reason, True)

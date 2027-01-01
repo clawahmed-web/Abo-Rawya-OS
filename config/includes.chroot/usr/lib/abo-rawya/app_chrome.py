@@ -4,6 +4,20 @@ Geometry and text only. Nothing here creates a window, reads a file or touches
 a page's logic: the shell that owns the window asks these questions.
 """
 SEPARATOR = " — "
+ARABIC_DIGITS = "٠١٢٣٤٥٦٧٨٩"
+
+
+def clock_text(moment, arabic=True):
+    """A short local clock line: 12-hour, with ص or م, never a frozen string."""
+    if not hasattr(moment, "hour") or not hasattr(moment, "minute"):
+        raise ValueError("A clock reads a time")
+    if type(arabic) is not bool:
+        raise ValueError("Arabic digits is yes or no")
+    hour = moment.hour % 12 or 12
+    text = str(hour) + ":" + str(moment.minute).zfill(2)
+    if arabic:
+        text = "".join(ARABIC_DIGITS[int(ch)] if ch.isdigit() else ch for ch in text)
+    return text + (" ص" if moment.hour < 12 else " م")
 
 
 def title_for(app_name, page=""):
