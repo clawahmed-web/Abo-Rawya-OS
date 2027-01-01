@@ -245,14 +245,29 @@ class Hub(QWidget):
         self.status.setText("Opened " + label if ok else "Application unavailable: " + label)
         return bool(ok)
 
+def window_factory():
+    """Which window the app opens.
+
+    Imported inside the call on purpose: `hub_shell` reads `APPS` from this
+    module, so a top-level import would run while this module is still loading.
+    """
+    import hub_shell
+    return hub_shell.Shell
+
+
+def build_window():
+    """The window the app starts with: the shell owns the frame since P442."""
+    return window_factory()()
+
+
 def main():
     app = QApplication(sys.argv)
     app.setWindowIcon(QIcon("/usr/share/pixmaps/abo-rawya.svg"))
-    hub = Hub()
-    hub.show()
+    window = build_window()
+    window.show()
     navlog.since_start("hub")
     if not load()['file_manager_setup_done']:
-        FileManagerSetup(hub).exec()
+        FileManagerSetup(window).exec()
     return app.exec()
 
 if __name__ == "__main__":
