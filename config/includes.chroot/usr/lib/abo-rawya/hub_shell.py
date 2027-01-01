@@ -24,6 +24,7 @@ except Exception:  # pragma: no cover - only when the hub cannot load here
     HUB_APPS = {}
 
 PAGES = (
+    ("page:programs", "البرامج", ("programs", "packages", "apps")),
     ("page:hardware", "العتاد والتعريفات", ("hardware", "drivers", "pci")),
     ("page:settings", "الإعدادات", ("settings", "preferences")),
     ("page:health", "صحة النظام", ("health",)),
@@ -139,6 +140,9 @@ class Shell(chrome_ui.ChromeWindow):
                                       executor=self._run)
 
     def _run(self, entry):
+        if entry.id == "page:programs":
+            self.show_programs()
+            return "فتح: " + entry.label
         if entry.id == "page:hardware":
             self.show_hardware()
             return "فتح: " + entry.label
@@ -153,11 +157,23 @@ class Shell(chrome_ui.ChromeWindow):
         self.body.removeWidget(self.panel)
         self.panel.hide()
         self.panel.deleteLater()
-        if self.page == "hardware":
+        if self.page == "programs":
+            self.panel = programs_page(themes.AURORA)
+        elif self.page == "hardware":
             self.panel = hardware_page(themes.AURORA)
         else:
             self.panel = home_cards_ui_panel()
         self.body.addWidget(self.panel)
+
+    def show_programs(self):
+        """The programs page: one honest row per program, drawn by its own module."""
+        self.body.removeWidget(self.panel)
+        self.panel.hide()
+        self.panel.deleteLater()
+        self.panel = programs_page(themes.AURORA)
+        self.page = "programs"
+        self.body.addWidget(self.panel)
+        return self.panel
 
     def show_hardware(self):
         """The hardware page: the panel `hardware_view` answers, drawn by its own module."""
@@ -183,6 +199,18 @@ class Shell(chrome_ui.ChromeWindow):
 def home_cards_ui_panel():
     import home_cards_ui
     return home_cards_ui.CardsPanel(cards(), readers())
+
+
+def programs_page(theme=None):
+    """The programs page for this machine, read fresh every time it is opened.
+
+    The names are the packages this project already declares, and the states come
+    from the machine: a program the machine cannot answer for says so instead of
+    being counted as missing.
+    """
+    import programs_page as page
+    import program_status
+    return page.build(program_status.reviewed_packages(), theme=theme)
 
 
 def hardware_page(theme=None):
