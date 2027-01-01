@@ -58,7 +58,7 @@ class Reading(unittest.TestCase):
         runner = runner_for({"bash": (0, INSTALLED, ""), "gimp": (0, AVAILABLE, ""),
                              "nothing": (0, MISSING, "")})
         screen = programs_page.screen_for(["bash", "gimp", "nothing"], runner=runner)
-        self.assertEqual(screen["header"], "٣ برامج — ١ مثبّتة — ١ متاحة — ١ مش موجود")
+        self.assertEqual(screen["header"], "3 programs — 1 installed — 1 available — 1 not installed")
         self.assertEqual([r["state"] for r in screen["rows"]],
                          ["installed", "available", "missing"])
 
@@ -66,10 +66,19 @@ class Reading(unittest.TestCase):
         def runner(argv):
             return 1, "", "no apt here"
 
-        screen = programs_page.screen_for(["bash", "gimp"], runner=runner)
+        # Both readers fail here: the cache and dpkg. Only then is the answer unknown.
+        screen = programs_page.screen_for(["bash", "gimp"], runner=runner,
+                                          fallback=lambda argv: (1, "", "no dpkg"))
         self.assertEqual([r["state"] for r in screen["rows"]], ["unknown", "unknown"])
-        self.assertIn("مش معروف", screen["header"])
+        self.assertIn("unknown", screen["header"])
         self.assertIn("reason", screen["rows"][0])
+
+    def test_dpkg_answers_when_the_cache_cannot(self):
+        screen = programs_page.screen_for(
+            ["bash"], runner=lambda argv: (1, "", "no cache"),
+            fallback=lambda argv: (0, "install ok installed", ""))
+        self.assertEqual(screen["rows"][0]["state"], "installed")
+        self.assertEqual(screen["rows"][0]["source"], "dpkg")
 
     def test_a_machine_that_cannot_run_the_command_at_all_is_unknown(self):
         code, out, err = programs_page.machine_runner(["/nonexistent/apt-cache", "policy", "bash"])
@@ -82,7 +91,7 @@ class Page(unittest.TestCase):
         runner = runner_for({"bash": (0, INSTALLED, "")})
         area = programs_page.build(["bash"], runner=runner)
         self.assertIsInstance(area, QScrollArea)
-        self.assertEqual(area.page.header.text(), "برنامج واحد — ١ مثبّتة")
+        self.assertEqual(area.page.header.text(), "1 program — 1 installed")
 
     def test_the_page_holds_no_button(self):
         runner = runner_for({"bash": (0, INSTALLED, "")})
@@ -96,7 +105,7 @@ class Page(unittest.TestCase):
 
     def test_no_names_is_an_empty_screen_not_an_error(self):
         area = programs_page.build([], runner=runner_for({}))
-        self.assertEqual(area.page.header.text(), "٠ برنامج")
+        self.assertEqual(area.page.header.text(), "0 programs")
         self.assertEqual(area.page.rows, [])
 
 

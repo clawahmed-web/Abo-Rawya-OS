@@ -19,13 +19,44 @@ Rules:
 """
 import package_states
 
-STATE_LABELS = {
-    "installed": "مثبّت",
-    "available": "متاح",
-    "missing": "مش موجود",
-    "unknown": "مش معروف",
-    "blocked": "موقوف",
+# The owner's rule: the interface opens in English and Arabic is a choice, so both
+# sets of words are here and complete, and English is what you get by default.
+WORDS = {
+    "en": {
+        "installed": "Installed",
+        "available": "Available",
+        "missing": "Not installed",
+        "unknown": "Unknown",
+        "blocked": "Blocked",
+        "program": ("program", "programs"),
+        "counts": {
+            "installed": ("installed", "installed"),
+            "available": ("available", "available"),
+            "missing": ("not installed", "not installed"),
+            "blocked": ("blocked", "blocked"),
+            "unknown": ("unknown", "unknown"),
+        },
+    },
+    "ar": {
+        "installed": "مثبّت",
+        "available": "متاح",
+        "missing": "مش موجود",
+        "unknown": "مش معروف",
+        "blocked": "موقوف",
+        "program": ("برنامج", "برامج"),
+        "counts": {
+            "installed": ("مثبّتة", "مثبّتة"),
+            "available": ("متاحة", "متاحة"),
+            "missing": ("مش موجود", "مش موجود"),
+            "blocked": ("موقوف", "موقوفة"),
+            "unknown": ("مش معروف", "مش معروفة"),
+        },
+    },
 }
+DEFAULT_LANGUAGE = "en"
+
+STATE_LABELS = {state: WORDS["ar"][state] for state in
+                ("installed", "available", "missing", "unknown", "blocked")}
 
 STATE_TONES = {
     "installed": "ok",
@@ -38,13 +69,7 @@ STATE_TONES = {
 # The header names the counts in this order, whatever order the rows arrive in.
 HEADER_ORDER = ("installed", "available", "missing", "blocked", "unknown")
 
-_COUNT_WORDS = {
-    "installed": ("مثبّتة", "مثبّتة"),
-    "available": ("متاحة", "متاحة"),
-    "missing": ("مش موجود", "مش موجود"),
-    "blocked": ("موقوف", "موقوفة"),
-    "unknown": ("مش معروف", "مش معروفة"),
-}
+_COUNT_WORDS = WORDS["ar"]["counts"]
 
 
 def arabic_digits(number):
@@ -56,10 +81,30 @@ def arabic_digits(number):
     return str(number).translate(str.maketrans("0123456789", "٠١٢٣٤٥٦٧٨٩"))
 
 
-def programs_word(number):
-    """Arabic counts programs the way Arabic counts them."""
+def _language(language):
+    if language not in WORDS:
+        raise ValueError("a language is one of " + ", ".join(WORDS))
+    return language
+
+
+def digits_for(number, language=DEFAULT_LANGUAGE):
+    """Numbers follow the language of the words around them, not the other way.
+
+    The owner likes Arabic-Indic digits in the counters, and that stays: the bar's
+    counters are number formatting and are not touched by the interface language.
+    A sentence in English is written with the digits English is written with.
+    """
+    return arabic_digits(number) if _language(language) == "ar" else str(number)
+
+
+def programs_word(number, language=DEFAULT_LANGUAGE):
+    """The word for a number of programs, in the language asked for."""
     if type(number) is not int or number < 0:
         raise ValueError("a count is a whole number")
+    language = _language(language)
+    if language == "en":
+        return "{} {}".format(number, WORDS["en"]["program"][0] if number == 1
+                              else WORDS["en"]["program"][1])
     if number == 1:
         return "برنامج واحد"
     if number == 2:
@@ -69,18 +114,19 @@ def programs_word(number):
     return arabic_digits(number) + " برنامج"
 
 
-def counts_line(rows):
+def counts_line(rows, language=DEFAULT_LANGUAGE):
     """The header line: how many programs, then only the counts that are not zero."""
+    language = _language(language)
     counts = package_states.summary(rows)
     total = len(rows)
-    parts = [programs_word(total)]
+    parts = [programs_word(total, language)]
     for state in HEADER_ORDER:
         count = counts[state]
         if count == 0:
             continue
-        one, many = _COUNT_WORDS[state]
+        one, many = WORDS[language]["counts"][state]
         word = one if count == 1 else many
-        parts.append(arabic_digits(count) + " " + word)
+        parts.append(digits_for(count, language) + " " + word)
     return " — ".join(parts)
 
 
@@ -96,27 +142,33 @@ def _checked(row):
     return name.strip(), state
 
 
-def row_view(row):
+def row_view(row, language=DEFAULT_LANGUAGE):
     """One row as the screen shows it: the name, the label, the tone, the reason."""
     name, state = _checked(row)
     view = {
         "name": name,
         "state": state,
-        "label": STATE_LABELS[state],
+        "label": WORDS[_language(language)][state],
         "tone": STATE_TONES[state],
     }
     reason = row.get("reason")
     if isinstance(reason, str) and reason.strip():
         view["reason"] = reason.strip()
+    # Where the answer came from travels with it: dpkg and the package cache are
+    # two different questions, and the screen must be able to say which answered.
+    source = row.get("source")
+    if isinstance(source, str) and source.strip():
+        view["source"] = source.strip()
     return view
 
 
-def screen(rows):
+def screen(rows, language=DEFAULT_LANGUAGE):
     """Everything the window needs for one list of programs, in one answer."""
     if not isinstance(rows, (list, tuple)):
         raise ValueError("rows are a list")
+    language = _language(language)
     return {
         "counts": package_states.summary(rows),
-        "header": counts_line(rows),
-        "rows": [row_view(row) for row in rows],
+        "header": counts_line(rows, language),
+        "rows": [row_view(row, language) for row in rows],
     }

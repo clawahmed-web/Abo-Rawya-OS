@@ -29,10 +29,10 @@ class ArabicNumbers(unittest.TestCase):
             programs_view.arabic_digits(-1)
 
     def test_arabic_plural_for_one_two_small_and_large(self):
-        self.assertEqual(programs_view.programs_word(1), "برنامج واحد")
-        self.assertEqual(programs_view.programs_word(2), "برنامجين")
-        self.assertEqual(programs_view.programs_word(4), "٤ برامج")
-        self.assertEqual(programs_view.programs_word(12), "١٢ برنامج")
+        self.assertEqual(programs_view.programs_word(1, "ar"), "برنامج واحد")
+        self.assertEqual(programs_view.programs_word(2, "ar"), "برنامجين")
+        self.assertEqual(programs_view.programs_word(4, "ar"), "٤ برامج")
+        self.assertEqual(programs_view.programs_word(12, "ar"), "١٢ برنامج")
 
 
 class Header(unittest.TestCase):
@@ -50,24 +50,24 @@ class Header(unittest.TestCase):
             row("inkscape", "unknown"),
         ]
         self.assertEqual(
-            programs_view.counts_line(rows),
+            programs_view.counts_line(rows, "ar"),
             "١٠ برامج — ٤ مثبّتة — ٤ متاحة — ١ مش موجود — ١ مش معروف",
         )
 
     def test_a_zero_count_is_not_printed(self):
         rows = [row("firefox", "installed"), row("gimp", "installed")]
-        line = programs_view.counts_line(rows)
+        line = programs_view.counts_line(rows, "ar")
         self.assertEqual(line, "برنامجين — ٢ مثبّتة")
         self.assertNotIn("متاحة", line)
         self.assertNotIn("٠", line)
 
     def test_an_empty_list_says_zero_programs_and_nothing_else(self):
-        self.assertEqual(programs_view.counts_line([]), "٠ برنامج")
+        self.assertEqual(programs_view.counts_line([], "ar"), "٠ برنامج")
 
     def test_header_order_does_not_follow_the_rows(self):
         rows = [row("a", "unknown"), row("b", "installed")]
         self.assertEqual(
-            programs_view.counts_line(rows),
+            programs_view.counts_line(rows, "ar"),
             "برنامجين — ١ مثبّتة — ١ مش معروف",
         )
 
@@ -79,8 +79,36 @@ class Header(unittest.TestCase):
             row("d", "unknown"),
             row("e", "blocked"),
         ]
-        counts = programs_view.screen(rows)["counts"]
+        counts = programs_view.screen(rows, "ar")["counts"]
         self.assertEqual(sum(counts.values()), len(rows))
+
+
+class English(unittest.TestCase):
+    def test_english_is_the_default(self):
+        rows = [row("firefox", "installed"), row("gimp", "available"), row("x", "unknown")]
+        self.assertEqual(programs_view.screen(rows)["header"],
+                         "3 programs — 1 installed — 1 available — 1 unknown")
+
+    def test_one_program_is_singular(self):
+        self.assertEqual(programs_view.programs_word(1), "1 program")
+        self.assertEqual(programs_view.programs_word(5), "5 programs")
+
+    def test_english_labels(self):
+        for state, label in (("installed", "Installed"), ("available", "Available"),
+                             ("missing", "Not installed"), ("unknown", "Unknown"),
+                             ("blocked", "Blocked")):
+            self.assertEqual(programs_view.row_view(row("x", state))["label"], label)
+
+    def test_english_writes_its_own_digits(self):
+        self.assertEqual(programs_view.counts_line([row("a", "installed")]), "1 program — 1 installed")
+
+    def test_arabic_still_works_and_keeps_its_digits(self):
+        self.assertEqual(programs_view.counts_line([row("a", "installed")], "ar"),
+                         "برنامج واحد — ١ مثبّتة")
+
+    def test_an_unknown_language_is_refused(self):
+        with self.assertRaises(ValueError):
+            programs_view.screen([], "klingon")
 
 
 class Rows(unittest.TestCase):
@@ -93,7 +121,7 @@ class Rows(unittest.TestCase):
             "blocked": ("موقوف", "warn"),
         }
         for state, (label, tone) in expected.items():
-            view = programs_view.row_view(row("x", state))
+            view = programs_view.row_view(row("x", state), "ar")
             self.assertEqual((view["label"], view["tone"]), (label, tone))
 
     def test_a_sixth_state_is_refused_not_coloured(self):
@@ -116,7 +144,7 @@ class Rows(unittest.TestCase):
 
     def test_the_order_is_the_order_that_was_asked(self):
         rows = [row("z", "installed"), row("a", "missing"), row("m", "available")]
-        self.assertEqual([r["name"] for r in programs_view.screen(rows)["rows"]], ["z", "a", "m"])
+        self.assertEqual([r["name"] for r in programs_view.screen(rows, "ar")["rows"]], ["z", "a", "m"])
 
     def test_a_row_does_not_carry_a_colour(self):
         view = programs_view.row_view(row("x", "installed"))
@@ -127,7 +155,7 @@ class Rows(unittest.TestCase):
 class Screen(unittest.TestCase):
     def test_the_screen_answers_the_header_and_the_rows_together(self):
         rows = [row("firefox", "installed"), row("inkscape", "unknown")]
-        out = programs_view.screen(rows)
+        out = programs_view.screen(rows, "ar")
         self.assertEqual(out["header"], "برنامجين — ١ مثبّتة — ١ مش معروف")
         self.assertEqual([r["name"] for r in out["rows"]], ["firefox", "inkscape"])
         self.assertEqual(out["counts"]["installed"], 1)
