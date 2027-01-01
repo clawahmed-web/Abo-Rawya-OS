@@ -44,13 +44,18 @@ WORDS = {
         "unknown": "مش معروف",
         "blocked": "موقوف",
         "program": ("برنامج", "برامج"),
+        # The count words describe برامج, a non-human plural, so they are feminine
+        # singular at every number. The row label is separate and describes one
+        # program, which is masculine: a program is "مش موجود", a count is "٣٣ مش
+        # موجودة".
         "counts": {
             "installed": ("مثبّتة", "مثبّتة"),
             "available": ("متاحة", "متاحة"),
-            "missing": ("مش موجود", "مش موجود"),
-            "blocked": ("موقوف", "موقوفة"),
-            "unknown": ("مش معروف", "مش معروفة"),
+            "missing": ("مش موجودة", "مش موجودة"),
+            "blocked": ("موقوفة", "موقوفة"),
+            "unknown": ("مش معروفة", "مش معروفة"),
         },
+        "programs_label": "البرامج",
     },
 }
 DEFAULT_LANGUAGE = "en"
@@ -122,7 +127,8 @@ def programs_word(number, language=DEFAULT_LANGUAGE):
         return "برنامجين"
     if 3 <= number <= 10:
         return arabic_digits(number) + " برامج"
-    return arabic_digits(number) + " برنامج"
+    # Eleven and up takes the counted noun in the singular accusative: ٤٧ برنامجًا.
+    return arabic_digits(number) + " برنامجًا"
 
 
 def counts_line(rows, language=DEFAULT_LANGUAGE):
@@ -130,6 +136,18 @@ def counts_line(rows, language=DEFAULT_LANGUAGE):
     language = _language(language)
     counts = package_states.summary(rows)
     total = len(rows)
+    if language == "ar":
+        # Arabic counts read as a label and a number: "البرامج: ٤٧ — مثبّتة: ١٤".
+        # Written that way the line is correct at 1, 2, 3-10 and 11 and above,
+        # where a counted noun would need three different forms.
+        said = WORDS["ar"]
+        parts = [said["programs_label"] + ": " + arabic_digits(total)]
+        for state in HEADER_ORDER:
+            count = counts[state]
+            if count == 0:
+                continue
+            parts.append(said["counts"][state][1] + ": " + arabic_digits(count))
+        return " — ".join(parts)
     parts = [programs_word(total, language)]
     for state in HEADER_ORDER:
         count = counts[state]

@@ -116,7 +116,7 @@ class Language(unittest.TestCase):
     def test_the_words_follow_the_language_it_is_given(self):
         runner = runner_for({"bash": (0, INSTALLED, "")})
         area = programs_page.build(["bash"], runner=runner, language="ar")
-        self.assertEqual(area.page.header.text(), "برنامج واحد — ١ مثبّتة")
+        self.assertEqual(area.page.header.text(), "البرامج: ١ — مثبّتة: ١")
         self.assertEqual(area.page.rows[0].state_label.text(), "مثبّت")
 
     def test_without_a_language_it_asks_the_one_module_that_owns_it(self):

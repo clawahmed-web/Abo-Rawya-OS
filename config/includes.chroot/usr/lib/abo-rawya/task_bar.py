@@ -18,7 +18,13 @@ WARN = "warn"
 BAD = "bad"
 ACCENT = "accent"
 TONES = (OK, WARN, BAD, ACCENT)
+# The word for a reading the machine did not give. It is a word like any other, so
+# it follows the interface language instead of always coming out Arabic.
 UNKNOWN = "غير معروف"
+
+
+def unknown(language=None):
+    return labels(language)["unknown"]
 
 # Monday first, because `datetime.weekday()` counts from Monday.
 WEEKDAYS = ("الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت", "الأحد")
@@ -56,7 +62,7 @@ class Pill:
 def gb(value):
     """A size in GB, or the honest word for a reading that is not there."""
     if value is None:
-        return UNKNOWN
+        return unknown()
     if not isinstance(value, (int, float)) or isinstance(value, bool):
         raise ValueError("A size is a number")
     if value < 0:
@@ -67,7 +73,7 @@ def gb(value):
 def rate(bytes_per_second):
     """A speed the way a person reads it: KB/s or MB/s, never a raw byte count."""
     if bytes_per_second is None:
-        return UNKNOWN
+        return unknown()
     if not isinstance(bytes_per_second, (int, float)) or isinstance(bytes_per_second, bool):
         raise ValueError("A speed is a number")
     if bytes_per_second < 0:
@@ -82,7 +88,7 @@ def rate(bytes_per_second):
 def percent(value):
     """A whole percentage, with the Arabic percent sign and Latin digits."""
     if value is None:
-        return UNKNOWN
+        return unknown()
     if not isinstance(value, (int, float)) or isinstance(value, bool):
         raise ValueError("A percentage is a number")
     if not 0 <= value <= 100:
@@ -132,10 +138,15 @@ def share_for(value):
 # The bar's own words, in both languages. The interface opens in English and
 # Arabic is a choice, so every word here comes from one table picked by language.
 LABELS = {
+    # The caption describes the thing it sits next to, so it agrees with it: the
+    # memory is feminine (فاضية) and the disk is masculine (فاضي). One word for
+    # both would be wrong on one of them.
     "en": {"memory": "Memory", "cpu": "CPU", "disk": "Disk", "network": "Network",
-           "free": "free", "used": "used", "clock": "Clock"},
+           "free": "free", "memory_free": "free", "disk_free": "free",
+           "used": "used", "clock": "Clock", "unknown": "Unknown"},
     "ar": {"memory": "الذاكرة", "cpu": "المعالج", "disk": "القرص", "network": "الشبكة",
-           "free": "فاضي", "used": "مستخدم", "clock": "الساعة"},
+           "free": "فاضي", "memory_free": "فاضية", "disk_free": "فاضي",
+           "used": "مستخدم", "clock": "الساعة", "unknown": "غير معروف"},
 }
 
 
@@ -153,7 +164,7 @@ def labels(language=None):
 def memory_pill(free_gb, used_percent):
     words = labels()
     return Pill("memory", words["memory"], gb(free_gb), tone_of("memory", used_percent),
-                share_for(used_percent), caption=words["free"])
+                share_for(used_percent), caption=words["memory_free"])
 
 
 def cpu_pill(used_percent):
@@ -165,7 +176,7 @@ def cpu_pill(used_percent):
 def disk_pill(free_gb, used_percent):
     words = labels()
     return Pill("disk", words["disk"], gb(free_gb), tone_of("disk", used_percent),
-                share_for(used_percent), caption=words["free"])
+                share_for(used_percent), caption=words["disk_free"])
 
 
 def network_pill(down_bps, up_bps):
@@ -257,7 +268,8 @@ def card_for(pill, facts):
                 ("الإجمالي", gb(facts.get("disk_total_gb"))))
     else:
         raise ValueError("Unknown pill")
-    return title, tuple(row for row in rows if row[1] != UNKNOWN) or (("القراءة", UNKNOWN),)
+    missing = unknown()
+    return title, tuple(row for row in rows if row[1] != missing) or (("القراءة", missing),)
 
 
 CORE = ("memory", "cpu", "disk")

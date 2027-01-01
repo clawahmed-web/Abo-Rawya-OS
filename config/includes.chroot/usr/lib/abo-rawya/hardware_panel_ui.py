@@ -45,10 +45,19 @@ class DeviceRow(QFrame):
 class HardwarePanel(QWidget):
     """The panel: a title, one summary line, what needs a look, then every device."""
 
-    def __init__(self, panel, parent=None):
+    def __init__(self, panel, parent=None, language=None):
         super().__init__(parent)
         self.setObjectName("HardwarePanel")
-        self.setLayoutDirection(Qt.LayoutDirection.RightToLeft)
+        # The direction comes from the window, which takes it from the language.
+        import hardware_view
+        if language is None:
+            try:
+                import localization
+                language = localization.load_language()
+            except Exception:
+                language = hardware_view.DEFAULT_LANGUAGE
+        self.language = hardware_view.language_of(language)
+        said = hardware_view.words(self.language)
         self.panel = panel
         box = QVBoxLayout(self)
         box.setContentsMargins(22, 18, 22, 18)
@@ -64,7 +73,7 @@ class HardwarePanel(QWidget):
         box.addWidget(self.summary)
 
         attention = panel.get("attention") or []
-        self.attention_title = QLabel("محتاج نظرة" if attention else "مفيش حاجة محتاجة نظرة")
+        self.attention_title = QLabel(said["attention"] if attention else said["clear"])
         self.attention_title.setObjectName("H2")
         box.addWidget(self.attention_title)
 
@@ -90,7 +99,7 @@ class HardwarePanel(QWidget):
         return [widget for widget in self.rows if widget.row["verdict"] != "covered"]
 
 
-def build(panel, theme=None):
+def build(panel, theme=None, language=None):
     """The panel widget for a panel answer from `hardware_view`.
 
     With a theme the panel wears the same glass as the rest of the shell; without
@@ -98,7 +107,7 @@ def build(panel, theme=None):
     """
     if not isinstance(panel, dict) or "rows" not in panel:
         raise ValueError("a panel answer is needed")
-    widget = HardwarePanel(panel)
+    widget = HardwarePanel(panel, language=language)
     if theme is not None:
         import app_chrome
         widget.setStyleSheet(app_chrome.glass_qss(theme))

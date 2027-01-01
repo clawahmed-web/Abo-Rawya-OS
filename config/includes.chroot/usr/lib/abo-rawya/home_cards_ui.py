@@ -15,8 +15,9 @@ MIN_CARD_WIDTH = 220
 
 
 class CardWidget(QFrame):
-    def __init__(self, state, parent=None):
+    def __init__(self, state, parent=None, language=cards_owner.DEFAULT_LANGUAGE):
         super().__init__(parent)
+        said = cards_owner.words(language)
         self.setMinimumWidth(MIN_CARD_WIDTH)
         self.setObjectName("Card")
         self.setFrameShape(QFrame.Shape.StyledPanel)
@@ -33,7 +34,7 @@ class CardWidget(QFrame):
         title = QLabel(state.title)
         title.setObjectName("H2")
         box.addWidget(title)
-        value = QLabel("غير معروف" if not state.known else str(state.value))
+        value = QLabel(said["unknown"] if not state.known else str(state.value))
         value.setObjectName("Muted" if not state.known else "Value")
         if state.known:
             font = value.font()
@@ -42,7 +43,7 @@ class CardWidget(QFrame):
             value.setFont(font)
         value.setWordWrap(True)
         box.addWidget(value)
-        note = QLabel(state.reason if not state.known else "المصدر: " + state.source)
+        note = QLabel(state.reason if not state.known else said["source_prefix"] + state.source)
         note.setObjectName("Muted")
         note.setWordWrap(True)
         box.addWidget(note)
@@ -57,17 +58,27 @@ class CardWidget(QFrame):
 class CardsPanel(QWidget):
     """Home page: the cards, then one line for what needs a look."""
 
-    def __init__(self, cards, readers, parent=None, columns=3):
+    def __init__(self, cards, readers, parent=None, columns=3, language=None):
         super().__init__(parent)
-        self.states = cards_owner.build(cards, readers)
-        self.setLayoutDirection(Qt.LayoutDirection.RightToLeft)
+        # The page speaks the window's language, and the direction comes with it:
+        # the window takes it from the language, so the page must not force one of
+        # its own. Without a language it asks the module that owns the choice.
+        if language is None:
+            try:
+                import localization
+                language = localization.load_language()
+            except Exception:
+                language = cards_owner.DEFAULT_LANGUAGE
+        self.language = cards_owner.language_of(language)
+        said = cards_owner.words(self.language)
+        self.states = cards_owner.build(cards, readers, self.language)
         outer = QVBoxLayout(self)
         outer.setContentsMargins(20, 20, 20, 20)
         outer.setSpacing(12)
-        head = QLabel("نظرة عامة")
+        head = QLabel(said["overview"])
         head.setObjectName("H1")
         outer.addWidget(head)
-        self._cards = [CardWidget(state) for state in self.states]
+        self._cards = [CardWidget(state, language=self.language) for state in self.states]
         self._grid = QGridLayout()
         self._grid.setSpacing(12)
         outer.addLayout(self._grid)
@@ -75,9 +86,9 @@ class CardsPanel(QWidget):
         self._place(columns)
         needing = cards_owner.attention(self.states)
         if needing:
-            line = "محتاج نظرة: " + "، ".join(state.title for state in needing)
+            line = said["needs_a_look"] + said["list_sep"].join(state.title for state in needing)
         else:
-            line = "كله تمام — مفيش حاجة محتاجة نظرة."
+            line = said["all_clear"]
         footer = QLabel(line)
         footer.setObjectName("Muted")
         footer.setWordWrap(True)

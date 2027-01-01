@@ -6,6 +6,49 @@ showing a made-up value. Same rule as `program_status.card()`.
 """
 from dataclasses import dataclass, field
 
+# Every word this page shows, in both languages. English is the default: the owner
+# opens the interface in English and Arabic is a choice, so a missing language must
+# not leave the page half-Arabic.
+DEFAULT_LANGUAGE = "en"
+
+WORDS = {
+    "en": {
+        "unknown": "Unknown",
+        "no_source": "No source yet: ",
+        "source_error": "The source {} returned an error: ",
+        "source_empty": "The source {} returned nothing",
+        "source_prefix": "Source: ",
+        "describe_sep": ": ",
+        "overview": "Overview",
+        "needs_a_look": "Needs a look: ",
+        "all_clear": "All clear - nothing needs a look.",
+        "list_sep": ", ",
+    },
+    "ar": {
+        "unknown": "غير معروف",
+        "no_source": "مفيش مصدر لسه: ",
+        "source_error": "المصدر {} رجع خطأ: ",
+        "source_empty": "المصدر {} مرجّعش قيمة",
+        "source_prefix": "المصدر: ",
+        "describe_sep": ": ",
+        "overview": "نظرة عامة",
+        "needs_a_look": "محتاج نظرة: ",
+        "all_clear": "كله تمام — مفيش حاجة محتاجة نظرة.",
+        "list_sep": "، ",
+    },
+}
+
+
+def language_of(language):
+    """A language this page has words for; anything else is refused, not guessed."""
+    if language not in WORDS:
+        raise ValueError("a language is one of " + ", ".join(WORDS))
+    return language
+
+
+def words(language=DEFAULT_LANGUAGE):
+    return WORDS[language_of(language)]
+
 
 @dataclass(frozen=True)
 class Card:
@@ -58,27 +101,28 @@ def _unknown(card, reason):
                      False, None, reason, True)
 
 
-def build(cards, readers):
+def build(cards, readers, language=DEFAULT_LANGUAGE):
     """Read every card from its owner. Missing or failing owners stay unknown."""
     if not isinstance(readers, dict):
         raise ValueError("Readers come as a mapping of source to callable")
+    said = words(language)
     states = []
     for card in cards:
         if not isinstance(card, Card):
             raise ValueError("Only cards are read")
         reader = readers.get(card.source)
         if reader is None:
-            states.append(_unknown(card, "مفيش مصدر لسه: " + card.source))
+            states.append(_unknown(card, said["no_source"] + card.source))
             continue
         if not callable(reader):
             raise ValueError("A reader is a callable: " + card.source)
         try:
             value = reader()
         except Exception as exc:  # the owner failed; the card says so
-            states.append(_unknown(card, "المصدر " + card.source + " رجع خطأ: " + str(exc)))
+            states.append(_unknown(card, said["source_error"].format(card.source) + str(exc)))
             continue
         if value is None:
-            states.append(_unknown(card, "المصدر " + card.source + " مرجّعش قيمة"))
+            states.append(_unknown(card, said["source_empty"].format(card.source)))
             continue
         attention = bool(card.trouble(value)) if callable(card.trouble) else False
         states.append(CardState(card.id, card.title, card.source, card.action,
@@ -91,8 +135,9 @@ def attention(states):
     return tuple(s for s in states if s.attention)
 
 
-def describe(state):
-    """One Arabic line per card, honest about what is missing."""
+def describe(state, language=DEFAULT_LANGUAGE):
+    """One line per card in the language asked for, honest about what is missing."""
+    said = words(language)
     if not state.known:
-        return state.title + ": غير معروف — " + state.reason
-    return state.title + ": " + str(state.value)
+        return state.title + said["describe_sep"] + said["unknown"] + " — " + state.reason
+    return state.title + said["describe_sep"] + str(state.value)

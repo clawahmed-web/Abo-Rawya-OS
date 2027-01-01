@@ -51,19 +51,51 @@ COMMANDS = (
 )
 
 
-def _status_line():
+# The home page's words, in both languages: the window picks one, and a card is
+# not allowed to answer in the other.
+CARD_WORDS = {
+    "en": {
+        # Short enough to fit a card at its narrowest: a button that clips its own
+        # words is worse than a button that says less.
+        "status": ("System status", "System health"),
+        "program": ("Program", "Program centre"),
+        "updates": ("Updates", "Check updates"),
+        "trash": ("Trash", "Open trash"),
+        "memory": "Memory {}%",
+        "uptime": "Up {} h {} m",
+        "battery": "Battery {}%",
+    },
+    "ar": {
+        "status": ("حالة النظام", "افتح صحة النظام"),
+        "program": ("البرنامج", "افتح مركز البرامج"),
+        "updates": ("التحديثات", "راجع التحديثات"),
+        "trash": ("السلة", "افتح السلة"),
+        "memory": "ذاكرة {}٪",
+        "uptime": "تشغيل {} س {} د",
+        "battery": "بطارية {}٪",
+    },
+}
+
+
+def _words(language=None):
+    language = language or current_language()
+    return CARD_WORDS.get(language, CARD_WORDS["en"])
+
+
+def _status_line(language=None):
     """The one status module that can answer here, in one honest line."""
     import system_status
+    said = _words(language)
     status = system_status.read_status()
     parts = []
     if status.memory_percent is not None:
-        parts.append("ذاكرة " + str(status.memory_percent) + "٪")
+        parts.append(said["memory"].format(status.memory_percent))
     if status.uptime_seconds is not None:
         hours = status.uptime_seconds // 3600
         minutes = (status.uptime_seconds % 3600) // 60
-        parts.append("تشغيل " + str(hours) + " س " + str(minutes) + " د")
+        parts.append(said["uptime"].format(hours, minutes))
     if status.battery_percent is not None:
-        parts.append("بطارية " + str(status.battery_percent) + "٪")
+        parts.append(said["battery"].format(status.battery_percent))
     return " · ".join(parts) if parts else None
 
 
@@ -74,17 +106,19 @@ def _program_line():
     return program_status.describe_card(answer)
 
 
-def cards():
+def cards(language=None):
+    said = _words(language)
     return (
-        home_cards.Card("status", "حالة النظام", "system_status", "افتح صحة النظام", order=1),
-        home_cards.Card("programs", "البرنامج", "program_status", "افتح مركز البرامج", order=2),
-        home_cards.Card("updates", "التحديثات", "self_update_verify", "راجع التحديثات", order=3),
-        home_cards.Card("trash", "السلة", "trash", "افتح السلة", dangerous=True, order=4),
+        home_cards.Card("status", said["status"][0], "system_status", said["status"][1], order=1),
+        home_cards.Card("programs", said["program"][0], "program_status", said["program"][1], order=2),
+        home_cards.Card("updates", said["updates"][0], "self_update_verify", said["updates"][1], order=3),
+        home_cards.Card("trash", said["trash"][0], "trash", said["trash"][1], dangerous=True, order=4),
     )
 
 
-def readers():
-    return {"system_status": _status_line, "program_status": _program_line}
+def readers(language=None):
+    return {"system_status": lambda: _status_line(language),
+            "program_status": _program_line}
 
 
 def entries():
@@ -130,9 +164,10 @@ class Shell(chrome_ui.ChromeWindow):
 
     def resizeEvent(self, event):
         super().resizeEvent(event)
+        # The bar may never be wider than the window: it is told the most room it
+        # can have and trims its own capsules to fit, keeping the clock.
         self.bar.adjustSize()
-        width = min(self.bar.width(), self.width() - 40)
-        self.bar.setFixedWidth(max(width, 320))
+        self.bar.set_room(self.width() - 40)
         self.bar.move((self.width() - self.bar.width()) // 2,
                       self.height() - self.bar.height() - task_bar_ui.MARGIN)
         self.bar.raise_()
@@ -228,7 +263,8 @@ class Shell(chrome_ui.ChromeWindow):
 
 def home_cards_ui_panel():
     import home_cards_ui
-    return home_cards_ui.CardsPanel(cards(), readers())
+    language = current_language()
+    return home_cards_ui.CardsPanel(cards(language), readers(language), language=language)
 
 
 def programs_page(theme=None):
@@ -254,7 +290,9 @@ def hardware_page(theme=None):
     import hardware_panel_ui
     import hardware_view
     from PyQt6.QtWidgets import QScrollArea
-    panel = hardware_panel_ui.build(hardware_view.screen(), theme=theme)
+    # The page speaks the window's language, like every other page.
+    panel = hardware_panel_ui.build(hardware_view.screen(language=current_language()),
+                                    theme=theme, language=current_language())
     area = QScrollArea()
     area.setObjectName("PageScroll")
     area.setWidgetResizable(True)
