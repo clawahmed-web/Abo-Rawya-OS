@@ -149,7 +149,15 @@ class Rows(unittest.TestCase):
     def test_a_row_does_not_carry_a_colour(self):
         view = programs_view.row_view(row("x", "installed"))
         self.assertNotIn("#", str(view))
-        self.assertEqual(sorted(view), ["label", "name", "state", "tone"])
+        self.assertEqual(sorted(view), ["dot", "label", "name", "state", "tone"])
+
+    def test_only_a_program_that_is_not_there_is_hollow(self):
+        # A shape is a meaning, so the view model names it: the one state that says
+        # "this is not on the machine" is the ring, and every other state is filled.
+        shapes = {state: programs_view.row_view(row("x", state))["dot"]
+                  for state in ("installed", "available", "missing", "unknown", "blocked")}
+        self.assertEqual(shapes.pop("missing"), "hollow")
+        self.assertEqual(set(shapes.values()), {"filled"})
 
 
 class Screen(unittest.TestCase):
