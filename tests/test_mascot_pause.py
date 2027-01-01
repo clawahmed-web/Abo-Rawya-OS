@@ -1,4 +1,8 @@
-"""The mascot stops for a game or an incognito window, and the owner's pause wins."""
+"""The mascot stops for a game or an incognito window, and the owner's pause wins.
+
+Every answer here is `pause_rules` read back, so the two modules can never disagree:
+the tests that used to be able to disagree are kept below as the conflict cases.
+"""
 import sys
 import unittest
 from pathlib import Path
@@ -7,6 +11,7 @@ LIB = Path(__file__).resolve().parents[1] / "config/includes.chroot/usr/lib/abo-
 sys.path.insert(0, str(LIB))
 
 import mascot_pause as pause  # noqa: E402
+import pause_rules as rules  # noqa: E402
 
 
 class RunningTests(unittest.TestCase):
@@ -104,11 +109,63 @@ class SignalTests(unittest.TestCase):
 
 class DescribeTests(unittest.TestCase):
     def test_the_paused_line_names_the_reason(self):
-        self.assertIn(pause.GAME, pause.describe(pause.state({"game": True})))
+        self.assertIn("لعبة", pause.describe(pause.state({"game": True})))
 
     def test_a_description_needs_an_answer(self):
         with self.assertRaises(ValueError):
             pause.describe({})
+
+
+class UnifiedWithPauseRulesTests(unittest.TestCase):
+    """The cases that used to disagree, kept so they cannot drift apart again."""
+
+    def test_a_fullscreen_window_pauses_both(self):
+        self.assertTrue(pause.state({"fullscreen": True})["paused"])
+        self.assertTrue(rules.policy({"fullscreen": True})["paused"])
+
+    def test_a_focus_session_pauses_both(self):
+        self.assertTrue(pause.state({"focus": True})["paused"])
+        self.assertTrue(rules.policy({"focus": True})["paused"])
+
+    def test_the_owner_pause_pauses_both(self):
+        self.assertTrue(pause.state({"manual": True})["paused"])
+        self.assertTrue(rules.policy({"manual": True})["paused"])
+
+    def test_the_owner_pause_and_a_game_agree_on_the_reason(self):
+        self.assertEqual(pause.reasons({"manual": True, "game": True}), [pause.MANUAL])
+        self.assertEqual(rules.policy({"manual": True, "game": True})["reasons"],
+                         [rules.MANUAL])
+
+    def test_the_two_modules_never_disagree_about_looking(self):
+        cases = ({}, {"game": True}, {"incognito": True}, {"fullscreen": True},
+                 {"focus": True}, {"manual": True}, {"game": True, "manual": True},
+                 {"incognito": True, "game": True})
+        for facts in cases:
+            self.assertEqual(pause.observations_allowed(facts),
+                             rules.policy(facts)["observe"], facts)
+
+    def test_the_two_modules_never_disagree_about_being_paused(self):
+        cases = ({}, {"game": True}, {"incognito": True}, {"fullscreen": True},
+                 {"focus": True}, {"manual": True}, {"focus": True, "fullscreen": True})
+        for facts in cases:
+            self.assertEqual(pause.state(facts)["paused"],
+                             rules.policy(facts)["paused"], facts)
+
+    def test_incognito_still_leaves_only_sleeping_in_both(self):
+        self.assertEqual(rules.allowed_motions(rules.policy({"incognito": True})),
+                         rules.IDLE_ONLY)
+        self.assertFalse(pause.observations_allowed({"incognito": True}))
+
+    def test_the_security_side_is_reported_by_the_owner_module(self):
+        for name in rules.ALWAYS_ON:
+            self.assertIn(name, rules.policy({"game": True})["still_running"])
+            self.assertIn(name, pause.state({"game": True})["still_running"])
+
+    def test_an_unknown_signal_is_refused_by_both(self):
+        with self.assertRaises(ValueError):
+            pause.state({"screensaver": True})
+        with self.assertRaises(ValueError):
+            rules.policy({"screensaver": True})
 
 
 if __name__ == "__main__":
