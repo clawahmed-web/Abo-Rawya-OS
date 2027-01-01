@@ -8,7 +8,7 @@ import datetime
 
 from PyQt6.QtCore import QPoint, Qt, QTimer, pyqtSignal
 from PyQt6.QtGui import QColor, QFont, QPainter, QPen, QPolygon
-from PyQt6.QtWidgets import QFrame, QHBoxLayout, QLabel, QVBoxLayout, QWidget
+from PyQt6.QtWidgets import QFrame, QHBoxLayout, QLabel, QSizePolicy, QVBoxLayout, QWidget
 
 import app_chrome as chrome
 import system_status
@@ -101,6 +101,21 @@ class PillWidget(QWidget):
         small.setPixelSize(11)
         self.caption.setFont(small)
         row.addWidget(self.caption)
+        # A capsule is as wide as what is written in it: a clipped unit ("1.6 G")
+        # is a wrong number, so the width comes from the measured text, not from
+        # whatever the layout happened to give it.
+        self.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
+        from PyQt6.QtGui import QFontMetrics
+        value_font = QFont()
+        value_font.setPixelSize(14)
+        value_font.setBold(True)
+        caption_font = QFont()
+        caption_font.setPixelSize(11)
+        width = (23 + 18 + 14
+                 + QFontMetrics(value_font).horizontalAdvance(pill.value)
+                 + QFontMetrics(caption_font).horizontalAdvance(pill.caption))
+        self.setFixedWidth(max(96, width))
+        self.setFixedHeight(34)
 
     def paintEvent(self, event):
         painter = QPainter(self)
@@ -207,6 +222,11 @@ class BarRow(QWidget):
         row.addWidget(self.mark)
         self._row = row
         self.pills = []
+        self.natural = 0
+        self._widths = []
+        self._all = []
+        self._on_hover = None
+        self.hidden = None
         self.clock = QLabel("")
         self.clock.setObjectName("BarClock")
         clock_font = self.clock.font()
@@ -216,16 +236,58 @@ class BarRow(QWidget):
         row.addWidget(self.clock)
 
     def set_pills(self, pills, on_hover):
+        """Build every capsule the readings allow; `trim` decides what is shown."""
         for widget in self.pills:
             self._row.removeWidget(widget)
             widget.deleteLater()
+        if self.hidden is not None:
+            self._row.removeWidget(self.hidden)
+            self.hidden.deleteLater()
+            self.hidden = None
         self.pills = []
-        for index, pill in enumerate(pills):
+        self._all = list(pills)
+        self._on_hover = on_hover
+        for index, pill in enumerate(self._all):
             widget = PillWidget(pill)
             widget.hovered.connect(on_hover)
             self._row.insertWidget(1 + index, widget)
             self.pills.append(widget)
+        # The width the bar wants, before anything is left out, so the window can
+        # give it that room and only then decide what does not fit.
+        self._widths = [widget.width() for widget in self.pills]
+        self.natural = sum(self._widths) + 9 * max(0, len(self._widths) - 1)
         return self.pills
+
+    def trim(self, room):
+        """Show as many capsules as fit, always the core three, and count the rest."""
+        if not getattr(self, "_all", None):
+            return 0
+        widths = self._widths
+        keep = min(3, len(widths))
+        total = sum(widths[:keep]) + 9 * max(0, keep - 1)
+        while keep < len(widths) and total + widths[keep] + 9 <= room:
+            total += widths[keep] + 9
+            keep += 1
+        hidden = len(widths) - keep
+        if keep != len(self.pills) or (hidden and self.hidden is None) or (not hidden and self.hidden is not None):
+            for widget in self.pills:
+                self._row.removeWidget(widget)
+                widget.deleteLater()
+            if self.hidden is not None:
+                self._row.removeWidget(self.hidden)
+                self.hidden.deleteLater()
+                self.hidden = None
+            self.pills = []
+            for index, pill in enumerate(self._all[:keep]):
+                widget = PillWidget(pill)
+                widget.hovered.connect(self._on_hover)
+                self._row.insertWidget(1 + index, widget)
+                self.pills.append(widget)
+            if hidden:
+                self.hidden = QLabel("+" + str(hidden))
+                self.hidden.setObjectName("BarClock")
+                self._row.insertWidget(1 + len(self.pills), self.hidden)
+        return hidden
 
     def set_clock(self, text):
         self.clock.setText(text)
@@ -258,6 +320,7 @@ class FloatingBar(QWidget):
         self._previous_cpu = None
         self._facts = {}
         self._hovered = None
+        self._max_width = None
         self.setObjectName("FloatingBar")
         self.setFixedHeight(BAR_HEIGHT + CARD_SPACE)
         self.row = BarRow(self)
@@ -265,25 +328,57 @@ class FloatingBar(QWidget):
         self.card.setFixedWidth(268)
         self.card.hide()
         self.row.set_pills(owner.pills(self._read()), self._on_hover)
+        self.updateGeometry()
+        self.adjustSize()
         self.row.set_clock(owner.clock_label(self._now()))
         self._timer = QTimer(self)
         self._timer.timeout.connect(self.refresh)
         self._timer.start(2000)
         QTimer.singleShot(250, self.refresh)
 
+    def _chrome(self):
+        """The mark, the clock and the padding: everything that is not a capsule."""
+        return 30 + self.row.clock.sizeHint().width() + 26 + 16 + 18
+
+    def _room(self):
+        """What is left for capsules: the bar's own width minus the mark and the clock."""
+        if self.width() <= 0:
+            return 10 ** 6
+        return max(120, self.width() - self._chrome())
+
+    def showEvent(self, event):
+        super().showEvent(event)
+        self._place()
+
     def sizeHint(self):
         from PyQt6.QtCore import QSize
-        return QSize(max(self.row.sizeHint().width() + 24, 520), BAR_HEIGHT + CARD_SPACE)
+        return QSize(max(self.row.natural + self._chrome(), 420), BAR_HEIGHT + CARD_SPACE)
 
     def resizeEvent(self, event):
         super().resizeEvent(event)
+        self._place()
+
+    def set_room(self, width):
+        """The most the window can give the bar; the bar takes what it needs of it."""
+        self._max_width = max(240, int(width))
+        self._place()
+
+    def _place(self):
+        wanted = self.row.natural + self._chrome()
+        limit = getattr(self, "_max_width", None)
+        width = wanted if limit is None else min(wanted, limit)
+        if width != self.width():
+            self.setFixedWidth(width)
         self.row.setGeometry(0, CARD_SPACE, self.width(), BAR_HEIGHT)
+        self.row.trim(self._room())
         self.card.setGeometry(0, 0, self.card.width(), CARD_SPACE)
         self.card.move(max(0, min(self.width() - self.card.width(),
                                   self.card.x())), 0)
 
     def _read(self):
         status = system_status.read_status()
+        net_now = self._read_network()
+        self._net_facts = self._network_rate(net_now)
         try:
             with open("/proc/stat", "r", encoding="ascii") as handle:
                 times = system_status.cpu_times(handle.read())
@@ -298,6 +393,12 @@ class FloatingBar(QWidget):
             disk_percent = round(100 * (total_disk - free_disk) / total_disk)
         import os
         self._facts = {
+            "net_down_bps": self._net_facts.get("down"),
+            "net_up_bps": self._net_facts.get("up"),
+            "net_interface": self._net_facts.get("interface"),
+            "battery_percent": status.battery_percent,
+            "charging": status.charging,
+            "brightness_percent": system_status.brightness(),
             "free_ram_gb": status.memory_free_gb,
             "memory_total_gb": status.memory_total_gb,
             "memory_percent": status.memory_percent,
@@ -313,11 +414,21 @@ class FloatingBar(QWidget):
         """Read again: the numbers on the bar are this second's, not the build's."""
         facts = self._read()
         pills = owner.pills(facts)
-        for widget, pill in zip(self.row.pills, pills):
-            widget.pill = pill
-            widget.value.setText(pill.value)
-            widget.ring._pill = pill
-            widget.ring.update()
+        if [pill.id for pill in pills] != [widget.pill.id for widget in self.row.pills]:
+            # A reading that appeared or disappeared changes which capsules exist,
+            # so the row is rebuilt rather than patched.
+            self.row.set_pills(pills, self._on_hover)
+            self.updateGeometry()
+            self.adjustSize()
+            self._place()
+            self.card.hide()
+        else:
+            for widget, pill in zip(self.row.pills, pills):
+                widget.pill = pill
+                widget.value.setText(pill.value)
+                widget.caption.setText(pill.caption)
+                widget.ring._pill = pill
+                widget.ring.update()
         self.row.set_clock(owner.clock_label(self._now()))
         if self.card.isVisible() and self._hovered is not None:
             self._fill_card(self._hovered)
@@ -353,6 +464,34 @@ class FloatingBar(QWidget):
     def _fill_card(self, pill):
         title, rows = owner.card_for(pill, self._facts)
         self.card.fill(title, rows)
+
+    def _read_network(self):
+        """The counters and the moment they were read, so a rate has a real span."""
+        import time
+        try:
+            with open("/proc/net/dev", "r", encoding="ascii") as handle:
+                counters = system_status.network_bytes(handle.read())
+        except OSError:
+            counters = {}
+        return counters, time.monotonic()
+
+    def _network_rate(self, reading):
+        """Bytes per second since the previous reading, on the busiest interface."""
+        counters, moment = reading
+        previous = getattr(self, "_net_previous", None)
+        self._net_previous = reading
+        if previous is None or not counters:
+            return {}
+        was, then = previous
+        seconds = moment - then
+        if seconds <= 0:
+            return {}
+        rates = system_status.network_rate(was, counters, seconds)
+        if not rates:
+            return {}
+        name = max(rates, key=lambda key: rates[key][0] + rates[key][1])
+        down, up = rates[name]
+        return {"down": down, "up": up, "interface": name}
 
     def facts(self):
         return dict(self._facts)

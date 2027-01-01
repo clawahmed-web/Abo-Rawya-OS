@@ -56,6 +56,21 @@ def gb(value):
     return (str(int(round(value))) if value >= 100 else str(round(float(value), 1))) + " GB"
 
 
+def rate(bytes_per_second):
+    """A speed the way a person reads it: KB/s or MB/s, never a raw byte count."""
+    if bytes_per_second is None:
+        return UNKNOWN
+    if not isinstance(bytes_per_second, (int, float)) or isinstance(bytes_per_second, bool):
+        raise ValueError("A speed is a number")
+    if bytes_per_second < 0:
+        raise ValueError("A speed is not negative")
+    if bytes_per_second >= 1048576:
+        return str(round(bytes_per_second / 1048576, 1)) + " MB/s"
+    if bytes_per_second >= 1024:
+        return str(round(bytes_per_second / 1024)) + " KB/s"
+    return str(int(bytes_per_second)) + " B/s"
+
+
 def percent(value):
     """A whole percentage, with the Arabic percent sign and Latin digits."""
     if value is None:
@@ -100,15 +115,43 @@ def disk_pill(free_gb, used_percent):
                 share_for(used_percent), caption="فاضي")
 
 
+def network_pill(down_bps, up_bps):
+    """Down and up in one capsule, each with an arrow so nobody has to guess."""
+    down = "↓ " + rate(down_bps) if down_bps is not None else ""
+    up = "↑ " + rate(up_bps) if up_bps is not None else ""
+    return Pill("network", "الشبكة", down, ACCENT, 0.0, caption=up)
+
+
+def battery_pill(percent_left, charging=None):
+    """The battery, with the tone of what is left and a caption that says charging."""
+    caption = "بيتشحن" if charging else "بطارية"
+    tone = tone_for(None if percent_left is None else 100 - percent_left)
+    return Pill("battery", "البطارية", percent(percent_left), tone,
+                share_for(percent_left), caption=caption)
+
+
+def brightness_pill(percent_up):
+    """How bright the screen is, when the machine reports a backlight at all."""
+    return Pill("brightness", "السطوع", percent(percent_up), ACCENT,
+                share_for(percent_up), caption="إضاءة")
+
+
 def pills(facts):
-    """The three capsules, in the order the bar shows them from the right."""
+    """The capsules the bar shows, in order. A reading that is not there is left out."""
     if not isinstance(facts, dict):
         raise ValueError("The bar needs the readings")
-    return (
+    shown = [
         memory_pill(facts.get("free_ram_gb"), facts.get("memory_percent")),
         cpu_pill(facts.get("cpu_percent")),
         disk_pill(facts.get("free_disk_gb"), facts.get("disk_percent")),
-    )
+    ]
+    if facts.get("net_down_bps") is not None or facts.get("net_up_bps") is not None:
+        shown.append(network_pill(facts.get("net_down_bps"), facts.get("net_up_bps")))
+    if facts.get("battery_percent") is not None:
+        shown.append(battery_pill(facts.get("battery_percent"), facts.get("charging")))
+    if facts.get("brightness_percent") is not None:
+        shown.append(brightness_pill(facts.get("brightness_percent")))
+    return tuple(shown)
 
 
 def clock_label(moment):
@@ -140,6 +183,18 @@ def card_for(pill, facts):
         cores = facts.get("cores")
         rows = (("الاستخدام", percent(facts.get("cpu_percent"))),
                 ("الأنوية", UNKNOWN if not cores else str(int(cores))))
+    elif pill.id == "network":
+        title = "الشبكة"
+        rows = (("نزول", rate(facts.get("net_down_bps"))),
+                ("رفع", rate(facts.get("net_up_bps"))),
+                ("الواجهة", str(facts.get("net_interface") or UNKNOWN)))
+    elif pill.id == "battery":
+        title = "البطارية"
+        rows = (("المتبقي", percent(facts.get("battery_percent"))),
+                ("الحالة", "بيتشحن" if facts.get("charging") else "مش بيتشحن"))
+    elif pill.id == "brightness":
+        title = "السطوع"
+        rows = (("المستوى", percent(facts.get("brightness_percent"))),)
     elif pill.id == "disk":
         title = "القرص"
         rows = (("فاضي", gb(facts.get("free_disk_gb"))),
@@ -148,3 +203,33 @@ def card_for(pill, facts):
     else:
         raise ValueError("Unknown pill")
     return title, tuple(row for row in rows if row[1] != UNKNOWN) or (("القراءة", UNKNOWN),)
+
+
+CORE = ("memory", "cpu", "disk")
+
+
+def fit(pills, room, widths, gap=9):
+    """Which capsules fit: the core three stay, the rest go from the end.
+
+    A capsule is never squeezed — a half-cut number is worse than a capsule that
+    is not there. The caller shows how many were left out.
+    """
+    if not isinstance(pills, (list, tuple)) or not isinstance(widths, (list, tuple)):
+        raise ValueError("Capsules and their widths are lists")
+    if len(pills) != len(widths):
+        raise ValueError("Every capsule needs its width")
+    if type(room) is not int or room <= 0:
+        raise ValueError("Room is a positive whole number")
+    if type(gap) is not int or gap < 0:
+        raise ValueError("A gap is a whole number of pixels")
+    if not all(isinstance(width, int) and width > 0 for width in widths):
+        raise ValueError("A width is a positive whole number")
+    kept = [pill.id for pill in pills]
+    hidden = 0
+    total = sum(widths) + gap * max(0, len(widths) - 1)
+    while total > room and len(kept) > len(CORE):
+        index = len(kept) - 1
+        total -= widths[index] + gap
+        kept.pop()
+        hidden += 1
+    return tuple(kept), hidden
