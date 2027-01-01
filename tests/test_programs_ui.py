@@ -35,10 +35,12 @@ class Header(unittest.TestCase):
         built = ui.build(screen(row("firefox", "installed"), row("inkscape", "unknown")))
         self.assertEqual(built.header.text(), "2 programs — 1 installed — 1 unknown")
 
-    def test_the_screen_reads_right_to_left(self):
+    def test_the_screen_takes_the_window_direction(self):
+        # The language decides the direction, so the page must not force one of its
+        # own: an English window reads left to right and an Arabic one right to left.
         built = ui.build(screen(row("firefox", "installed")))
         from PyQt6.QtCore import Qt
-        self.assertEqual(built.layoutDirection(), Qt.LayoutDirection.RightToLeft)
+        self.assertEqual(built.layoutDirection(), Qt.LayoutDirection.LeftToRight)
 
 
 class Rows(unittest.TestCase):
@@ -58,6 +60,26 @@ class Rows(unittest.TestCase):
             built = ui.build(screen(row("x", state)))
             self.assertEqual(built.rows[0].row["tone"], tone)
             self.assertIn(ui.TONE[tone], built.rows[0].dot.styleSheet())
+
+    def test_a_hollow_dot_is_a_ring_and_a_filled_one_is_solid(self):
+        # The stylesheet is not the proof: the pixels are. A ring has the page in
+        # the middle of it, so a filled dot and a hollow one differ at the centre
+        # while the ring itself still carries the tone's colour.
+        built = ui.build(screen(row("firefox", "installed"), row("inkscape", "missing")))
+        built.resize(560, 200)
+        built.show()
+        app.processEvents()
+        painted = {}
+        for widget in built.rows:
+            image = widget.grab().toImage()
+            dot = widget.dot.geometry()
+            centre = image.pixelColor(dot.x() + dot.width() // 2, dot.y() + dot.height() // 2)
+            edge = image.pixelColor(dot.x(), dot.y() + dot.height() // 2)
+            painted[widget.name_label.text()] = (centre.name(), edge.name())
+        self.assertEqual(painted["firefox"][0], ui.TONE["ok"])
+        self.assertEqual(painted["inkscape"][0], "#11182c")   # the page, not the dot
+        self.assertEqual(painted["inkscape"][1], ui.TONE["neutral"])
+        self.assertNotEqual(painted["firefox"][0], painted["inkscape"][0])
 
     def test_a_tone_nobody_defined_falls_back_to_grey(self):
         built = ui.build({

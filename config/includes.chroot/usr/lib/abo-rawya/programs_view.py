@@ -66,6 +66,17 @@ STATE_TONES = {
     "blocked": "warn",
 }
 
+# The dot's shape is a meaning, so it is decided here with the tone and not by the
+# window: a program that is not on the machine is a ring with nothing inside, and
+# everything else is a filled dot. The window turns this name into paint.
+STATE_DOTS = {
+    "installed": "filled",
+    "available": "filled",
+    "missing": "hollow",
+    "unknown": "filled",
+    "blocked": "filled",
+}
+
 # The header names the counts in this order, whatever order the rows arrive in.
 HEADER_ORDER = ("installed", "available", "missing", "blocked", "unknown")
 
@@ -143,13 +154,14 @@ def _checked(row):
 
 
 def row_view(row, language=DEFAULT_LANGUAGE):
-    """One row as the screen shows it: the name, the label, the tone, the reason."""
+    """One row as the screen shows it: the name, the label, the tone, the dot."""
     name, state = _checked(row)
     view = {
         "name": name,
         "state": state,
         "label": WORDS[_language(language)][state],
         "tone": STATE_TONES[state],
+        "dot": STATE_DOTS[state],
     }
     reason = row.get("reason")
     if isinstance(reason, str) and reason.strip():
