@@ -1,7 +1,7 @@
 import sys, unittest
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "config/includes.chroot/usr/lib/abo-rawya"))
-from home_cards import Card, attention, build, describe
+from home_cards import Card, attention, build, columns_for, describe
 
 CARDS = [
     Card("health", "صحة النظام", "health_snapshot", "health", order=1,
@@ -70,3 +70,20 @@ class Describe(unittest.TestCase):
     def test_known_line_shows_the_value(self):
         states = build(CARDS, {"health_snapshot": lambda: 92})
         self.assertIn("92", describe(states[0]))
+
+
+class Columns(unittest.TestCase):
+    def test_narrow_window_keeps_one_card(self):
+        self.assertEqual(columns_for(180), 1)
+
+    def test_wide_window_fits_more(self):
+        self.assertEqual(columns_for(700), 3)
+
+    def test_never_zero(self):
+        self.assertEqual(columns_for(0), 1)
+
+    def test_bad_values_are_refused(self):
+        with self.assertRaises(ValueError):
+            columns_for(-1)
+        with self.assertRaises(ValueError):
+            columns_for(600, minimum=0)
