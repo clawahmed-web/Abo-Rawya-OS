@@ -80,6 +80,31 @@ class GlassTableTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     chrome.glass_qss(bad)
 
+class FrameTests(unittest.TestCase):
+    """The window's own frame is part of the look, not the desktop's default."""
+
+    def test_the_title_bar_is_our_dark_strip_with_the_accent_under_it(self):
+        sheet = chrome.glass_qss(AURORA)
+        self.assertIn("#TitleBar{background:" + chrome.css_color(chrome.glass_color("title_bar")), sheet)
+        self.assertIn("border-bottom:1px solid", sheet)
+
+    def test_the_window_buttons_are_ours_and_answer_the_mouse(self):
+        sheet = chrome.glass_qss(AURORA)
+        self.assertIn("#WindowButton{background:transparent;border:0;}", sheet)
+        self.assertIn("#WindowButton:hover", sheet)
+
+    def test_a_scrollbar_is_a_thin_handle_on_no_track(self):
+        sheet = chrome.glass_qss(AURORA)
+        self.assertIn("QScrollBar:vertical{background:transparent;", sheet)
+        self.assertIn("QScrollBar::handle:vertical{", sheet)
+        # No arrows: an arrow button on a scrollbar is the desktop's own look.
+        self.assertIn("QScrollBar::add-line,QScrollBar::sub-line{width:0;height:0;}", sheet)
+
+    def test_the_scrollbar_handle_reacts_to_the_mouse(self):
+        sheet = chrome.glass_qss(AURORA)
+        self.assertIn("QScrollBar::handle:vertical:hover", sheet)
+
+
 
 try:
     from PyQt6.QtCore import Qt

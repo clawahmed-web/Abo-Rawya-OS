@@ -11,7 +11,9 @@ SEPARATOR = " — "
 # dark on purpose: white text has to be readable on a light wallpaper too.
 GLASS = {
     "backdrop": (10, 16, 32, 168),
-    "title_bar": (255, 255, 255, 16),
+    # The title bar is the window's face: dark, so it reads as ours rather
+    # than as a pale strip that looks like the desktop's own frame.
+    "title_bar": (10, 14, 28, 176),
     "card": (16, 24, 44, 150),
     "card_border": (255, 255, 255, 55),
     "bar": (10, 14, 28, 176),
@@ -152,9 +154,28 @@ def glass_qss(theme, radius=16):
         "#Muted{color:rgba(216,226,244,235);}"
         "#H1,#H2{color:rgba(255,255,255,246);}"
         "#Value{color:rgba(255,255,255,250);}"
-        "#TitleBar{background:" + bar + ";border:0;"
+        # The title bar is the window's face: a dark tinted strip with the theme's
+        # accent under it, so it reads as ours and not as the desktop's own frame.
+        "#TitleBar{background:" + css_color(glass_color("title_bar")) + ";border:0;"
+        "border-bottom:1px solid " + chosen + ";"
         "border-top-left-radius:" + str(corner) + "px;"
         "border-top-right-radius:" + str(corner) + "px;}"
+        "#TitleBar QLabel{color:rgba(255,255,255,246);}"
+        "#TitleBar #Muted{color:rgba(198,212,238,190);}"
+        "#WindowButton{background:transparent;border:0;}"
+        "#WindowButton:hover{background:rgba(255,255,255,30);border-radius:6px;}"
+        # Scrollbars are part of the window too: a thin translucent handle on no
+        # track, with no arrows, instead of the desktop's grey trough.
+        "QScrollBar:vertical{background:transparent;width:10px;margin:4px 2px;}"
+        "QScrollBar::handle:vertical{background:rgba(255,255,255,58);"
+        "border-radius:5px;min-height:40px;}"
+        "QScrollBar::handle:vertical:hover{background:rgba(255,255,255,105);}"
+        "QScrollBar:horizontal{background:transparent;height:10px;margin:2px 4px;}"
+        "QScrollBar::handle:horizontal{background:rgba(255,255,255,58);"
+        "border-radius:5px;min-width:40px;}"
+        "QScrollBar::handle:horizontal:hover{background:rgba(255,255,255,105);}"
+        "QScrollBar::add-line,QScrollBar::sub-line{width:0;height:0;}"
+        "QScrollBar::add-page,QScrollBar::sub-page{background:transparent;}"
         "#Card{background:" + card + ";border:1px solid " + edge + ";"
         "border-radius:" + str(corner) + "px;}"
         "#Card:hover{border:1px solid rgba(255,255,255,110);}"
