@@ -12,13 +12,46 @@ nothing, loads nothing and writes nothing.
 """
 import hardware_panel
 import pci_sysfs
+import usb_sysfs
 
 TITLE = "العتاد والتعريفات"
+PCI_ROOT = "/sys/bus/pci/devices"
+USB_ROOT = "/sys/bus/usb/devices"
+
+
+def _slot_of(item):
+    """The slot as the kernel writes it, lower case and without the 0x."""
+    if not isinstance(item, dict):
+        raise ValueError("a device must be a record")
+    slot = item.get("slot")
+    if not isinstance(slot, str) or not slot.strip():
+        raise ValueError("a device needs a slot")
+    text = slot.strip().lower()
+    return text[2:] if text.startswith("0x") else text
+
+
+def _bus_of(item):
+    """Which bus a device came in on: PCI first, then USB, so the page has an order."""
+    bus = item.get("bus") if isinstance(item, dict) else None
+    return 1 if bus == "usb" else 0
+
+
+def name_of(device):
+    """What the device is called: each bus names its own devices, in its own way.
+
+    A USB device can report its own product string, and `usb_sysfs.label` uses it;
+    a PCI device has no such string, so `pci_sysfs.label` names it from the tables.
+    """
+    if not isinstance(device, dict):
+        raise ValueError("a device must be a record")
+    if device.get("bus") == "usb":
+        return usb_sysfs.label(device)
+    return pci_sysfs.label(device)
 
 
 def line(device):
     """One panel line: what the device is, then what the kernel says about its driver."""
-    name = pci_sysfs.label(device)
+    name = name_of(device)
     verdict = hardware_panel.verdict_for(device)
     return "{} · {}".format(name, hardware_panel.reason_for(verdict))
 
@@ -28,11 +61,12 @@ def rows(devices):
     if not isinstance(devices, list) or not devices:
         raise ValueError("no devices to show")
     out = []
-    for device in sorted(devices, key=lambda item: pci_sysfs._hex(item.get("slot"))):
+    for device in sorted(devices, key=lambda item: (_bus_of(item), _slot_of(item))):
         verdict = hardware_panel.verdict_for(device)
         out.append({
-            "slot": pci_sysfs._hex(device.get("slot")),
-            "name": pci_sysfs.label(device),
+            "slot": _slot_of(device),
+            "bus": "usb" if device.get("bus") == "usb" else "pci",
+            "name": name_of(device),
             "verdict": verdict,
             "reason": hardware_panel.reason_for(verdict),
             "line": line(device),
@@ -58,16 +92,26 @@ def panel(devices):
     }
 
 
-def screen(root="/sys/bus/pci/devices"):
+def devices(pci_root=PCI_ROOT, usb_root=USB_ROOT):
+    """Every device the kernel reports, PCI and USB, each tagged with its bus."""
+    found = []
+    for item in pci_sysfs.read_devices(pci_root):
+        found.append(dict(item, bus="pci"))
+    for item in usb_sysfs.read_devices(usb_root):
+        found.append(dict(item, bus="usb"))
+    return found
+
+
+def screen(pci_root=PCI_ROOT, usb_root=USB_ROOT):
     """Read the machine and answer with the panel, or with the reason there is none."""
-    devices = pci_sysfs.read_devices(root)
-    if not devices:
+    found = devices(pci_root, usb_root)
+    if not found:
         return {
             "title": TITLE,
-            "summary": "مفيش أجهزة مقروءة من {}".format(root),
+            "summary": "مفيش أجهزة مقروءة من {} أو {}".format(pci_root, usb_root),
             "note": hardware_panel.kernel_note(),
             "rows": [],
             "attention": [],
             "counts": {},
         }
-    return panel(devices)
+    return panel(found)
