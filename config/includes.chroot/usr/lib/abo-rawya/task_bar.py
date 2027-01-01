@@ -86,14 +86,14 @@ def rate(bytes_per_second):
 
 
 def percent(value):
-    """A whole percentage, with the Arabic percent sign and Latin digits."""
+    """A whole percentage, with the sign the language writes it with."""
     if value is None:
         return unknown()
     if not isinstance(value, (int, float)) or isinstance(value, bool):
         raise ValueError("A percentage is a number")
     if not 0 <= value <= 100:
         raise ValueError("A percentage is between zero and a hundred")
-    return str(int(round(value))) + "٪"
+    return str(int(round(value))) + labels()["percent"]
 
 
 # A disk fills up faster than memory and has less room to recover, so its limits
@@ -143,10 +143,10 @@ LABELS = {
     # both would be wrong on one of them.
     "en": {"memory": "Memory", "cpu": "CPU", "disk": "Disk", "network": "Network",
            "free": "free", "memory_free": "free", "disk_free": "free",
-           "used": "used", "clock": "Clock", "unknown": "Unknown"},
+           "used": "used", "clock": "Clock", "unknown": "Unknown", "percent": "%"},
     "ar": {"memory": "الذاكرة", "cpu": "المعالج", "disk": "القرص", "network": "الشبكة",
            "free": "فاضي", "memory_free": "فاضية", "disk_free": "فاضي",
-           "used": "مستخدم", "clock": "الساعة", "unknown": "غير معروف"},
+           "used": "مستخدم", "clock": "الساعة", "unknown": "غير معروف", "percent": "٪"},
 }
 
 

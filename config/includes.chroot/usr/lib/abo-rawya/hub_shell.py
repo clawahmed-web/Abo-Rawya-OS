@@ -10,6 +10,8 @@ from PyQt6.QtWidgets import QWidget
 
 import app_chrome as chrome
 import app_chrome_ui as chrome_ui
+import glass_budget
+import glass_surface
 import command_palette as palette
 import command_palette_ui as palette_ui
 import home_cards
@@ -201,6 +203,15 @@ class Shell(chrome_ui.ChromeWindow):
         if entry.id == "page:hardware":
             self.show_hardware()
             return "فتح: " + entry.label
+        if entry.id == "page:settings":
+            self.show_settings()
+            return "فتح: " + entry.label
+        if entry.id == "page:health":
+            self.show_health()
+            return "فتح: " + entry.label
+        if entry.id == "page:log":
+            self.show_activity()
+            return "فتح: " + entry.label
         if entry.id == "cmd:refresh":
             self.refresh()
             return "تم التحديث"
@@ -230,6 +241,15 @@ class Shell(chrome_ui.ChromeWindow):
             self.panel = self._glassed(home_cards_ui_panel())
         self.body.addWidget(self.panel)
 
+    def _name_page(self, page_id):
+        """The window's title names the page it is showing."""
+        names = dict((page, names) for page, names, _aliases in PAGES)
+        pair = names.get(page_id)
+        if pair is None:
+            self.set_page("")
+        else:
+            self.set_page(pair[1] if current_language() == "ar" else pair[0])
+
     def show_programs(self):
         """The programs page: one honest row per program, drawn by its own module."""
         self.body.removeWidget(self.panel)
@@ -237,6 +257,7 @@ class Shell(chrome_ui.ChromeWindow):
         self.panel.deleteLater()
         self.panel = self._glassed(programs_page(themes.AURORA))
         self.page = "programs"
+        self._name_page("page:programs")
         self.body.addWidget(self.panel)
         return self.panel
 
@@ -247,8 +268,60 @@ class Shell(chrome_ui.ChromeWindow):
         self.panel.deleteLater()
         self.panel = self._glassed(hardware_page(themes.AURORA))
         self.page = "hardware"
+        self._name_page("page:hardware")
         self.body.addWidget(self.panel)
         return self.panel
+
+    def show_health(self):
+        """The health page: the bar's own readings, sampled while the page is open."""
+        self.body.removeWidget(self.panel)
+        self.panel.hide()
+        self.panel.deleteLater()
+        self.panel = self._glassed(health_page(themes.AURORA))
+        self.page = "health"
+        self._name_page("page:health")
+        self.body.addWidget(self.panel)
+        return self.panel
+
+    def show_activity(self):
+        """The activity log: the real trail, read back from the module that owns it."""
+        self.body.removeWidget(self.panel)
+        self.panel.hide()
+        self.panel.deleteLater()
+        self.panel = self._glassed(activity_page(themes.AURORA))
+        self.page = "log"
+        self._name_page("page:log")
+        self.body.addWidget(self.panel)
+        return self.panel
+
+    def show_settings(self):
+        """The settings page: real settings, saved through the module that owns them."""
+        self.body.removeWidget(self.panel)
+        self.panel.hide()
+        self.panel.deleteLater()
+        self.panel = self._glassed(settings_page(themes.AURORA, on_save=self._apply_settings))
+        self.page = "settings"
+        self._name_page("page:settings")
+        self.body.addWidget(self.panel)
+        return self.panel
+
+    def _apply_settings(self, changed):
+        """A saved setting changes the window now, or says it needs a restart."""
+        if not isinstance(changed, dict):
+            raise ValueError("changed settings come as a mapping")
+        if "theme" in changed:
+            theme = themes.get_theme(changed["theme"])
+            self.setStyleSheet(theme.stylesheet() + chrome.glass_qss(theme))
+        if "glass_quality" in changed:
+            budget = glass_budget.budget(changed["glass_quality"])
+            for host in self.findChildren(glass_surface.GlassHost):
+                host.frost.budget = dict(budget)
+                host.frost.dirty()
+        if "max_fps" in changed:
+            for host in self.findChildren(glass_surface.GlassHost):
+                host.gate.set_rate(changed["max_fps"])
+        self.update()
+        return changed
 
     def show_cards(self):
         """Back to the cards; the hardware page is only a reading and can be left any time."""
@@ -257,6 +330,7 @@ class Shell(chrome_ui.ChromeWindow):
         self.panel.deleteLater()
         self.panel = self._glassed(home_cards_ui_panel())
         self.page = None
+        self.set_page("")
         self.body.addWidget(self.panel)
         return self.panel
 
@@ -279,6 +353,73 @@ def programs_page(theme=None):
     # The page speaks the window's language: the window is the one that knows it.
     return page.build(program_status.reviewed_packages(), theme=theme,
                       language=current_language())
+
+
+def activity_page(theme=None, language=None):
+    """The activity log page: one read of the trail, newest first."""
+    import activity_log
+    import activity_ui
+    language = language or current_language()
+    return activity_ui.build(activity_log.screen(language=language), theme=theme,
+                             language=language)
+
+
+def health_page(theme=None, language=None):
+    """The health page: one sampler, one history, refreshed while it is open."""
+    import health_ui
+    import health_view
+    from PyQt6.QtCore import QTimer
+    from PyQt6.QtWidgets import QScrollArea
+    language = language or current_language()
+    sampler = health_view.Sampler()
+    history = health_view.History()
+    # Two readings before the first paint: a CPU percentage needs two moments, and
+    # a page that opens saying "unknown" for a second looks broken.
+    history.add(sampler.read())
+    sample = sampler.read()
+    history.add(sample)
+    page = health_ui.build(health_view.screen(sample, history, language, measuring=True),
+                           theme=theme, language=language)
+    timer = QTimer(page)
+    timer.setInterval(2000)
+
+    def refresh():
+        reading = sampler.read()
+        history.add(reading)
+        page.update_screen(health_view.screen(reading, history, page.language))
+
+    timer.timeout.connect(refresh)
+    timer.start()
+    # One extra reading a moment later: the first CPU percentage is ready then, so
+    # the page stops saying "measuring" without waiting the full interval.
+    QTimer.singleShot(1200, refresh)
+    page.refresh_now = refresh
+    area = QScrollArea()
+    area.setObjectName("PageScroll")
+    area.setWidgetResizable(True)
+    area.setFrameShape(QScrollArea.Shape.NoFrame)
+    area.setStyleSheet("#PageScroll,#PageScroll > QWidget > QWidget{background:transparent;}")
+    area.setWidget(page)
+    area.page = page
+    return area
+
+
+def settings_page(theme=None, on_save=None, language=None):
+    """The settings page, built from the module that owns the settings."""
+    import settings_ui
+    import settings_view
+    from PyQt6.QtWidgets import QScrollArea
+    language = language or current_language()
+    page = settings_ui.build(settings_view.screen(language), on_save=on_save,
+                             theme=theme, language=language)
+    area = QScrollArea()
+    area.setObjectName("PageScroll")
+    area.setWidgetResizable(True)
+    area.setFrameShape(QScrollArea.Shape.NoFrame)
+    area.setStyleSheet("#PageScroll,#PageScroll > QWidget > QWidget{background:transparent;}")
+    area.setWidget(page)
+    area.page = page
+    return area
 
 
 def hardware_page(theme=None):
