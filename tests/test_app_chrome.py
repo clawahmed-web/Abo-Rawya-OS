@@ -1,0 +1,70 @@
+import sys, unittest
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "config/includes.chroot/usr/lib/abo-rawya"))
+from app_chrome import bar_height, cover_fit, drag_offset, title_for
+
+
+class Title(unittest.TestCase):
+    def test_app_and_page(self):
+        self.assertEqual(title_for("أبو راوي", "الإعدادات"), "أبو راوي — الإعدادات")
+
+    def test_app_alone(self):
+        self.assertEqual(title_for("  أبو راوي  "), "أبو راوي")
+
+    def test_empty_page_adds_no_separator(self):
+        self.assertEqual(title_for("أبو راوي", "   "), "أبو راوي")
+
+    def test_a_nameless_app_is_refused(self):
+        with self.assertRaises(ValueError):
+            title_for("   ")
+
+
+class Bar(unittest.TestCase):
+    def test_bar_follows_a_tall_window(self):
+        self.assertEqual(bar_height(1200), 72)
+
+    def test_bar_stays_usable_in_a_short_window(self):
+        self.assertEqual(bar_height(300), 40)
+
+    def test_bad_height_is_refused(self):
+        with self.assertRaises(ValueError):
+            bar_height(0)
+
+
+class Drag(unittest.TestCase):
+    def test_offset_is_the_difference(self):
+        self.assertEqual(drag_offset((100, 50), (130, 40)), (30, -10))
+
+    def test_a_point_must_be_a_pair(self):
+        with self.assertRaises(ValueError):
+            drag_offset((1, 2, 3), (1, 2))
+
+    def test_numbers_only(self):
+        with self.assertRaises(ValueError):
+            drag_offset(("a", 2), (1, 2))
+
+
+class Cover(unittest.TestCase):
+    def test_wide_window_scales_to_width(self):
+        fit = cover_fit((1920, 1080), (2560, 1080))
+        self.assertEqual(fit["size"], (2560, 1440))
+        self.assertEqual(fit["offset"], (0, -180))
+
+    def test_tall_window_scales_to_height(self):
+        fit = cover_fit((1920, 1080), (1280, 1600))
+        self.assertEqual(fit["size"], (2844, 1600))
+        self.assertLess(fit["offset"][0], 0)
+
+    def test_same_size_needs_no_scaling(self):
+        fit = cover_fit((800, 600), (800, 600))
+        self.assertEqual(fit["scale"], 1.0)
+        self.assertEqual(fit["offset"], (0, 0))
+
+    def test_never_stretches_past_the_window(self):
+        fit = cover_fit((4000, 3000), (1000, 700))
+        self.assertGreaterEqual(fit["size"][0], 1000)
+        self.assertGreaterEqual(fit["size"][1], 700)
+
+    def test_zero_size_is_refused(self):
+        with self.assertRaises(ValueError):
+            cover_fit((0, 100), (100, 100))
