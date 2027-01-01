@@ -14,9 +14,15 @@ The rules, and they are the whole design:
   is the cheapest thing to give up.
 * When pruning cannot free enough, the answer is a refusal with the shortfall named,
   not a smaller snapshot taken quietly.
+* The reserve and the snapshot limit are not this module's numbers. They come from
+  `vm_snapshot_budget`, which answers the same fit question for the owner, so the two
+  modules can never disagree about how much has to be left on the disk.
 * Nothing here deletes, creates or reads a disk. It answers, and the owner decides.
 """
-RESERVE_GIB = 32
+import vm_snapshot_budget as budget
+
+RESERVE_GIB = budget.RESERVE_GIB
+MAX_SNAPSHOTS = budget.MAX_SNAPSHOTS
 
 CREATE = "create"
 PRUNE_THEN_CREATE = "prune_then_create"
@@ -29,6 +35,7 @@ BAD_RESERVE = "الحجز لازم يكون جيجابايت صحيحة مش س�
 FITS = "فيه مكان: محتاج {} جيجا وفيه {}."
 PRUNE = "محتاج {} جيجا: يتشال {} لجات قبل اللقطة الجديدة."
 SHORT = "مش هيكفي حتى بعد المسح: ناقص {} جيجا."
+AT_LIMIT = "الضيف عنده {} لقطة والحد {}، فاللقطة الجديدة مش هتتاخد."
 
 
 def _number(value, what):
@@ -79,10 +86,22 @@ def candidates(snapshots):
     return unverified + older
 
 
-def plan(free_gib, growth_gib, snapshots, reserve=RESERVE_GIB):
+def within_limit(snapshots, limit=MAX_SNAPSHOTS):
+    """Whether one more snapshot is still allowed at all."""
+    if not isinstance(snapshots, (list, tuple)):
+        raise ValueError(BAD_SNAPSHOT)
+    counted = [_snapshot(item) for item in snapshots]
+    return len(counted) < limit
+
+
+def plan(free_gib, growth_gib, snapshots, reserve=RESERVE_GIB, limit=MAX_SNAPSHOTS):
     """Whether the snapshot fits, what to prune first, or why it cannot be taken."""
     free = _number(free_gib, BAD_NUMBER)
     wanted = needed(growth_gib, reserve)
+    if not within_limit(snapshots, limit):
+        held = len([_snapshot(item) for item in snapshots])
+        return {"action": REFUSE, "needed": wanted, "free": free, "prune": [],
+                "shortfall": 0, "reason": AT_LIMIT.format(held, limit)}
     if free >= wanted:
         return {"action": CREATE, "needed": wanted, "free": free, "prune": [],
                 "shortfall": 0, "reason": FITS.format(wanted, free)}
