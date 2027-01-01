@@ -121,3 +121,90 @@ def disk_facts(path="/",usage=None):
         return None,None
     if total<=0:return None,None
     return round(free/1073741824,1),round(total/1073741824,1)
+
+
+def network_bytes(text):
+    """Bytes received and sent per interface, from /proc/net/dev."""
+    seen={}
+    for line in text.splitlines():
+        name,sep,rest=line.partition(":")
+        if not sep:continue
+        name=name.strip()
+        if not name or name=="Inter-|   Receive":continue
+        parts=rest.split()
+        if len(parts)<9:continue
+        try:
+            received,sent=int(parts[0]),int(parts[8])
+        except ValueError:continue
+        if received<0 or sent<0:continue
+        seen[name]=(received,sent)
+    return seen
+
+
+def network_rate(before,after,seconds):
+    """Bytes per second between two network_bytes readings, per interface."""
+    if not isinstance(before,dict) or not isinstance(after,dict):return {}
+    if not isinstance(seconds,(int,float)) or isinstance(seconds,bool) or seconds<=0:return {}
+    rates={}
+    for name,(received,sent) in after.items():
+        if name not in before:continue
+        was_received,was_sent=before[name]
+        grew_received=received-was_received;grew_sent=sent-was_sent
+        if grew_received<0 or grew_sent<0:continue
+        rates[name]=(round(grew_received/seconds),round(grew_sent/seconds))
+    return rates
+
+
+def disk_sectors(text):
+    """Sectors read and written per block device, from /proc/diskstats."""
+    seen={}
+    for line in text.splitlines():
+        parts=line.split()
+        if len(parts)<10:continue
+        name=parts[2]
+        if not name or name.startswith("loop") or name.startswith("ram"):continue
+        try:
+            read,written=int(parts[5]),int(parts[9])
+        except ValueError:continue
+        if read<0 or written<0:continue
+        seen[name]=(read,written)
+    return seen
+
+
+def disk_rate(before,after,seconds,sector_bytes=512):
+    """Bytes per second read and written per device between two readings."""
+    if not isinstance(before,dict) or not isinstance(after,dict):return {}
+    if not isinstance(seconds,(int,float)) or isinstance(seconds,bool) or seconds<=0:return {}
+    if type(sector_bytes) is not int or sector_bytes<=0:return {}
+    rates={}
+    for name,(read,written) in after.items():
+        if name not in before:continue
+        was_read,was_written=before[name]
+        grew_read=read-was_read;grew_written=written-was_written
+        if grew_read<0 or grew_written<0:continue
+        rates[name]=(round(grew_read*sector_bytes/seconds),round(grew_written*sector_bytes/seconds))
+    return rates
+
+
+def brightness_percent(value,max_value):
+    """A backlight reading as a whole percentage, or None when it makes no sense."""
+    try:
+        level,top=int(str(value).strip()),int(str(max_value).strip())
+    except (TypeError,ValueError):return None
+    if top<=0 or level<0 or level>top:return None
+    return round(100*level/top)
+
+
+def brightness(path=Path("/sys/class/backlight")):
+    """The first backlight the machine reports, as a percentage."""
+    try:
+        entries=sorted(Path(path).glob("*"))
+    except OSError:return None
+    for entry in entries:
+        try:
+            value=(entry/"brightness").read_text(encoding="ascii")
+            top=(entry/"max_brightness").read_text(encoding="ascii")
+        except (OSError,UnicodeError):continue
+        answer=brightness_percent(value,top)
+        if answer is not None:return answer
+    return None
