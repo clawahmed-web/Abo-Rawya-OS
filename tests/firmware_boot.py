@@ -1,6 +1,5 @@
 """Boot ISO through firmware, without direct kernel injection. Capture evidence, not a desktop readiness verdict."""
 import argparse
-import hashlib
 import json
 import os
 from pathlib import Path
@@ -9,6 +8,8 @@ import socket
 import subprocess
 import tempfile
 import time
+
+import hash_digest
 
 
 def iso_path(root):
@@ -23,7 +24,7 @@ def iso_path(root):
     if len(expected) != 1:
         raise ValueError("Missing or ambiguous ISO checksum")
     with iso.open("rb") as stream:
-        actual = hashlib.file_digest(stream, "sha256").hexdigest()
+        actual = hash_digest.sha256(stream)
     if actual != expected[0]:
         raise ValueError("ISO checksum mismatch")
     return iso.resolve()

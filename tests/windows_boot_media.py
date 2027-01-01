@@ -1,8 +1,9 @@
 """Validate user-supplied Windows installation media without modifying it."""
-import hashlib
 import pathlib
 import subprocess
 import sys
+
+import hash_digest
 
 def validate(path, expected):
     path = pathlib.Path(path).resolve(strict=True)
@@ -11,7 +12,7 @@ def validate(path, expected):
     if len(expected) != 64 or any(c not in "0123456789abcdef" for c in expected.lower()):
         raise ValueError("Expected official SHA256 is required")
     with path.open("rb") as stream:
-        digest = hashlib.file_digest(stream, "sha256").hexdigest()
+        digest = hash_digest.sha256(stream)
     if digest != expected.lower():
         raise ValueError("ISO SHA256 mismatch")
     print("ISO SHA256 verified:", digest, flush=True)
