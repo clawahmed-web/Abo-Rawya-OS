@@ -17,6 +17,7 @@ a guess wearing a value's clothes.
 """
 import subprocess
 
+import package_source
 from install_profiles import CORE, PROFILES
 from package_inventory import ReviewError, installed_packages
 
@@ -28,8 +29,6 @@ STATES = (INSTALLED, AVAILABLE, NOT_INSTALLED, UNKNOWN)
 
 _ENV = {"PATH": "/usr/bin:/bin", "LC_ALL": "C"}
 _MAX_OUTPUT = 256 * 1024
-_CANDIDATE = "Candidate:"
-_NONE = "(none)"
 
 
 def reviewed_packages():
@@ -48,14 +47,11 @@ def _apt_candidate(name, runner):
         return None
     if result.returncode:
         return None
-    for line in (result.stdout or "").splitlines():
-        text = line.strip()
-        if text.startswith(_CANDIDATE):
-            value = text[len(_CANDIDATE):].strip()
-            if not value or value == _NONE:
-                return False
-            return True
-    return None
+    facts = package_source.parse(name, result.stdout or "")
+    if not facts.get("asked"):
+        # The command answered, but nothing in its answer was about this name.
+        return None
+    return "candidate" in facts
 
 
 def program_states(packages, runner=subprocess.run):
