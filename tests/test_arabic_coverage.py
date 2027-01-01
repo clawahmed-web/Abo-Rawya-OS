@@ -40,7 +40,13 @@ def visible_text(window):
         out.extend(child.text() for child in window.findChildren(cls) if child.text())
     out.extend(child.placeholderText() for child in window.findChildren(QLineEdit)
                if child.placeholderText())
+    language_menu = getattr(window, "language_choice", None)
     for combo in window.findChildren(QComboBox):
+        if combo is language_menu:
+            # A language menu names every language the way that language is named,
+            # so its items are not "English left untranslated": translating them
+            # would hide the language the owner is looking for.
+            continue
         out.extend(combo.itemText(index) for index in range(combo.count()))
     if window.windowTitle():
         out.append(window.windowTitle())
