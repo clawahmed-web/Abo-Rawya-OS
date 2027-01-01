@@ -6,11 +6,12 @@ class StatusTests(unittest.TestCase):
     def test_proc_fixture_and_bad_data(self):
         with tempfile.TemporaryDirectory() as d:
             p=Path(d)
-            self.assertEqual(read_status(p,p/'power'),Status(None,None))
+            self.assertEqual(read_status(p,p/'power',p/'no-disk-here'),Status(None,None))
             (p/"meminfo").write_text("MemTotal: 1000 kB\nMemAvailable: 250 kB\n")
             (p/"uptime").write_text("3661.1 0.0")
-            self.assertEqual(read_status(p),Status(75,3661))
-            self.assertEqual(label(read_status(p)),"RAM 75% · Up 1h 1m")
+            read=lambda:read_status(p,p/'power',p/'no-disk-here')
+            self.assertEqual(read(),Status(75,3661,memory_free_gb=0.0,memory_total_gb=0.0))
+            self.assertEqual(label(read()),"RAM 75% · Up 1h 1m")
         self.assertIsNone(memory_percent("MemTotal: 0 kB"))
         self.assertIsNone(uptime_seconds("nan"))
     def test_battery_missing_and_valid(self):
