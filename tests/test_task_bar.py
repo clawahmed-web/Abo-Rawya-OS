@@ -76,6 +76,36 @@ class PillTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     owner.Pill(**fields)
 
+    def test_a_speed_is_read_in_the_unit_people_use(self):
+        self.assertEqual(owner.rate(900), "900 B/s")
+        self.assertEqual(owner.rate(2048), "2 KB/s")
+        self.assertEqual(owner.rate(5 * 1048576), "5.0 MB/s")
+        self.assertEqual(owner.rate(None), owner.UNKNOWN)
+        for bad in (-1, True, "5"):
+            with self.subTest(bad=bad):
+                with self.assertRaises(ValueError):
+                    owner.rate(bad)
+
+    def test_the_network_capsule_carries_the_upload_in_its_caption(self):
+        pill = owner.network_pill(1048576, 2048)
+        self.assertEqual(pill.id, "network")
+        self.assertEqual(pill.value, "1.0 MB/s")
+        self.assertIn("2 KB/s", pill.caption)
+
+    def test_the_battery_takes_its_tone_from_what_is_left(self):
+        self.assertEqual(owner.battery_pill(80).tone, owner.OK)
+        self.assertEqual(owner.battery_pill(15).tone, owner.WARN)
+        self.assertEqual(owner.battery_pill(5).tone, owner.BAD)
+        self.assertEqual(owner.battery_pill(50, charging=True).caption, "بيتشحن")
+
+    def test_a_reading_that_is_not_there_adds_no_capsule(self):
+        self.assertEqual([pill.id for pill in owner.pills(FACTS)],
+                         ["memory", "cpu", "disk"])
+        with_more = owner.pills(dict(FACTS, net_down_bps=10, net_up_bps=5,
+                                     battery_percent=60, brightness_percent=40))
+        self.assertEqual([pill.id for pill in with_more],
+                         ["memory", "cpu", "disk", "network", "battery", "brightness"])
+
     def test_every_pill_says_what_its_number_is(self):
         pills = owner.pills(FACTS)
         self.assertEqual([pill.caption for pill in pills], ["فاضي", "مستخدم", "فاضي"])
@@ -86,6 +116,19 @@ class PillTests(unittest.TestCase):
         self.assertEqual(title, "الذاكرة")
         self.assertIn(("فاضية", "1.6 GB"), rows)
         self.assertIn(("الإجمالي", "1.9 GB"), rows)
+
+    def test_the_new_cards_list_their_own_readings(self):
+        facts = dict(FACTS, net_down_bps=2048, net_up_bps=1024, net_interface="eth0",
+                     battery_percent=40, charging=True, brightness_percent=70)
+        by_id = {pill.id: pill for pill in owner.pills(facts)}
+        title, rows = owner.card_for(by_id["network"], facts)
+        self.assertEqual(title, "الشبكة")
+        self.assertIn(("نزول", "2 KB/s"), rows)
+        self.assertIn(("الواجهة", "eth0"), rows)
+        title, rows = owner.card_for(by_id["battery"], facts)
+        self.assertIn(("الحالة", "بيتشحن"), rows)
+        title, rows = owner.card_for(by_id["brightness"], facts)
+        self.assertEqual(rows, (("المستوى", "70٪"),))
 
     def test_a_card_without_readings_says_so_instead_of_zero(self):
         pill = owner.pills(FACTS)[1]
@@ -212,6 +255,15 @@ class BarWidgetTests(unittest.TestCase):
             self.assertEqual(bar.card.title.text(), "الذاكرة")
             bar._on_hover(None)
             self.assertFalse(bar.card.isVisible())
+        finally:
+            bar.deleteLater()
+
+    def test_a_new_reading_changes_which_capsules_are_there(self):
+        bar = task_bar_ui.FloatingBar()
+        try:
+            bar.resize(700, 188)
+            bar.row.set_pills(owner.pills(dict(FACTS, battery_percent=60)), bar._on_hover)
+            self.assertEqual([widget.pill.id for widget in bar.row.pills][-1], "battery")
         finally:
             bar.deleteLater()
 
