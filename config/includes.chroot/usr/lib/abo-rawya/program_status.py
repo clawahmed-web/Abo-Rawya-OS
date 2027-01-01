@@ -8,6 +8,12 @@ answer is "unknown" with the reason kept beside it instead of being flattened
 into "not installed".
 
 Read-only: no refresh, no download, no install, no removal, no sudo, no network.
+
+The same module also builds the card the programs window shows: one program, one
+field per line, and a source beside every field. A field whose value nobody can
+answer is written as unknown with the reason, never filled in with a guess, and a
+value that arrives without a source is refused, because a value with no source is
+a guess wearing a value's clothes.
 """
 import subprocess
 
@@ -95,6 +101,67 @@ def program_states(packages, runner=subprocess.run):
     for program in programs:
         counts[program["state"]] += 1
     return {"state": "ok", "programs": programs, "counts": counts, "reason": ""}
+
+
+SOURCE_DPKG = "dpkg"
+SOURCE_APT = "apt metadata"
+
+REQUIRED_FIELDS = ("package", "state", "source")
+OPTIONAL_FIELDS = ("version", "signature", "dependencies")
+CARD_FIELDS = REQUIRED_FIELDS + OPTIONAL_FIELDS
+
+UNKNOWN_VALUE = "unknown"
+BAD_PROGRAM = "البطاقة محتاجة نتيجة برنامج معروفة."
+NO_SOURCE = "«{}» جاي بقيمة من غير مصدر، فمش هيتكتب."
+NO_FIELD_SOURCE = "«{}» مكتوب من غير مصدر، ومش هيتعرض كأنه معلوم."
+UNKNOWN_FIELD = "«{}» مش معروف: {}."
+CARD_OK = "بطاقة «{}» كاملة: {} من {}."
+
+_STATE_SOURCE = {INSTALLED: SOURCE_DPKG, AVAILABLE: SOURCE_APT,
+                 NOT_INSTALLED: SOURCE_APT, UNKNOWN: ""}
+
+
+def _known(value):
+    return isinstance(value, str) and bool(value.strip())
+
+
+def card(program, **fields):
+    """One card for one program: a source beside every field, or unknown said plainly."""
+    if not isinstance(program, dict) or program.get("state") not in STATES:
+        raise ValueError(BAD_PROGRAM)
+    name = program.get("package")
+    if not _known(name):
+        raise ValueError(BAD_PROGRAM)
+    state = program["state"]
+    source = _STATE_SOURCE[state]
+    if not _known(source):
+        raise ValueError(NO_FIELD_SOURCE.format("source"))
+    lines = {"package": {"value": name.strip(), "source": SOURCE_DPKG},
+             "state": {"value": state, "source": source},
+             "source": {"value": source, "source": "program_status"}}
+    unknown = []
+    for field in OPTIONAL_FIELDS:
+        value = fields.get(field)
+        given_source = fields.get(field + "_source")
+        if value is None:
+            lines[field] = {"value": UNKNOWN_VALUE,
+                            "source": UNKNOWN_FIELD.format(field, "مفيش قراءة ليه")}
+            unknown.append(field)
+            continue
+        if not _known(given_source):
+            raise ValueError(NO_SOURCE.format(field))
+        lines[field] = {"value": value, "source": given_source.strip()}
+    return {"package": name.strip(), "state": state, "fields": lines,
+            "unknown": unknown, "complete": not unknown}
+
+
+def describe_card(answer):
+    """One Arabic line for the card."""
+    if not isinstance(answer, dict) or "fields" not in answer:
+        raise ValueError("الوصف محتاج بطاقة.")
+    return CARD_OK.format(answer["package"],
+                          len(answer["fields"]) - len(answer["unknown"]),
+                          len(answer["fields"]))
 
 
 def describe_program_states(summary):
