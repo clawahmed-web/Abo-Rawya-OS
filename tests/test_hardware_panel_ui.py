@@ -9,9 +9,13 @@ sys.path.insert(0, str(LIB))
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 import hardware_view as view  # noqa: E402
-import hardware_panel_ui as ui  # noqa: E402
 
-from PyQt6.QtWidgets import QApplication  # noqa: E402
+try:
+    from PyQt6.QtWidgets import QApplication
+except ModuleNotFoundError as exc:  # the source-only review jobs have no Qt
+    raise unittest.SkipTest("PyQt6 is not installed here") from exc
+
+import hardware_panel_ui as ui  # noqa: E402
 
 app = QApplication.instance() or QApplication([])
 
