@@ -61,7 +61,7 @@ class PanelTests(unittest.TestCase):
         self.assertEqual(panel["attention"], [])
 
     def test_a_machine_with_no_devices_says_why_there_is_no_panel(self):
-        panel = view.screen("/nonexistent/pci")
+        panel = view.screen("/nonexistent/pci", "/nonexistent/usb")
         self.assertEqual(panel["rows"], [])
         self.assertIn("مفيش أجهزة مقروءة", panel["summary"])
 
@@ -73,10 +73,46 @@ class PanelTests(unittest.TestCase):
         for field, value in (("vendor", "0x8086"), ("device", "0xa0c8"), ("class", "0x040300")):
             with open(os.path.join(base, field), "w", encoding="utf-8") as handle:
                 handle.write(value + "\n")
-        panel = view.screen(root)
+        panel = view.screen(root, "/nonexistent/usb")
         self.assertEqual(len(panel["rows"]), 1)
         self.assertIn("Intel", panel["rows"][0]["line"])
         self.assertIn("صوت", panel["rows"][0]["line"])
+
+
+class BothBusesTests(unittest.TestCase):
+    def usb_device(self, slot="1-1", **kw):
+        base = {"slot": slot, "class_name": "لوحة مفاتيح أو ماوس", "vendor_id": "046d",
+                "device_id": "c52b", "driver": "usbhid", "modules": [],
+                "vendor_name": "Logitech", "class_code": "03", "bus": "usb"}
+        base.update(kw)
+        return base
+
+    def test_a_usb_device_is_tagged_as_usb_and_a_pci_one_as_pci(self):
+        rows = view.rows([device(), self.usb_device()])
+        self.assertEqual([row["bus"] for row in rows], ["pci", "usb"])
+
+    def test_pci_devices_come_before_usb_ones(self):
+        rows = view.rows([self.usb_device(), device(slot="0000:00:02.0")])
+        self.assertEqual([row["slot"] for row in rows], ["0000:00:02.0", "1-1"])
+
+    def test_a_machine_with_no_devices_names_both_roots(self):
+        panel = view.screen("/nonexistent/pci", "/nonexistent/usb")
+        self.assertIn("/nonexistent/pci", panel["summary"])
+        self.assertIn("/nonexistent/usb", panel["summary"])
+
+    def test_the_two_buses_are_read_together(self):
+        import os, tempfile
+        pci = tempfile.mkdtemp(); usb = tempfile.mkdtemp()
+        base = os.path.join(pci, "0000:00:02.0"); os.makedirs(base)
+        for field, value in (("vendor", "0x8086"), ("device", "0x9a60"), ("class", "0x030000")):
+            open(os.path.join(base, field), "w", encoding="utf-8").write(value + "\n")
+        ubase = os.path.join(usb, "1-1"); os.makedirs(ubase)
+        for field, value in (("idVendor", "0x046d"), ("idProduct", "0xc52b"),
+                             ("bDeviceClass", "0x03"), ("product", "USB Receiver")):
+            open(os.path.join(ubase, field), "w", encoding="utf-8").write(value + "\n")
+        panel = view.screen(pci, usb)
+        self.assertEqual(len(panel["rows"]), 2)
+        self.assertIn("USB Receiver", panel["rows"][1]["line"])
 
 
 if __name__ == "__main__":
