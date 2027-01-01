@@ -240,7 +240,9 @@ def programs_page(theme=None):
     """
     import programs_page as page
     import program_status
-    return page.build(program_status.reviewed_packages(), theme=theme)
+    # The page speaks the window's language: the window is the one that knows it.
+    return page.build(program_status.reviewed_packages(), theme=theme,
+                      language=current_language())
 
 
 def hardware_page(theme=None):

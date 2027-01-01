@@ -35,27 +35,41 @@ def machine_runner(argv, timeout=TIMEOUT_SECONDS):
     return done.returncode, done.stdout or "", done.stderr or ""
 
 
-def screen_for(names, runner=None, fallback=None):
+def language_in_use():
+    """The interface language, from the module that owns the choice."""
+    import localization
+    return localization.load_language()
+
+
+def screen_for(names, runner=None, fallback=None, language=None):
     """The programs screen for these names, read fresh from the machine.
 
     Two readers, because one is not enough on a machine whose package cache is
     broken: the cache answers what the source offers, and dpkg answers what is
     actually installed. A program is only "unknown" when both say nothing.
+
+    The words are the interface's words: the page asks the one module that owns
+    the language when the caller did not name one, so a page opened in an Arabic
+    window does not answer in English.
     """
     if runner is None:
         runner = machine_runner
     if fallback is None:
         fallback = machine_runner
-    return programs_view.screen(package_read.read_states(list(names), runner, fallback))
+    if language is None:
+        language = language_in_use()
+    return programs_view.screen(package_read.read_states(list(names), runner, fallback),
+                                language)
 
 
-def build(names, theme=None, runner=None):
+def build(names, theme=None, runner=None, language=None):
     """The page widget: the reading, drawn, inside a scrolling page."""
     import app_chrome
     import programs_ui
     from PyQt6.QtWidgets import QScrollArea
 
-    widget = programs_ui.build(screen_for(names, runner=runner, fallback=runner))
+    widget = programs_ui.build(screen_for(names, runner=runner, fallback=runner,
+                                          language=language))
     if theme is not None:
         widget.setStyleSheet(app_chrome.glass_qss(theme))
     area = QScrollArea()

@@ -84,6 +84,26 @@ class Clock(unittest.TestCase):
         self.assertEqual(clock_text(self._moment(9, 5), arabic=True), "٩:٠٥ ص")
         self.assertEqual(clock_text(self._moment(15, 40), arabic=True), "٣:٤٠ م")
 
+    def test_the_title_bar_clock_asks_the_language_instead_of_forcing_latin(self):
+        import datetime
+        import localization
+        from PyQt6.QtWidgets import QApplication
+        from app_chrome_ui import TitleBar
+        # Kept in a name: an application nobody holds is collected and the next
+        # widget creation aborts the interpreter.
+        application = QApplication.instance() or QApplication([])
+        self.assertIsNotNone(application)
+        moment = datetime.datetime(2026, 1, 2, 9, 5)
+        real = localization.load_language
+        localization.load_language = lambda: "ar"
+        try:
+            bar = TitleBar("أبو راوي", "البرامج")
+            bar.tick()
+        finally:
+            localization.load_language = real
+        self.assertTrue(bar.clock.text().endswith("ص"))
+        self.assertTrue(bar.clock.text()[0] in "٠١٢٣٤٥٦٧٨٩")
+
     def test_a_clock_needs_a_time(self):
         with self.assertRaises(ValueError):
             clock_text("15:40")

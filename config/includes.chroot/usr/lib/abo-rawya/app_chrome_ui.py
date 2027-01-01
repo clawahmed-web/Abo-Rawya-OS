@@ -80,10 +80,12 @@ class TitleBar(QWidget):
     def tick(self):
         """Keep the clock live: it is read again, not remembered from build time.
 
-        Latin digits on purpose: at this size the Arabic-Indic five (٥) reads as
-        a zero (٠), and a clock nobody can read is worse than a Latin one.
+        The digits follow the interface language like every other word in the
+        window: an Arabic window shows ٩:٠٥ ص, not 9:05 AM. The island's clock
+        already reads that way at the same size, so one window is not allowed two
+        clock styles.
         """
-        self.clock.setText(chrome.clock_text(datetime.datetime.now(), arabic=False))
+        self.clock.setText(chrome.clock_text(datetime.datetime.now()))
         return self.clock.text()
 
     def mousePressEvent(self, event):
