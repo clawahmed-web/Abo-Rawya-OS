@@ -1,7 +1,7 @@
 import sys, unittest
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "config/includes.chroot/usr/lib/abo-rawya"))
-from app_chrome import bar_height, cover_fit, drag_offset, title_for
+from app_chrome import bar_height, clock_text, cover_fit, drag_offset, title_for
 
 
 class Title(unittest.TestCase):
@@ -68,3 +68,25 @@ class Cover(unittest.TestCase):
     def test_zero_size_is_refused(self):
         with self.assertRaises(ValueError):
             cover_fit((0, 100), (100, 100))
+
+
+class Clock(unittest.TestCase):
+    def _moment(self, hour, minute):
+        import datetime
+        return datetime.datetime(2027, 1, 1, hour, minute)
+
+    def test_morning_is_sa(self):
+        self.assertEqual(clock_text(self._moment(9, 5)), "٩:٠٥ ص")
+
+    def test_afternoon_is_ma(self):
+        self.assertEqual(clock_text(self._moment(15, 40)), "٣:٤٠ م")
+
+    def test_midnight_is_twelve(self):
+        self.assertEqual(clock_text(self._moment(0, 0)), "١٢:٠٠ ص")
+
+    def test_latin_digits_when_asked(self):
+        self.assertEqual(clock_text(self._moment(15, 40), arabic=False), "3:40 م")
+
+    def test_a_clock_needs_a_time(self):
+        with self.assertRaises(ValueError):
+            clock_text("15:40")
