@@ -56,6 +56,21 @@ def gb(value):
     return (str(int(round(value))) if value >= 100 else str(round(float(value), 1))) + " GB"
 
 
+def rate(bytes_per_second):
+    """A speed the way a person reads it: KB/s or MB/s, never a raw byte count."""
+    if bytes_per_second is None:
+        return UNKNOWN
+    if not isinstance(bytes_per_second, (int, float)) or isinstance(bytes_per_second, bool):
+        raise ValueError("A speed is a number")
+    if bytes_per_second < 0:
+        raise ValueError("A speed is not negative")
+    if bytes_per_second >= 1048576:
+        return str(round(bytes_per_second / 1048576, 1)) + " MB/s"
+    if bytes_per_second >= 1024:
+        return str(round(bytes_per_second / 1024)) + " KB/s"
+    return str(int(bytes_per_second)) + " B/s"
+
+
 def percent(value):
     """A whole percentage, with the Arabic percent sign and Latin digits."""
     if value is None:
@@ -100,15 +115,42 @@ def disk_pill(free_gb, used_percent):
                 share_for(used_percent), caption="فاضي")
 
 
+def network_pill(down_bps, up_bps):
+    """Down and up in one capsule: the number is the download, the caption the upload."""
+    caption = "رفع " + rate(up_bps) if up_bps is not None else ""
+    return Pill("network", "الشبكة", rate(down_bps), ACCENT, 0.0, caption=caption)
+
+
+def battery_pill(percent_left, charging=None):
+    """The battery, with the tone of what is left and a caption that says charging."""
+    caption = "بيتشحن" if charging else "بطارية"
+    tone = tone_for(None if percent_left is None else 100 - percent_left)
+    return Pill("battery", "البطارية", percent(percent_left), tone,
+                share_for(percent_left), caption=caption)
+
+
+def brightness_pill(percent_up):
+    """How bright the screen is, when the machine reports a backlight at all."""
+    return Pill("brightness", "السطوع", percent(percent_up), ACCENT,
+                share_for(percent_up), caption="إضاءة")
+
+
 def pills(facts):
-    """The three capsules, in the order the bar shows them from the right."""
+    """The capsules the bar shows, in order. A reading that is not there is left out."""
     if not isinstance(facts, dict):
         raise ValueError("The bar needs the readings")
-    return (
+    shown = [
         memory_pill(facts.get("free_ram_gb"), facts.get("memory_percent")),
         cpu_pill(facts.get("cpu_percent")),
         disk_pill(facts.get("free_disk_gb"), facts.get("disk_percent")),
-    )
+    ]
+    if facts.get("net_down_bps") is not None or facts.get("net_up_bps") is not None:
+        shown.append(network_pill(facts.get("net_down_bps"), facts.get("net_up_bps")))
+    if facts.get("battery_percent") is not None:
+        shown.append(battery_pill(facts.get("battery_percent"), facts.get("charging")))
+    if facts.get("brightness_percent") is not None:
+        shown.append(brightness_pill(facts.get("brightness_percent")))
+    return tuple(shown)
 
 
 def clock_label(moment):
@@ -140,6 +182,18 @@ def card_for(pill, facts):
         cores = facts.get("cores")
         rows = (("الاستخدام", percent(facts.get("cpu_percent"))),
                 ("الأنوية", UNKNOWN if not cores else str(int(cores))))
+    elif pill.id == "network":
+        title = "الشبكة"
+        rows = (("نزول", rate(facts.get("net_down_bps"))),
+                ("رفع", rate(facts.get("net_up_bps"))),
+                ("الواجهة", str(facts.get("net_interface") or UNKNOWN)))
+    elif pill.id == "battery":
+        title = "البطارية"
+        rows = (("المتبقي", percent(facts.get("battery_percent"))),
+                ("الحالة", "بيتشحن" if facts.get("charging") else "مش بيتشحن"))
+    elif pill.id == "brightness":
+        title = "السطوع"
+        rows = (("المستوى", percent(facts.get("brightness_percent"))),)
     elif pill.id == "disk":
         title = "القرص"
         rows = (("فاضي", gb(facts.get("free_disk_gb"))),
