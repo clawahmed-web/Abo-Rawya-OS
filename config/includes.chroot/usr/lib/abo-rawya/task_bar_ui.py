@@ -95,6 +95,12 @@ class PillWidget(QWidget):
         font.setBold(True)
         self.value.setFont(font)
         row.addWidget(self.value)
+        self.name = QLabel(pill.label)
+        self.name.setObjectName("BarName")
+        name_font = QFont()
+        name_font.setPixelSize(10)
+        self.name.setFont(name_font)
+        row.addWidget(self.name)
         self.caption = QLabel(pill.caption)
         self.caption.setObjectName("BarCaption")
         small = self.caption.font()
@@ -105,15 +111,13 @@ class PillWidget(QWidget):
         # is a wrong number, so the width comes from the measured text, not from
         # whatever the layout happened to give it.
         self.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
-        from PyQt6.QtGui import QFontMetrics
-        value_font = QFont()
-        value_font.setPixelSize(14)
-        value_font.setBold(True)
-        caption_font = QFont()
-        caption_font.setPixelSize(11)
-        width = (23 + 18 + 14
-                 + QFontMetrics(value_font).horizontalAdvance(pill.value)
-                 + QFontMetrics(caption_font).horizontalAdvance(pill.caption))
+        # Measured from the fonts these labels actually carry, not from a font
+        # built here: the stylesheet can pick another family, and a capsule that
+        # is a few pixels short cuts a unit off the number.
+        width = (23 + 18 + 21 + 26
+                 + self.value.fontMetrics().horizontalAdvance(pill.value)
+                 + self.caption.fontMetrics().horizontalAdvance(pill.caption)
+                 + self.name.fontMetrics().horizontalAdvance(pill.label))
         self.setFixedWidth(max(96, width))
         self.setFixedHeight(34)
 
@@ -128,6 +132,14 @@ class PillWidget(QWidget):
             painter.setBrush(QColor(*chrome.glass_color("pill")))
         radius = self.height() / 2
         painter.drawRoundedRect(self.rect().adjusted(0, 0, -1, -1), radius, radius)
+
+    def showEvent(self, event):
+        super().showEvent(event)
+        # Once the fonts are resolved, the layout knows better than the estimate
+        # did: take its width if it is larger, so nothing is ever cut.
+        wanted = self.layout().sizeHint().width()
+        if wanted > self.width():
+            self.setFixedWidth(wanted)
 
     def set_hover(self, on):
         """The pill that opened the card says so, like the one under the pointer."""
@@ -239,9 +251,11 @@ class BarRow(QWidget):
         """Build every capsule the readings allow; `trim` decides what is shown."""
         for widget in self.pills:
             self._row.removeWidget(widget)
+            widget.hide()
             widget.deleteLater()
         if self.hidden is not None:
             self._row.removeWidget(self.hidden)
+            self.hidden.hide()
             self.hidden.deleteLater()
             self.hidden = None
         self.pills = []
@@ -272,9 +286,11 @@ class BarRow(QWidget):
         if keep != len(self.pills) or (hidden and self.hidden is None) or (not hidden and self.hidden is not None):
             for widget in self.pills:
                 self._row.removeWidget(widget)
+                widget.hide()
                 widget.deleteLater()
             if self.hidden is not None:
                 self._row.removeWidget(self.hidden)
+                self.hidden.hide()
                 self.hidden.deleteLater()
                 self.hidden = None
             self.pills = []

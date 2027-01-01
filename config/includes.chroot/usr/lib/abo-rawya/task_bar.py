@@ -1,5 +1,12 @@
 """What the floating bar says: which pills, which numbers, which card.
 
+The ring and the tone answer the same question — how close is this reading to a
+problem — so they can never disagree. For memory, the processor and the disk
+that pressure is the share used; for the battery it is the share gone. The
+number written on the capsule is the number a person asked for (free space, or
+charge left), which is why the capsule also carries its own name.
+
+
 The numbers belong to `system_status`, which reads this machine. This file only
 decides the wording, the tone and the order, so the bar never invents a figure:
 a missing reading comes out as "غير معروف" and not as a zero.
@@ -82,15 +89,36 @@ def percent(value):
     return str(int(round(value))) + "٪"
 
 
-def tone_for(value):
-    """Green-ish below 80, a warning below 92, and bad above it."""
+# A disk fills up faster than memory and has less room to recover, so its limits
+# are not the memory limits: the same 85% is comfortable for memory and late for
+# a disk that is nearly full.
+LIMITS = {"memory": (70, 85), "cpu": (70, 85), "disk": (80, 90),
+          "battery": (70, 90), "brightness": (0, 101), "network": (0, 101)}
+
+
+def tone_for(value, warn=70, bad=85):
+    """The tone of a used-percentage: ok below warn, a warning below bad, then bad.
+
+    The number the tone is made from is always the share *used*, never the share
+    free, so a healthy machine can never be drawn as a broken one.
+    """
     if value is None:
         return ACCENT
-    if value >= 92:
+    if type(warn) is not int or type(bad) is not int or not 0 <= warn < bad:
+        raise ValueError("Limits are two whole numbers, warn below bad")
+    if value >= bad:
         return BAD
-    if value >= 80:
+    if value >= warn:
         return WARN
     return OK
+
+
+def tone_of(kind, used_percent):
+    """The tone for one kind of reading, with that kind's own limits."""
+    if kind not in LIMITS:
+        raise ValueError("Unknown kind")
+    warn, bad = LIMITS[kind]
+    return tone_for(used_percent, warn, bad)
 
 
 def share_for(value):
@@ -101,17 +129,17 @@ def share_for(value):
 
 
 def memory_pill(free_gb, used_percent):
-    return Pill("memory", "الذاكرة", gb(free_gb), tone_for(used_percent),
+    return Pill("memory", "الذاكرة", gb(free_gb), tone_of("memory", used_percent),
                 share_for(used_percent), caption="فاضي")
 
 
 def cpu_pill(used_percent):
-    return Pill("cpu", "المعالج", percent(used_percent), tone_for(used_percent),
+    return Pill("cpu", "المعالج", percent(used_percent), tone_of("cpu", used_percent),
                 share_for(used_percent), caption="مستخدم")
 
 
 def disk_pill(free_gb, used_percent):
-    return Pill("disk", "القرص", gb(free_gb), tone_for(used_percent),
+    return Pill("disk", "القرص", gb(free_gb), tone_of("disk", used_percent),
                 share_for(used_percent), caption="فاضي")
 
 
@@ -125,9 +153,9 @@ def network_pill(down_bps, up_bps):
 def battery_pill(percent_left, charging=None):
     """The battery, with the tone of what is left and a caption that says charging."""
     caption = "بيتشحن" if charging else "بطارية"
-    tone = tone_for(None if percent_left is None else 100 - percent_left)
-    return Pill("battery", "البطارية", percent(percent_left), tone,
-                share_for(percent_left), caption=caption)
+    pressure = None if percent_left is None else 100 - percent_left
+    return Pill("battery", "البطارية", percent(percent_left), tone_of("battery", pressure),
+                share_for(pressure), caption=caption)
 
 
 def brightness_pill(percent_up):
