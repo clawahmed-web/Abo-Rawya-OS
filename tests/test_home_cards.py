@@ -63,13 +63,22 @@ class Attention(unittest.TestCase):
 
 class Describe(unittest.TestCase):
     def test_unknown_line_names_the_reason(self):
-        states = build(CARDS, {})
-        self.assertIn("غير معروف", describe(states[0]))
-        self.assertIn("health_snapshot", describe(states[0]))
+        states = build(CARDS, {}, language="ar")
+        self.assertIn("غير معروف", describe(states[0], "ar"))
+        self.assertIn("health_snapshot", describe(states[0], "ar"))
 
     def test_known_line_shows_the_value(self):
-        states = build(CARDS, {"health_snapshot": lambda: 92})
-        self.assertIn("92", describe(states[0]))
+        states = build(CARDS, {"health_snapshot": lambda: 92}, language="ar")
+        self.assertIn("92", describe(states[0], "ar"))
+
+    def test_the_line_is_in_the_language_asked_for(self):
+        states = build(CARDS, {}, language="en")
+        self.assertIn("Unknown", describe(states[0], "en"))
+        self.assertNotIn("غير معروف", describe(states[0], "en"))
+
+    def test_a_language_the_page_does_not_have_is_refused(self):
+        with self.assertRaises(ValueError):
+            build(CARDS, {}, language="klingon")
 
 
 class Columns(unittest.TestCase):

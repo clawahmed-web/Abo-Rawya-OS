@@ -3,13 +3,6 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "config/includes.chroot/usr/lib/abo-rawya"))
 from app_chrome import bar_height, clock_text, cover_fit, drag_offset, title_for
 
-try:
-    import PyQt6.QtWidgets  # noqa: F401
-    HAVE_QT = True
-except ImportError:
-    HAVE_QT = False
-NEEDS_QT = "PyQt6 is not installed on this runner"
-
 
 class Title(unittest.TestCase):
     def test_app_and_page(self):
@@ -91,7 +84,6 @@ class Clock(unittest.TestCase):
         self.assertEqual(clock_text(self._moment(9, 5), arabic=True), "٩:٠٥ ص")
         self.assertEqual(clock_text(self._moment(15, 40), arabic=True), "٣:٤٠ م")
 
-    @unittest.skipUnless(HAVE_QT, NEEDS_QT)
     def test_the_title_bar_clock_asks_the_language_instead_of_forcing_latin(self):
         import datetime
         import localization

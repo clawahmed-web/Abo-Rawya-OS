@@ -34,8 +34,16 @@ class WordingTests(unittest.TestCase):
         self.assertEqual(owner.gb(1), "1.0 GB")
 
     def test_a_missing_reading_is_never_a_zero(self):
-        self.assertEqual(owner.gb(None), owner.UNKNOWN)
-        self.assertEqual(owner.percent(None), owner.UNKNOWN)
+        self.assertEqual(owner.gb(None), owner.unknown())
+        self.assertEqual(owner.percent(None), owner.unknown())
+        # The word for a missing reading is a word like any other: it follows the
+        # interface language instead of always coming out Arabic.
+        real = owner.labels
+        owner.labels = lambda language=None: owner.LABELS["ar"]
+        try:
+            self.assertEqual(owner.gb(None), "غير معروف")
+        finally:
+            owner.labels = real
 
     def test_sizes_and_percentages_are_checked(self):
         for bad in ("15", True, -1):
@@ -108,7 +116,7 @@ class PillTests(unittest.TestCase):
         self.assertEqual(owner.rate(900), "900 B/s")
         self.assertEqual(owner.rate(2048), "2 KB/s")
         self.assertEqual(owner.rate(5 * 1048576), "5.0 MB/s")
-        self.assertEqual(owner.rate(None), owner.UNKNOWN)
+        self.assertEqual(owner.rate(None), owner.unknown())
         for bad in (-1, True, "5"):
             with self.subTest(bad=bad):
                 with self.assertRaises(ValueError):
@@ -141,6 +149,19 @@ class PillTests(unittest.TestCase):
         self.assertEqual([pill.id for pill in with_more],
                          ["memory", "cpu", "disk", "network", "battery", "brightness"])
 
+    def test_the_free_word_agrees_with_the_thing_it_describes(self):
+        # الذاكرة is feminine and القرص is masculine: one shared word would be wrong
+        # on one of them, so each capsule carries its own.
+        real = owner.labels
+        owner.labels = lambda language=None: owner.LABELS["ar"]
+        try:
+            self.assertEqual(owner.memory_pill(1.6, 16).caption, "فاضية")
+            self.assertEqual(owner.disk_pill(15.4, 97).caption, "فاضي")
+        finally:
+            owner.labels = real
+        self.assertEqual(owner.memory_pill(1.6, 16).caption, "free")
+        self.assertEqual(owner.disk_pill(15.4, 97).caption, "free")
+
     def test_every_pill_says_what_its_number_is(self):
         pills = owner.pills(FACTS)
         self.assertEqual([pill.caption for pill in pills], ["free", "used", "free"])
@@ -166,10 +187,17 @@ class PillTests(unittest.TestCase):
         self.assertEqual(rows, (("المستوى", "70٪"),))
 
     def test_a_card_without_readings_says_so_instead_of_zero(self):
-        pill = owner.pills(FACTS)[1]
-        title, rows = owner.card_for(pill, {})
+        # The card's own row names are still Arabic only (a known gap), so this
+        # test pins the language rather than depending on what the box has saved.
+        real = owner.labels
+        owner.labels = lambda language=None: owner.LABELS["ar"]
+        try:
+            pill = owner.pills(FACTS)[1]
+            title, rows = owner.card_for(pill, {})
+        finally:
+            owner.labels = real
         self.assertEqual(title, "المعالج")
-        self.assertEqual(rows, (("القراءة", owner.UNKNOWN),))
+        self.assertEqual(rows, (("القراءة", "غير معروف"),))
 
     def test_a_card_needs_a_pill(self):
         with self.assertRaises(ValueError):

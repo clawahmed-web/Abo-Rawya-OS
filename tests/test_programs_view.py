@@ -32,7 +32,9 @@ class ArabicNumbers(unittest.TestCase):
         self.assertEqual(programs_view.programs_word(1, "ar"), "برنامج واحد")
         self.assertEqual(programs_view.programs_word(2, "ar"), "برنامجين")
         self.assertEqual(programs_view.programs_word(4, "ar"), "٤ برامج")
-        self.assertEqual(programs_view.programs_word(12, "ar"), "١٢ برنامج")
+        # Eleven and up takes the singular accusative: ١٢ برنامجًا.
+        self.assertEqual(programs_view.programs_word(12, "ar"), "١٢ برنامجًا")
+        self.assertEqual(programs_view.programs_word(47, "ar"), "٤٧ برنامجًا")
 
 
 class Header(unittest.TestCase):
@@ -51,24 +53,24 @@ class Header(unittest.TestCase):
         ]
         self.assertEqual(
             programs_view.counts_line(rows, "ar"),
-            "١٠ برامج — ٤ مثبّتة — ٤ متاحة — ١ مش موجود — ١ مش معروف",
+            "البرامج: ١٠ — مثبّتة: ٤ — متاحة: ٤ — مش موجودة: ١ — مش معروفة: ١",
         )
 
     def test_a_zero_count_is_not_printed(self):
         rows = [row("firefox", "installed"), row("gimp", "installed")]
         line = programs_view.counts_line(rows, "ar")
-        self.assertEqual(line, "برنامجين — ٢ مثبّتة")
+        self.assertEqual(line, "البرامج: ٢ — مثبّتة: ٢")
         self.assertNotIn("متاحة", line)
         self.assertNotIn("٠", line)
 
     def test_an_empty_list_says_zero_programs_and_nothing_else(self):
-        self.assertEqual(programs_view.counts_line([], "ar"), "٠ برنامج")
+        self.assertEqual(programs_view.counts_line([], "ar"), "البرامج: ٠")
 
     def test_header_order_does_not_follow_the_rows(self):
         rows = [row("a", "unknown"), row("b", "installed")]
         self.assertEqual(
             programs_view.counts_line(rows, "ar"),
-            "برنامجين — ١ مثبّتة — ١ مش معروف",
+            "البرامج: ٢ — مثبّتة: ١ — مش معروفة: ١",
         )
 
     def test_the_counts_add_up_to_the_number_of_programs(self):
@@ -104,7 +106,7 @@ class English(unittest.TestCase):
 
     def test_arabic_still_works_and_keeps_its_digits(self):
         self.assertEqual(programs_view.counts_line([row("a", "installed")], "ar"),
-                         "برنامج واحد — ١ مثبّتة")
+                         "البرامج: ١ — مثبّتة: ١")
 
     def test_an_unknown_language_is_refused(self):
         with self.assertRaises(ValueError):
@@ -164,7 +166,7 @@ class Screen(unittest.TestCase):
     def test_the_screen_answers_the_header_and_the_rows_together(self):
         rows = [row("firefox", "installed"), row("inkscape", "unknown")]
         out = programs_view.screen(rows, "ar")
-        self.assertEqual(out["header"], "برنامجين — ١ مثبّتة — ١ مش معروف")
+        self.assertEqual(out["header"], "البرامج: ٢ — مثبّتة: ١ — مش معروفة: ١")
         self.assertEqual([r["name"] for r in out["rows"]], ["firefox", "inkscape"])
         self.assertEqual(out["counts"]["installed"], 1)
 

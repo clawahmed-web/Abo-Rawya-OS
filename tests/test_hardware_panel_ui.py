@@ -29,7 +29,7 @@ def device(**kw):
 
 
 def panel_of(devices):
-    return view.panel(devices)
+    return view.panel(devices, "ar")
 
 
 class DrawingTests(unittest.TestCase):
@@ -52,14 +52,19 @@ class DrawingTests(unittest.TestCase):
         self.assertEqual(widget.rows[0].label.text(), panel["rows"][0]["line"])
 
     def test_what_needs_a_look_is_named_above_the_rows(self):
-        widget = ui.build(panel_of([device(), device(slot="0000:03:00.0", driver="", modules=[])]))
+        widget = ui.build(panel_of([device(), device(slot="0000:03:00.0", driver="", modules=[])]), language="ar")
         self.assertEqual(widget.attention_title.text(), "محتاج نظرة")
         self.assertEqual(len(widget.attention_rows()), 1)
 
     def test_a_clean_machine_says_so_instead_of_showing_an_empty_box(self):
-        widget = ui.build(panel_of([device()]))
-        self.assertEqual(widget.attention_title.text(), "مفيش حاجة محتاجة نظرة")
-        self.assertEqual(widget.attention_rows(), [])
+        # Both widgets are held in names: an unreferenced one is collected and its
+        # labels go with it.
+        arabic = ui.build(panel_of([device()]), language="ar")
+        english = ui.build(panel_of([device()]), language="en")
+        self.assertEqual(arabic.attention_title.text(), "مفيش حاجة محتاجة نظرة")
+        self.assertEqual(english.attention_title.text(), "Nothing needs a look")
+        self.assertEqual(arabic.attention_rows(), [])
+        self.assertEqual(english.attention_rows(), [])
 
     def test_each_verdict_has_its_own_colour(self):
         # Keep the panels alive: a row belongs to its panel, and a panel nobody

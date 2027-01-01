@@ -17,11 +17,47 @@ Three answers only, and none of them installs anything:
 """
 VERDICTS = ("covered", "kernel_module", "no_driver")
 
-_REASONS = {
-    "covered": "الدرايفر شغال",
-    "kernel_module": "الدرايفر في الكيرنل بس مش مربوط",
-    "no_driver": "مفيش درايفر مربوط والكيرنل مبيقولش ليه",
+DEFAULT_LANGUAGE = "en"
+
+# The panel's words in both languages. English is the default, like the rest of
+# the interface; the window says which one it is in and the panel follows it.
+WORDS = {
+    "en": {
+        "covered": "Driver in use",
+        "kernel_module": "The driver is in the kernel but not bound",
+        "no_driver": "No driver bound, and the kernel does not say why",
+        "summary": "{} of {} devices have a working driver",
+        "kernel_one": ", and one has a driver in the kernel that is not bound",
+        "kernel_many": ", and {} have a driver in the kernel that is not bound",
+        "none_one": ", and the kernel says nothing about one",
+        "none_many": ", and the kernel says nothing about {}",
+        "note": ("Most Linux drivers are inside the kernel itself. \"Not bound\" means the "
+                 "driver is there and needs a decision, and \"the kernel does not say\" means "
+                 "the question is still open - not that the device is broken."),
+    },
+    "ar": {
+        "covered": "الدرايفر شغال",
+        "kernel_module": "الدرايفر في الكيرنل بس مش مربوط",
+        "no_driver": "مفيش درايفر مربوط والكيرنل مبيقولش ليه",
+        "summary": "{} من {} جهاز ليهم درايفر شغال",
+        "kernel_one": "، وواحد درايفره في الكيرنل بس مش مربوط",
+        "kernel_many": "، و{} ليهم درايفر في الكيرنل بس مش مربوط",
+        "none_one": "، وواحد الكيرنل مبيقولش عنه حاجة",
+        "none_many": "، و{} الكيرنل مبيقولش عنهم حاجة",
+        "note": ("معظم تعريفات لينكس جوه الكيرنل نفسه؛ اللي مكتوب «مش مربوط» درايفره موجود "
+                 "ومحتاج قرار، واللي مكتوب «مبيقولش» معناها إن السؤال لسه مفتوح — مش إن الجهاز بايظ."),
+    },
 }
+
+
+def language_of(language):
+    if language not in WORDS:
+        raise ValueError("a language is one of " + ", ".join(WORDS))
+    return language
+
+
+def words(language=DEFAULT_LANGUAGE):
+    return WORDS[language_of(language)]
 
 
 def _device(record):
@@ -49,11 +85,11 @@ def verdict_for(record):
     return "no_driver"
 
 
-def reason_for(verdict):
-    """The Arabic reason that belongs to a verdict."""
-    if verdict not in _REASONS:
+def reason_for(verdict, language=DEFAULT_LANGUAGE):
+    """The reason that belongs to a verdict, in the language asked for."""
+    if verdict not in VERDICTS:
         raise ValueError("unknown verdict")
-    return _REASONS[verdict]
+    return words(language)[verdict]
 
 
 def row(record):
@@ -87,27 +123,24 @@ def counts(records):
     return tally
 
 
-def summary_line(records):
-    """One Arabic line over the whole machine, with the numbers it is based on."""
+def summary_line(records, language=DEFAULT_LANGUAGE):
+    """One line over the whole machine, with the numbers it is based on."""
     if not isinstance(records, list) or not records:
         raise ValueError("no devices to summarise")
+    said = words(language)
     tally = counts(records)
     total = sum(tally.values())
     covered = tally["covered"]
-    line = "{} من {} جهاز ليهم درايفر شغال".format(covered, total)
+    line = said["summary"].format(covered, total)
     if tally["kernel_module"]:
-        if tally["kernel_module"] == 1:
-            line += "، وواحد درايفره في الكيرنل بس مش مربوط"
-        else:
-            line += "، و{} ليهم درايفر في الكيرنل بس مش مربوط".format(tally["kernel_module"])
+        line += (said["kernel_one"] if tally["kernel_module"] == 1
+                 else said["kernel_many"].format(tally["kernel_module"]))
     if tally["no_driver"]:
-        if tally["no_driver"] == 1:
-            line += "، وواحد الكيرنل مبيقولش عنه حاجة"
-        else:
-            line += "، و{} الكيرنل مبيقولش عنهم حاجة".format(tally["no_driver"])
+        line += (said["none_one"] if tally["no_driver"] == 1
+                 else said["none_many"].format(tally["no_driver"]))
     return line + "."
 
 
-def kernel_note():
+def kernel_note(language=DEFAULT_LANGUAGE):
     """The line the panel shows once, so nobody reads a missing driver as a broken system."""
-    return "معظم تعريفات لينكس جوه الكيرنل نفسه؛ اللي مكتوب «مش مربوط» درايفره موجود ومحتاج قرار، واللي مكتوب «مبيقولش» معناها إن السؤال لسه مفتوح — مش إن الجهاز بايظ."
+    return words(language)["note"]

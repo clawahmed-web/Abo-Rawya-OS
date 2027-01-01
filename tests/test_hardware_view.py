@@ -14,12 +14,12 @@ def device(**kw):
 
 class LineTests(unittest.TestCase):
     def test_a_line_names_the_device_then_the_driver(self):
-        text = view.line(device())
-        self.assertEqual(text, "Intel — كرت شاشة · الدرايفر شغال")
+        self.assertEqual(view.line(device()), "Intel — كرت شاشة · Driver in use")
+        self.assertEqual(view.line(device(), "ar"), "Intel — كرت شاشة · الدرايفر شغال")
 
     def test_an_unbound_device_says_it_is_a_question(self):
-        text = view.line(device(driver="", modules=["nouveau"]))
-        self.assertIn("مش مربوط", text)
+        self.assertIn("not bound", view.line(device(driver="", modules=["nouveau"])))
+        self.assertIn("مش مربوط", view.line(device(driver="", modules=["nouveau"]), "ar"))
 
     def test_an_unknown_device_is_named_as_unknown_not_invented(self):
         item = device(vendor_id="abcd", vendor_name="", class_name="")
@@ -37,7 +37,8 @@ class RowTests(unittest.TestCase):
     def test_a_row_carries_the_verdict_and_its_reason(self):
         row = view.rows([device()])[0]
         self.assertEqual(row["verdict"], "covered")
-        self.assertEqual(row["reason"], "الدرايفر شغال")
+        self.assertEqual(row["reason"], "Driver in use")
+        self.assertEqual(view.rows([device()], "ar")[0]["reason"], "الدرايفر شغال")
         self.assertEqual(row["name"], "Intel — كرت شاشة")
 
     def test_an_empty_machine_is_refused(self):
@@ -53,7 +54,7 @@ class RowTests(unittest.TestCase):
 
 class PanelTests(unittest.TestCase):
     def test_the_panel_carries_a_title_a_summary_and_the_note(self):
-        panel = view.panel([device(), device(slot="0000:03:00.0")])
+        panel = view.panel([device(), device(slot="0000:03:00.0")], "ar")
         self.assertEqual(panel["title"], "العتاد والتعريفات")
         self.assertEqual(panel["summary"], "2 من 2 جهاز ليهم درايفر شغال.")
         self.assertIn("جوه الكيرنل", panel["note"])
@@ -61,7 +62,7 @@ class PanelTests(unittest.TestCase):
         self.assertEqual(panel["attention"], [])
 
     def test_a_machine_with_no_devices_says_why_there_is_no_panel(self):
-        panel = view.screen("/nonexistent/pci", "/nonexistent/usb")
+        panel = view.screen("/nonexistent/pci", "/nonexistent/usb", "ar")
         self.assertEqual(panel["rows"], [])
         self.assertIn("مفيش أجهزة مقروءة", panel["summary"])
 
@@ -73,7 +74,7 @@ class PanelTests(unittest.TestCase):
         for field, value in (("vendor", "0x8086"), ("device", "0xa0c8"), ("class", "0x040300")):
             with open(os.path.join(base, field), "w", encoding="utf-8") as handle:
                 handle.write(value + "\n")
-        panel = view.screen(root, "/nonexistent/usb")
+        panel = view.screen(root, "/nonexistent/usb", "ar")
         self.assertEqual(len(panel["rows"]), 1)
         self.assertIn("Intel", panel["rows"][0]["line"])
         self.assertIn("صوت", panel["rows"][0]["line"])
@@ -96,7 +97,7 @@ class BothBusesTests(unittest.TestCase):
         self.assertEqual([row["slot"] for row in rows], ["0000:00:02.0", "1-1"])
 
     def test_a_machine_with_no_devices_names_both_roots(self):
-        panel = view.screen("/nonexistent/pci", "/nonexistent/usb")
+        panel = view.screen("/nonexistent/pci", "/nonexistent/usb", "ar")
         self.assertIn("/nonexistent/pci", panel["summary"])
         self.assertIn("/nonexistent/usb", panel["summary"])
 
@@ -110,7 +111,7 @@ class BothBusesTests(unittest.TestCase):
         for field, value in (("idVendor", "0x046d"), ("idProduct", "0xc52b"),
                              ("bDeviceClass", "0x03"), ("product", "USB Receiver")):
             open(os.path.join(ubase, field), "w", encoding="utf-8").write(value + "\n")
-        panel = view.screen(pci, usb)
+        panel = view.screen(pci, usb, "ar")
         self.assertEqual(len(panel["rows"]), 2)
         self.assertIn("USB Receiver", panel["rows"][1]["line"])
 
