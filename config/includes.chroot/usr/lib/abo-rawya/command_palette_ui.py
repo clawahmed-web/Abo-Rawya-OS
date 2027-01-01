@@ -21,6 +21,8 @@ class PaletteDialog(QDialog):
         self._limit = limit
         self.chosen = None
         self.setWindowTitle("بحث")
+        self.setObjectName("Palette")
+        self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
         self.setLayoutDirection(Qt.LayoutDirection.RightToLeft)
         self.setMinimumWidth(560)
         outer = QVBoxLayout(self)
