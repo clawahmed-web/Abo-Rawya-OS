@@ -77,8 +77,12 @@ class TitleBar(QWidget):
         self._press = None
 
     def tick(self):
-        """Keep the clock live: it is read again, not remembered from build time."""
-        self.clock.setText(chrome.clock_text(datetime.datetime.now()))
+        """Keep the clock live: it is read again, not remembered from build time.
+
+        Latin digits on purpose: at this size the Arabic-Indic five (٥) reads as
+        a zero (٠), and a clock nobody can read is worse than a Latin one.
+        """
+        self.clock.setText(chrome.clock_text(datetime.datetime.now(), arabic=False))
         return self.clock.text()
 
     def mousePressEvent(self, event):
