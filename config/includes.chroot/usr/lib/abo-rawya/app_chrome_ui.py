@@ -3,11 +3,48 @@
 Text, geometry and drawing only. No window is created here and no page logic is
 touched: the shell puts these around whatever it already shows.
 """
-from PyQt6.QtCore import QPoint, Qt
-from PyQt6.QtGui import QColor, QPainter, QPixmap
+import datetime
+
+from PyQt6.QtCore import QPoint, QTimer, Qt
+from PyQt6.QtGui import QColor, QPainter, QPen, QPixmap
 from PyQt6.QtWidgets import QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
 
 import app_chrome as chrome
+
+
+class GlyphButton(QPushButton):
+    """A window button that draws its own icon, so it never reads as an empty box."""
+
+    ICON = QColor("#dbe4f7")
+    HOVER = QColor(255, 255, 255, 28)
+    DOWN = QColor(255, 255, 255, 46)
+
+    def __init__(self, kind, parent=None):
+        super().__init__(parent)
+        if kind not in ("minimise", "maximise", "close"):
+            raise ValueError("A window button is minimise, maximise or close")
+        self.kind = kind
+        self.setFixedSize(34, 26)
+        self.setObjectName("WindowButton")
+        self.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.setToolTip({"minimise": "تصغير", "maximise": "تكبير", "close": "قفل"}[kind])
+
+    def paintEvent(self, event):
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
+        if self.underMouse():
+            painter.fillRect(self.rect(), self.DOWN if self.isDown() else self.HOVER)
+        pen = QPen(self.ICON, 1.6)
+        pen.setCapStyle(Qt.PenCapStyle.RoundCap)
+        painter.setPen(pen)
+        x, y, w, h = 11, 8, 12, 10
+        if self.kind == "close":
+            painter.drawLine(x, y, x + w, y + h)
+            painter.drawLine(x + w, y, x, y + h)
+        elif self.kind == "minimise":
+            painter.drawLine(x, y + h, x + w, y + h)
+        else:
+            painter.drawRect(x, y, w, h)
 
 
 class TitleBar(QWidget):
@@ -25,18 +62,24 @@ class TitleBar(QWidget):
         self.title.setObjectName("H2")
         row.addWidget(self.title)
         row.addStretch(1)
-        self.clock = QLabel("٣:٤٥ م")
+        self.clock = QLabel("")
         self.clock.setObjectName("Muted")
         row.addWidget(self.clock)
         self.buttons = {}
-        for name, label in (("close", "✕"), ("maximise", "▢"), ("minimise", "—")):
-            button = QPushButton(label)
-            button.setObjectName("WindowButton")
-            button.setFixedSize(30, 26)
-            button.setCursor(Qt.CursorShape.PointingHandCursor)
+        for name in ("close", "maximise", "minimise"):
+            button = GlyphButton(name)
             self.buttons[name] = button
             row.addWidget(button)
+        self._timer = QTimer(self)
+        self._timer.timeout.connect(self.tick)
+        self._timer.start(20000)
+        self.tick()
         self._press = None
+
+    def tick(self):
+        """Keep the clock live: it is read again, not remembered from build time."""
+        self.clock.setText(chrome.clock_text(datetime.datetime.now()))
+        return self.clock.text()
 
     def mousePressEvent(self, event):
         self._press = (event.globalPosition().x(), event.globalPosition().y())
