@@ -40,6 +40,9 @@ class ProgramRow(QFrame):
 
         self.name_label = QLabel(row.get("name") or "")
         self.name_label.setObjectName("Value")
+        # The dot leads the line, so the name starts right after it: at the
+        # leading edge of a right-to-left row, never floating at the far side.
+        self.name_label.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
         box.addWidget(self.name_label, 1)
 
         self.state_label = QLabel(row.get("label") or "")
