@@ -101,14 +101,19 @@ def cpu_times(text):
     return None
 
 
-def cpu_percent(before,after):
+# Two readings taken a moment apart say nothing: one jiffy of noise reads as 100%.
+# A share is only reported when the window is at least this many jiffies long.
+MINIMUM_CPU_WINDOW = 50
+
+
+def cpu_percent(before,after,minimum=MINIMUM_CPU_WINDOW):
     """Busy share between two cpu_times readings, as a whole percentage."""
     if before is None or after is None:return None
     try:
         (busy_before,total_before),(busy_after,total_after)=before,after
     except (TypeError,ValueError):return None
     grown=total_after-total_before;busy=busy_after-busy_before
-    if grown<=0 or busy<0:return None
+    if grown<minimum or busy<0:return None
     return max(0,min(100,round(100*busy/grown)))
 
 

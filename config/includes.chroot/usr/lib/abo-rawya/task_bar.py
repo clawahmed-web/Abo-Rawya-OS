@@ -22,6 +22,7 @@ UNKNOWN = "غير معروف"
 
 # Monday first, because `datetime.weekday()` counts from Monday.
 WEEKDAYS = ("الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت", "الأحد")
+WEEKDAYS_EN = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
 
 
 @dataclass(frozen=True)
@@ -128,26 +129,50 @@ def share_for(value):
     return max(0.0, min(1.0, float(value) / 100.0))
 
 
+# The bar's own words, in both languages. The interface opens in English and
+# Arabic is a choice, so every word here comes from one table picked by language.
+LABELS = {
+    "en": {"memory": "Memory", "cpu": "CPU", "disk": "Disk", "network": "Network",
+           "free": "free", "used": "used", "clock": "Clock"},
+    "ar": {"memory": "الذاكرة", "cpu": "المعالج", "disk": "القرص", "network": "الشبكة",
+           "free": "فاضي", "used": "مستخدم", "clock": "الساعة"},
+}
+
+
+def labels(language=None):
+    """The bar's words for the language in use."""
+    if language is None:
+        try:
+            import localization
+            language = localization.load_language()
+        except Exception:
+            language = "en"
+    return LABELS.get(language, LABELS["en"])
+
+
 def memory_pill(free_gb, used_percent):
-    return Pill("memory", "الذاكرة", gb(free_gb), tone_of("memory", used_percent),
-                share_for(used_percent), caption="فاضي")
+    words = labels()
+    return Pill("memory", words["memory"], gb(free_gb), tone_of("memory", used_percent),
+                share_for(used_percent), caption=words["free"])
 
 
 def cpu_pill(used_percent):
-    return Pill("cpu", "المعالج", percent(used_percent), tone_of("cpu", used_percent),
-                share_for(used_percent), caption="مستخدم")
+    words = labels()
+    return Pill("cpu", words["cpu"], percent(used_percent), tone_of("cpu", used_percent),
+                share_for(used_percent), caption=words["used"])
 
 
 def disk_pill(free_gb, used_percent):
-    return Pill("disk", "القرص", gb(free_gb), tone_of("disk", used_percent),
-                share_for(used_percent), caption="فاضي")
+    words = labels()
+    return Pill("disk", words["disk"], gb(free_gb), tone_of("disk", used_percent),
+                share_for(used_percent), caption=words["free"])
 
 
 def network_pill(down_bps, up_bps):
     """Down and up in one capsule, each with an arrow so nobody has to guess."""
     down = "↓ " + rate(down_bps) if down_bps is not None else ""
     up = "↑ " + rate(up_bps) if up_bps is not None else ""
-    return Pill("network", "الشبكة", down, ACCENT, 0.0, caption=up)
+    return Pill("network", labels()["network"], down, ACCENT, 0.0, caption=up)
 
 
 def battery_pill(percent_left, charging=None):
@@ -183,13 +208,15 @@ def pills(facts):
 
 
 def clock_label(moment):
-    """Weekday, day of the month, then the clock: الخميس 1 · 4:29 م."""
+    """Weekday, day of the month, then the clock, in the language in use."""
     for attribute in ("weekday", "day", "hour", "minute"):
         if not hasattr(moment, attribute):
             raise ValueError("A clock reads a time")
     import app_chrome
-    return (WEEKDAYS[moment.weekday()] + " " + str(moment.day) + " · "
-            + app_chrome.clock_text(moment, arabic=False))
+    english = labels() is LABELS["en"]
+    days = WEEKDAYS_EN if english else WEEKDAYS
+    return (days[moment.weekday()] + " " + str(moment.day) + " · "
+            + app_chrome.clock_text(moment))
 
 
 def card_for(pill, facts):
@@ -212,7 +239,7 @@ def card_for(pill, facts):
         rows = (("الاستخدام", percent(facts.get("cpu_percent"))),
                 ("الأنوية", UNKNOWN if not cores else str(int(cores))))
     elif pill.id == "network":
-        title = "الشبكة"
+        title = labels()["network"]
         rows = (("نزول", rate(facts.get("net_down_bps"))),
                 ("رفع", rate(facts.get("net_up_bps"))),
                 ("الواجهة", str(facts.get("net_interface") or UNKNOWN)))

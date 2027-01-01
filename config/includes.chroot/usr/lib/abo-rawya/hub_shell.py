@@ -23,14 +23,28 @@ try:  # the hub owns the app list; if it cannot be read, the palette still works
 except Exception:  # pragma: no cover - only when the hub cannot load here
     HUB_APPS = {}
 
+# The pages' names in both languages: the interface opens in English and Arabic is a
+# choice, so a page carries its two names and the shell picks by the language in use.
 PAGES = (
-    ("page:programs", "البرامج", ("programs", "packages", "apps")),
-    ("page:hardware", "العتاد والتعريفات", ("hardware", "drivers", "pci")),
-    ("page:settings", "الإعدادات", ("settings", "preferences")),
-    ("page:health", "صحة النظام", ("health",)),
-    ("page:log", "سجل التشغيل", ("log", "navlog")),
-    ("page:backup", "النسخ الاحتياطي", ("backup",)),
+    ("page:programs", ("Programs", "البرامج"), ("programs", "packages", "apps")),
+    ("page:hardware", ("Hardware", "العتاد والتعريفات"), ("hardware", "drivers", "pci")),
+    ("page:settings", ("Settings", "الإعدادات"), ("settings", "preferences")),
+    ("page:health", ("System health", "صحة النظام"), ("health",)),
+    ("page:log", ("Activity log", "سجل التشغيل"), ("log", "navlog")),
+    ("page:backup", ("Backups", "النسخ الاحتياطي"), ("backup",)),
 )
+
+
+def _named(pages, language):
+    """The pages with the name for the language in use."""
+    return tuple((page_id, names[1] if language == "ar" else names[0], aliases)
+                 for page_id, names, aliases in pages)
+
+
+def current_language():
+    """The language the interface is in, from the one place that decides it."""
+    import localization
+    return localization.load_language()
 COMMANDS = (
     ("cmd:refresh", "تحديث الكروت", ("refresh",), False),
     ("cmd:disk-format", "تنسيق القرص", ("format", "disk"), True),
@@ -74,7 +88,7 @@ def readers():
 
 
 def entries():
-    return shell_actions.entries_for(HUB_APPS, PAGES, COMMANDS)
+    return shell_actions.entries_for(HUB_APPS, _named(PAGES, current_language()), COMMANDS)
 
 
 class _Scrim(QWidget):
@@ -89,7 +103,9 @@ class Shell(chrome_ui.ChromeWindow):
     """The window: chrome on top, cards in the body, the palette over them."""
 
     def __init__(self, parent=None):
-        super().__init__("أبو راوي", "مركز البرامج", None, parent)
+        language = current_language()
+        super().__init__("أبو راوي" if language == "ar" else "Abo Rawya",
+                         "مركز البرامج" if language == "ar" else "Program Center", None, parent)
         # The shell brings its own look: the theme's colours, then the glass
         # alphas laid over them. Without this the window falls back to Qt's grey.
         theme = themes.AURORA
@@ -100,6 +116,10 @@ class Shell(chrome_ui.ChromeWindow):
         self.body.addWidget(self.panel)
         self.bar = task_bar_ui.FloatingBar(self)
         self.bar.show()
+        # The bar floats over the content by design, so the content keeps clear of
+        # it: the last row of a page must be readable, not hidden behind the bar.
+        self.body.setContentsMargins(18, 14, 18,
+                                     task_bar_ui.BAR_HEIGHT + 2 * task_bar_ui.MARGIN)
         self.scrim = _Scrim(self)
         self.scrim.hide()
         self.palette_dialog = palette_ui.PaletteDialog(self._entries, self)
@@ -153,16 +173,26 @@ class Shell(chrome_ui.ChromeWindow):
             return "مفيش قرص محدد، ومفيش كتابة"
         return "فتح: " + entry.label
 
+    def _glassed(self, panel):
+        """The page on a panel of real glass: the frost is painted, the content stays crisp."""
+        import glass_surface
+        # The floating bar sits over the page, so the page's own viewport keeps a
+        # strip clear at the bottom: the last row must be readable, not covered.
+        inset = task_bar_ui.BAR_HEIGHT + 2 * task_bar_ui.MARGIN
+        if hasattr(panel, "setViewportMargins"):
+            panel.setViewportMargins(0, 0, 0, inset)
+        return glass_surface.GlassHost(panel, wallpaper=self.wallpaper.picture)
+
     def refresh(self):
         self.body.removeWidget(self.panel)
         self.panel.hide()
         self.panel.deleteLater()
         if self.page == "programs":
-            self.panel = programs_page(themes.AURORA)
+            self.panel = self._glassed(programs_page(themes.AURORA))
         elif self.page == "hardware":
-            self.panel = hardware_page(themes.AURORA)
+            self.panel = self._glassed(hardware_page(themes.AURORA))
         else:
-            self.panel = home_cards_ui_panel()
+            self.panel = self._glassed(home_cards_ui_panel())
         self.body.addWidget(self.panel)
 
     def show_programs(self):
@@ -170,7 +200,7 @@ class Shell(chrome_ui.ChromeWindow):
         self.body.removeWidget(self.panel)
         self.panel.hide()
         self.panel.deleteLater()
-        self.panel = programs_page(themes.AURORA)
+        self.panel = self._glassed(programs_page(themes.AURORA))
         self.page = "programs"
         self.body.addWidget(self.panel)
         return self.panel
@@ -180,7 +210,7 @@ class Shell(chrome_ui.ChromeWindow):
         self.body.removeWidget(self.panel)
         self.panel.hide()
         self.panel.deleteLater()
-        self.panel = hardware_page(themes.AURORA)
+        self.panel = self._glassed(hardware_page(themes.AURORA))
         self.page = "hardware"
         self.body.addWidget(self.panel)
         return self.panel
@@ -190,7 +220,7 @@ class Shell(chrome_ui.ChromeWindow):
         self.body.removeWidget(self.panel)
         self.panel.hide()
         self.panel.deleteLater()
-        self.panel = home_cards_ui_panel()
+        self.panel = self._glassed(home_cards_ui_panel())
         self.page = None
         self.body.addWidget(self.panel)
         return self.panel
