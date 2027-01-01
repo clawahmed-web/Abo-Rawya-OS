@@ -38,11 +38,30 @@ class WordingTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     owner.percent(bad)
 
-    def test_the_tone_follows_the_reading(self):
+    def test_the_tone_follows_the_share_used(self):
         self.assertEqual(owner.tone_for(20), owner.OK)
-        self.assertEqual(owner.tone_for(85), owner.WARN)
-        self.assertEqual(owner.tone_for(97), owner.BAD)
+        self.assertEqual(owner.tone_for(69), owner.OK)
+        self.assertEqual(owner.tone_for(70), owner.WARN)
+        self.assertEqual(owner.tone_for(85), owner.BAD)
         self.assertEqual(owner.tone_for(None), owner.ACCENT)
+
+    def test_a_disk_is_judged_by_its_own_limits(self):
+        self.assertEqual(owner.tone_of("memory", 75), owner.WARN)
+        self.assertEqual(owner.tone_of("disk", 75), owner.OK)
+        self.assertEqual(owner.tone_of("disk", 82), owner.WARN)
+        self.assertEqual(owner.tone_of("disk", 92), owner.BAD)
+        with self.assertRaises(ValueError):
+            owner.tone_of("printer", 10)
+
+    def test_a_healthy_machine_is_never_drawn_as_a_broken_one(self):
+        # 16% of memory used with 1.6 GB free is healthy: green, small arc.
+        pill = owner.memory_pill(1.6, 16)
+        self.assertEqual(pill.tone, owner.OK)
+        self.assertLess(pill.share, 0.25)
+        # 97% of a disk used is the one that needs attention: red, nearly full.
+        pill = owner.disk_pill(15.4, 97)
+        self.assertEqual(pill.tone, owner.BAD)
+        self.assertGreater(pill.share, 0.9)
 
     def test_the_clock_is_weekday_then_day_then_time(self):
         moment = datetime.datetime(2027, 1, 1, 16, 29)
@@ -91,6 +110,13 @@ class PillTests(unittest.TestCase):
         self.assertEqual(pill.id, "network")
         self.assertEqual(pill.value, "↓ 1.0 MB/s")
         self.assertEqual(pill.caption, "↑ 2 KB/s")
+
+    def test_the_ring_and_the_colour_tell_the_same_story(self):
+        for used in (10, 60, 75, 88, 99):
+            with self.subTest(used=used):
+                pill = owner.cpu_pill(used)
+                self.assertAlmostEqual(pill.share, used / 100, places=2)
+                self.assertEqual(pill.tone, owner.tone_of("cpu", used))
 
     def test_the_battery_takes_its_tone_from_what_is_left(self):
         self.assertEqual(owner.battery_pill(80).tone, owner.OK)
@@ -173,6 +199,27 @@ app = QApplication.instance() or QApplication([])
 
 
 class BarWidgetTests(unittest.TestCase):
+    def test_every_capsule_says_which_reading_it_is(self):
+        bar = task_bar_ui.FloatingBar()
+        try:
+            bar.set_room(1800)
+            bar._place()
+            names = [widget.name.text() for widget in bar.row.pills]
+            self.assertEqual(names[:3], ["الذاكرة", "المعالج", "القرص"])
+        finally:
+            bar.deleteLater()
+
+    def test_a_capsule_is_never_narrower_than_its_own_text(self):
+        bar = task_bar_ui.FloatingBar()
+        try:
+            bar.set_room(1800)
+            bar._place()
+            for widget in bar.row.pills:
+                with self.subTest(capsule=widget.pill.id):
+                    self.assertGreaterEqual(widget.width(), widget.layout().sizeHint().width() - 1)
+        finally:
+            bar.deleteLater()
+
     def test_the_bar_shows_three_pills_and_a_clock(self):
         bar = task_bar_ui.FloatingBar()
         try:
