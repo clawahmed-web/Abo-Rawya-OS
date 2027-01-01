@@ -8,6 +8,10 @@ class Status:
     uptime_seconds:int|None
     battery_percent:int|None=None
     charging:bool|None=None
+    memory_free_gb:float|None=None
+    memory_total_gb:float|None=None
+    disk_free_gb:float|None=None
+    disk_total_gb:float|None=None
 
 def memory_percent(text):
     values={}
@@ -42,11 +46,16 @@ def battery_status(power=Path("/sys/class/power_supply")):
     charging=True if "Charging" in states else False if states<={"Discharging","Full","Not charging"} else None
     return round(sum(v for v,_ in entries)/len(entries)),charging
 
-def read_status(proc=Path("/proc"),power=Path("/sys/class/power_supply")):
+def read_status(proc=Path("/proc"),power=Path("/sys/class/power_supply"),disk="/"):
     def read(name):
         try:return (Path(proc)/name).read_text(encoding="ascii")
         except (OSError,UnicodeError):return ""
-    return Status(memory_percent(read("meminfo")),uptime_seconds(read("uptime")),*battery_status(power))
+    meminfo=read("meminfo")
+    free_ram,total_ram=memory_facts(meminfo)
+    disk_free,disk_total=disk_facts(disk)
+    return Status(memory_percent(meminfo),uptime_seconds(read("uptime")),*battery_status(power),
+                  memory_free_gb=free_ram,memory_total_gb=total_ram,
+                  disk_free_gb=disk_free,disk_total_gb=disk_total)
 def label(status,language=None):
     from localization import translate,digits
     t=lambda key:translate(key,language)
@@ -56,3 +65,59 @@ def label(status,language=None):
     parts=[mem,up]
     if status.battery_percent is not None:parts.append(t("status_battery").format(value=num(status.battery_percent))+(t("status_charging") if status.charging else ""))
     return " · ".join(parts)
+
+
+def memory_facts(text):
+    """Free and total memory in GB, from the same lines the percentage reads.
+
+    Nothing is guessed: a line that is missing or in another unit is left out and
+    the answer says None, so the bar can say "غير معروف" instead of a wrong number.
+    """
+    values={}
+    for line in text.splitlines():
+        key,sep,value=line.partition(":")
+        if sep and key in ("MemTotal","MemAvailable"):
+            parts=value.split()
+            if len(parts)!=2 or parts[1]!="kB":continue
+            try:values[key]=int(parts[0])
+            except ValueError:continue
+    total=values.get("MemTotal",0);available=values.get("MemAvailable",-1)
+    if total<=0 or not 0<=available<=total:return None,None
+    return round(available/1048576,1),round(total/1048576,1)
+
+
+def cpu_times(text):
+    """(busy, total) jiffies for the first cpu line, or None when unreadable."""
+    for line in text.splitlines():
+        if not line.startswith("cpu "):continue
+        parts=line.split()[1:]
+        try:numbers=[int(part) for part in parts]
+        except ValueError:return None
+        if len(numbers)<4:return None
+        idle=numbers[3]+(numbers[4] if len(numbers)>4 else 0)
+        total=sum(numbers)
+        if total<=0:return None
+        return total-idle,total
+    return None
+
+
+def cpu_percent(before,after):
+    """Busy share between two cpu_times readings, as a whole percentage."""
+    if before is None or after is None:return None
+    try:
+        (busy_before,total_before),(busy_after,total_after)=before,after
+    except (TypeError,ValueError):return None
+    grown=total_after-total_before;busy=busy_after-busy_before
+    if grown<=0 or busy<0:return None
+    return max(0,min(100,round(100*busy/grown)))
+
+
+def disk_facts(path="/",usage=None):
+    """Free and total space in GB for one mount, or None when it cannot be read."""
+    import shutil
+    try:
+        used,free,total=(usage or shutil.disk_usage(path))
+    except (OSError,ValueError):
+        return None,None
+    if total<=0:return None,None
+    return round(free/1073741824,1),round(total/1073741824,1)
