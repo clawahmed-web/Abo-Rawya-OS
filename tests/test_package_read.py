@@ -113,3 +113,78 @@ class ReadStatesTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class DpkgFallback(unittest.TestCase):
+    """When the package cache cannot answer, dpkg's own database still can."""
+
+    def failing(self, argv):
+        return 1, "", "apt-cache: not found"
+
+    def dpkg_says(self, text, code=0):
+        def runner(argv):
+            return code, text, ""
+        return runner
+
+    def test_dpkg_status_reads_installed(self):
+        self.assertEqual(package_read.dpkg_status("install ok installed"), "installed")
+
+    def test_dpkg_status_reads_a_removed_package(self):
+        for text in ("deinstall ok config-files", "purge ok config-files", "unknown ok not-installed"):
+            self.assertEqual(package_read.dpkg_status(text), "missing")
+
+    def test_dpkg_status_refuses_to_guess(self):
+        for text in ("", "something else", "hold ok installed"):
+            self.assertIsNone(package_read.dpkg_status(text))
+
+    def test_a_failed_cache_falls_back_to_dpkg_installed(self):
+        row = package_read.read_one("firefox-esr", self.failing,
+                                    self.dpkg_says("install ok installed"))
+        self.assertEqual(row["state"], "installed")
+        self.assertEqual(row["source"], "dpkg")
+
+    def test_a_failed_cache_and_a_removed_package_is_missing_from_dpkg(self):
+        row = package_read.read_one("gimp", self.failing,
+                                    self.dpkg_says("deinstall ok config-files"))
+        self.assertEqual(row["state"], "missing")
+        self.assertEqual(row["source"], "dpkg")
+
+    def test_a_failed_cache_and_a_failed_dpkg_stays_unknown(self):
+        row = package_read.read_one("gimp", self.failing, lambda argv: (1, "", "no dpkg"))
+        self.assertEqual(row["state"], "unknown")
+        self.assertIn("because", row)
+
+    def test_a_cache_that_answers_is_not_second_guessed(self):
+        asked = []
+
+        def fallback(argv):
+            asked.append(argv)
+            return 0, "install ok installed", ""
+
+        row = package_read.read_one("bash", lambda argv: (0, POLICY_INSTALLED, ""), fallback)
+        self.assertEqual(row["state"], "installed")
+        self.assertNotIn("source", row)
+        self.assertEqual(asked, [])
+
+    def test_a_fallback_that_is_not_callable_is_refused(self):
+        with self.assertRaises(ValueError):
+            package_read.read_states(["bash"], lambda argv: (0, "", ""), fallback="dpkg")
+
+    def test_read_states_carries_the_fallback_for_every_name(self):
+        rows = package_read.read_states(["bash", "gimp"], self.failing,
+                                        self.dpkg_says("install ok installed"))
+        self.assertEqual([row["state"] for row in rows], ["installed", "installed"])
+
+    def test_dpkg_saying_no_packages_found_is_not_installed_on_this_machine(self):
+        # dpkg's "no packages found matching X" is an answer about this machine,
+        # which is the owner's question, so it must not be flattened into unknown.
+        row = package_read.read_one(
+            "adb", self.failing,
+            lambda argv: (1, "", "dpkg-query: no packages found matching adb"))
+        self.assertEqual(row["state"], "missing")
+        self.assertEqual(row["source"], "dpkg")
+        self.assertIn("because", row)
+
+    def test_a_dpkg_failure_without_that_answer_stays_unknown(self):
+        row = package_read.read_one("adb", self.failing, lambda argv: (1, "", "permission denied"))
+        self.assertEqual(row["state"], "unknown")

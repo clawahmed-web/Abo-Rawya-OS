@@ -35,11 +35,18 @@ def machine_runner(argv, timeout=TIMEOUT_SECONDS):
     return done.returncode, done.stdout or "", done.stderr or ""
 
 
-def screen_for(names, runner=None):
-    """The programs screen for these names, read fresh from the machine."""
+def screen_for(names, runner=None, fallback=None):
+    """The programs screen for these names, read fresh from the machine.
+
+    Two readers, because one is not enough on a machine whose package cache is
+    broken: the cache answers what the source offers, and dpkg answers what is
+    actually installed. A program is only "unknown" when both say nothing.
+    """
     if runner is None:
         runner = machine_runner
-    return programs_view.screen(package_read.read_states(list(names), runner))
+    if fallback is None:
+        fallback = machine_runner
+    return programs_view.screen(package_read.read_states(list(names), runner, fallback))
 
 
 def build(names, theme=None, runner=None):
@@ -48,7 +55,7 @@ def build(names, theme=None, runner=None):
     import programs_ui
     from PyQt6.QtWidgets import QScrollArea
 
-    widget = programs_ui.build(screen_for(names, runner=runner))
+    widget = programs_ui.build(screen_for(names, runner=runner, fallback=runner))
     if theme is not None:
         widget.setStyleSheet(app_chrome.glass_qss(theme))
     area = QScrollArea()
