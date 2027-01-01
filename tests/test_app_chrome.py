@@ -3,6 +3,13 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "config/includes.chroot/usr/lib/abo-rawya"))
 from app_chrome import bar_height, clock_text, cover_fit, drag_offset, title_for
 
+try:
+    import PyQt6.QtWidgets  # noqa: F401
+    HAVE_QT = True
+except ImportError:
+    HAVE_QT = False
+NEEDS_QT = "PyQt6 is not installed on this runner"
+
 
 class Title(unittest.TestCase):
     def test_app_and_page(self):
@@ -83,6 +90,27 @@ class Clock(unittest.TestCase):
         self.assertEqual(clock_text(self._moment(0, 0)), "12:00 AM")
         self.assertEqual(clock_text(self._moment(9, 5), arabic=True), "٩:٠٥ ص")
         self.assertEqual(clock_text(self._moment(15, 40), arabic=True), "٣:٤٠ م")
+
+    @unittest.skipUnless(HAVE_QT, NEEDS_QT)
+    def test_the_title_bar_clock_asks_the_language_instead_of_forcing_latin(self):
+        import datetime
+        import localization
+        from PyQt6.QtWidgets import QApplication
+        from app_chrome_ui import TitleBar
+        # Kept in a name: an application nobody holds is collected and the next
+        # widget creation aborts the interpreter.
+        application = QApplication.instance() or QApplication([])
+        self.assertIsNotNone(application)
+        moment = datetime.datetime(2026, 1, 2, 9, 5)
+        real = localization.load_language
+        localization.load_language = lambda: "ar"
+        try:
+            bar = TitleBar("أبو راوي", "البرامج")
+            bar.tick()
+        finally:
+            localization.load_language = real
+        self.assertTrue(bar.clock.text().endswith("ص"))
+        self.assertTrue(bar.clock.text()[0] in "٠١٢٣٤٥٦٧٨٩")
 
     def test_a_clock_needs_a_time(self):
         with self.assertRaises(ValueError):

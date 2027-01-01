@@ -89,24 +89,71 @@ class Reading(unittest.TestCase):
 class Page(unittest.TestCase):
     def test_the_page_is_a_scroll_area_holding_the_screen(self):
         runner = runner_for({"bash": (0, INSTALLED, "")})
-        area = programs_page.build(["bash"], runner=runner)
+        area = programs_page.build(["bash"], runner=runner, language="en")
         self.assertIsInstance(area, QScrollArea)
         self.assertEqual(area.page.header.text(), "1 program — 1 installed")
 
     def test_the_page_holds_no_button(self):
         runner = runner_for({"bash": (0, INSTALLED, "")})
-        self.assertEqual(programs_page.build(["bash"], runner=runner).findChildren(QPushButton), [])
+        self.assertEqual(programs_page.build(["bash"], runner=runner,
+                                             language="en").findChildren(QPushButton), [])
 
     def test_the_theme_is_applied_when_one_is_given(self):
         import themes
         runner = runner_for({"bash": (0, INSTALLED, "")})
-        area = programs_page.build(["bash"], theme=themes.AURORA, runner=runner)
+        area = programs_page.build(["bash"], theme=themes.AURORA, runner=runner, language="en")
         self.assertIn("background", area.page.styleSheet())
 
     def test_no_names_is_an_empty_screen_not_an_error(self):
-        area = programs_page.build([], runner=runner_for({}))
+        area = programs_page.build([], runner=runner_for({}), language="en")
         self.assertEqual(area.page.header.text(), "0 programs")
         self.assertEqual(area.page.rows, [])
+
+
+class Language(unittest.TestCase):
+    """A page opened in an Arabic window answers in Arabic, not in English."""
+
+    def test_the_words_follow_the_language_it_is_given(self):
+        runner = runner_for({"bash": (0, INSTALLED, "")})
+        area = programs_page.build(["bash"], runner=runner, language="ar")
+        self.assertEqual(area.page.header.text(), "برنامج واحد — ١ مثبّتة")
+        self.assertEqual(area.page.rows[0].state_label.text(), "مثبّت")
+
+    def test_without_a_language_it_asks_the_one_module_that_owns_it(self):
+        # Not a second opinion about the language: the page reads the owner.
+        import localization
+        runner = runner_for({"bash": (0, INSTALLED, "")})
+        asked = []
+        real = localization.load_language
+
+        def fake():
+            asked.append(True)
+            return "ar"
+
+        localization.load_language = fake
+        try:
+            area = programs_page.build(["bash"], runner=runner)
+        finally:
+            localization.load_language = real
+        self.assertEqual(asked, [True])
+        self.assertEqual(area.page.rows[0].state_label.text(), "مثبّت")
+
+    def test_the_shell_hands_the_page_the_window_language(self):
+        import hub_shell
+        seen = {}
+        import programs_page as page
+        real = page.build
+
+        def fake(names, theme=None, runner=None, language=None):
+            seen["language"] = language
+            return real(names, theme=theme, runner=runner, language=language)
+
+        page.build = fake
+        try:
+            hub_shell.programs_page()
+        finally:
+            page.build = real
+        self.assertEqual(seen["language"], hub_shell.current_language())
 
 
 if __name__ == "__main__":
