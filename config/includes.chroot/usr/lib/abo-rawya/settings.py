@@ -11,6 +11,8 @@ from install_profiles_ui import InstallationModes
 from defense_lab_ui import DefensiveLab
 from storage_preflight_ui import StoragePreflightDialog
 from localization import apply_font,LANGUAGES,translate,label,load_language,apply_direction,is_rtl,bridge as _bridge,localize
+import language_choice
+import localization
 from subprocess import TimeoutExpired
 def _t(text):
     return _bridge(text,load_language())
@@ -36,7 +38,10 @@ class Settings(QWidget):
         self.size=QSpinBox();self.size.setRange(48,180);self.size.setSuffix(" px")
         self.speed=QDoubleSpinBox();self.speed.setRange(.2,2);self.speed.setSingleStep(.1)
         self.language_choice=QComboBox()
-        for code,name in LANGUAGES.items():self.language_choice.addItem(name,code)
+        # The menu lists every display language Windows carries, from the module
+        # that owns the list, not from this window's own short table. The stored
+        # value is the language, so ar-SA and ar-EG are one choice, not two.
+        for offer in language_choice.offers():self.language_choice.addItem(offer["name"],offer["code"])
         form.addRow(_t("Language"),self.language_choice)
         for text,widget in (("Mascot enabled",self.mascot),("Top bubble enabled",self.bubble),("Reduced motion",self.motion),("Mascot size",self.size),("Movement speed",self.speed)):form.addRow(_t(text),widget)
         self.file_manager=QComboBox()
@@ -62,7 +67,9 @@ class Settings(QWidget):
         apply_direction(self,code)
         return code
     def retranslate(self):
-        code=self.language_choice.currentData() or self.language
+        # The menu carries every display language; the catalogue speaks the two it
+        # carries, so the tag is reduced to its language before any word is asked for.
+        code=localization.normalize(language_choice.base(self.language_choice.currentData() or self.language))
         self.setWindowTitle(translate("settings_title",code))
         self.intro.setText(translate("settings_intro",code))
         for text,widget in (("Mascot enabled",self.mascot),("Top bubble enabled",self.bubble),("Reduced motion",self.motion),("Mascot size",self.size),("Movement speed",self.speed)):

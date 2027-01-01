@@ -12,7 +12,13 @@ import re
 
 from PyQt6.QtCore import Qt
 
-RTL_LANGUAGES = frozenset({"ar", "he", "fa", "ur"})
+import language_choice
+
+# Direction is one question with one owner: `language_choice` holds the list of
+# right-to-left languages. This set stays for callers that imported it here.
+RTL_LANGUAGES = frozenset(
+    tag.split("-")[0] for tag, _ in language_choice.WINDOWS
+    if language_choice.direction(tag) == language_choice.RTL)
 # A string made of these stays left to right even inside an Arabic window.
 _LEFT_TO_RIGHT_PREFIXES = ("/", "~", "http://", "https://", "file://", "C:\\", "./", "../")
 _VERSION = re.compile(r"^v?\d+(\.\d+)+([-.+][0-9A-Za-z.-]+)?$")
@@ -20,11 +26,15 @@ _DIGEST = re.compile(r"^[0-9a-fA-F]{32,128}$")
 
 
 def direction_for(language):
-    """Return the layout direction for a language name."""
+    """Return the layout direction for a language, asked of its owner."""
     if not isinstance(language, str):
         raise ValueError("the language must be text")
-    return Qt.LayoutDirection.RightToLeft if language.strip().lower() in RTL_LANGUAGES \
-        else Qt.LayoutDirection.LeftToRight
+    try:
+        right_to_left = language_choice.is_rtl(language)
+    except ValueError:
+        # A language nobody carries reads left to right, as it always did here.
+        right_to_left = False
+    return Qt.LayoutDirection.RightToLeft if right_to_left else Qt.LayoutDirection.LeftToRight
 
 
 def keeps_left_to_right(text):

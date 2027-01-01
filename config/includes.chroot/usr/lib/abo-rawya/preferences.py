@@ -7,6 +7,7 @@ from install_profiles import validate_selection
 from profile_lifecycle import FIELDS, read_state, change_state, ProfileStateError
 from favorites import validate_favorites,DEFAULT_FAVORITES
 from mascot_catalog import SPECIES, FORMS, DEFAULT_SPECIES, DEFAULT_FORM
+import language_choice
 DEFAULTS={"mascot_enabled":True,"reduced_motion":False,"mascot_size":96,"mascot_speed":1.0,"bubble_enabled":True,"theme":"aurora","mascot_species":DEFAULT_SPECIES,"mascot_form":DEFAULT_FORM,"home_width":50,"cursor_reactions":True,"auto_sleep":True,"behavior":Behavior().as_dict(),"favorites":list(DEFAULT_FAVORITES),"bubble_opacity":100,"file_manager":"dolphin","file_manager_setup_done":False,"installation_modes":[],"installation_modes_language":"en","installation_modes_language_set":False,"profile_revision":0,"profile_history":[],"interface_language":"en"}
 def config_path():
     return Path(os.environ.get("XDG_CONFIG_HOME",Path.home()/".config"))/"abo-rawya"/"preferences.json"
@@ -37,7 +38,10 @@ def validate(raw):
     except ValueError:pass
     if raw.get("installation_modes_language") in ("en","ar"):out["installation_modes_language"]=raw["installation_modes_language"]
     if type(raw.get("installation_modes_language_set")) is bool:out["installation_modes_language_set"]=raw["installation_modes_language_set"]
-    if raw.get("interface_language") in ("en","ar"):out["interface_language"]=raw["interface_language"]
+    # The language is validated by the module that owns the list, not by a pair
+    # written here: a choice the menu offers must survive being saved.
+    try:out["interface_language"]=language_choice.base(raw.get("interface_language"))
+    except ValueError:pass
     try:out.update(read_state(raw))
     except ProfileStateError:pass
     return out

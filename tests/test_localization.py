@@ -239,10 +239,12 @@ class BubbleArabicTests(unittest.TestCase):
 
         save_language("en")
         window = Settings()
-        index = window.language_choice.findData("ar")
+        index = window.language_choice.findData("ar-SA")
         self.assertGreaterEqual(index, 0)
         window.language_choice.setCurrentIndex(index)
         window.apply()
+        # The menu carries every display language, so the choice is stored as its
+        # tag; the catalogue reads it back as Arabic.
         self.assertEqual(load_language(), "ar")
         self.assertEqual(window.windowTitle(), "استوديو التصميم — الإعدادات")
         window.close()
