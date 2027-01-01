@@ -4,6 +4,22 @@ Geometry and text only. Nothing here creates a window, reads a file or touches
 a page's logic: the shell that owns the window asks these questions.
 """
 SEPARATOR = " — "
+
+# The see-through layer. The theme owns the base colours; this table owns only
+# how much of what is behind each surface shows through, in one place, so a
+# surface cannot end up half-glass and half-solid. The card and palette stay
+# dark on purpose: white text has to be readable on a light wallpaper too.
+GLASS = {
+    "backdrop": (10, 16, 32, 168),
+    "title_bar": (255, 255, 255, 16),
+    "card": (16, 24, 44, 150),
+    "card_border": (255, 255, 255, 55),
+    "bar": (10, 14, 28, 176),
+    "pill": (255, 255, 255, 26),
+    "hover_card": (10, 16, 32, 215),
+    "palette": (18, 26, 48, 235),
+    "scrim": (4, 8, 18, 140),
+}
 ARABIC_DIGITS = "٠١٢٣٤٥٦٧٨٩"
 
 
@@ -67,3 +83,96 @@ def cover_fit(image, screen):
         "size": (draw_w, draw_h),
         "offset": ((screen_w - draw_w) // 2, (screen_h - draw_h) // 2),
     }
+
+
+def glass_color(name, alpha=None):
+    """One RGBA tuple from the glass table, optionally with another alpha."""
+    if name not in GLASS:
+        raise ValueError("Unknown glass surface")
+    red, green, blue, opacity = GLASS[name]
+    if alpha is not None:
+        if type(alpha) is not int or not 0 <= alpha <= 255:
+            raise ValueError("An alpha is 0 to 255")
+        opacity = alpha
+    return (red, green, blue, opacity)
+
+
+def css_color(rgba):
+    """An RGBA tuple as the text a stylesheet reads."""
+    if not isinstance(rgba, tuple) or len(rgba) != 4:
+        raise ValueError("A colour is four numbers")
+    if not all(type(value) is int and 0 <= value <= 255 for value in rgba):
+        raise ValueError("A colour is four numbers from 0 to 255")
+    return "rgba(" + ",".join(str(value) for value in rgba) + ")"
+
+
+def hex_rgba(value, alpha=255):
+    """A theme colour (#rrggbb) as an RGBA tuple with the alpha we want."""
+    if not isinstance(value, str) or len(value) != 7 or not value.startswith("#"):
+        raise ValueError("A theme colour is #rrggbb")
+    if type(alpha) is not int or not 0 <= alpha <= 255:
+        raise ValueError("An alpha is 0 to 255")
+    try:
+        red, green, blue = (int(value[1:3], 16), int(value[3:5], 16), int(value[5:7], 16))
+    except ValueError as exc:
+        raise ValueError("A theme colour is #rrggbb") from exc
+    return (red, green, blue, alpha)
+
+
+def task_bar_height(height, minimum=40, maximum=56):
+    """A bottom bar that stays a strip on a short window."""
+    if type(height) is not int or height <= 0:
+        raise ValueError("A window height is a positive whole number")
+    if type(minimum) is not int or type(maximum) is not int or not 0 < minimum <= maximum:
+        raise ValueError("Bar limits are positive whole numbers")
+    return max(minimum, min(maximum, height // 14))
+
+
+def glass_qss(theme, radius=16):
+    """The stylesheet for the see-through surfaces, laid over the theme's own.
+
+    Read-only: the theme still decides the text colour and the corner radius;
+    this only replaces the solid fills with the alphas from `GLASS`.
+    """
+    if not hasattr(theme, "text") or not hasattr(theme, "radius"):
+        raise ValueError("Glass needs a theme")
+    corner = max(6, min(int(getattr(theme, "radius", radius)), 22))
+    card = css_color(glass_color("card"))
+    edge = css_color(glass_color("card_border"))
+    bar = css_color(glass_color("title_bar"))
+    dialog = css_color(glass_color("palette"))
+    card_glass = css_color(glass_color("hover_card"))
+    chosen = css_color(hex_rgba(getattr(theme, "accent", "#5147ab"), 200))
+    return (
+        # Labels keep the theme's text colour but must not paint a box: an opaque
+        # label on a glass surface reads as a solid patch around the words.
+        "QLabel{background:transparent;}"
+        # Text on a glass window has to stay readable over a light wallpaper, so
+        # the muted lines are a bright grey with a dark edge, not a pale one.
+        "#Muted{color:rgba(216,226,244,235);}"
+        "#H1,#H2{color:rgba(255,255,255,246);}"
+        "#Value{color:rgba(255,255,255,250);}"
+        "#TitleBar{background:" + bar + ";border:0;"
+        "border-top-left-radius:" + str(corner) + "px;"
+        "border-top-right-radius:" + str(corner) + "px;}"
+        "#Card{background:" + card + ";border:1px solid " + edge + ";"
+        "border-radius:" + str(corner) + "px;}"
+        "#Card:hover{border:1px solid rgba(255,255,255,110);}"
+        "#HoverCard{background:" + card_glass + ";border:1px solid " + edge + ";"
+        "border-radius:" + str(corner) + "px;}"
+        # The bar and its pills paint their own capsules; the theme must not paint
+        # a solid box behind them.
+        "#FloatingBar,#BarRow,#BarPill{background:transparent;}"
+        "#HoverCard QWidget{background:transparent;}"
+        "#BarClock{color:rgba(235,242,255,170);}"
+        "#BarValue{color:rgba(255,255,255,240);}"
+        "#BarMark{background:rgba(255,255,255,34);border-radius:15px;"
+        "color:rgba(255,255,255,240);}"
+        "#Palette{background:" + dialog + ";border:1px solid " + edge + ";"
+        "border-radius:" + str(corner) + "px;}"
+        "#Palette QLineEdit{background:rgba(255,255,255,26);"
+        "border:1px solid rgba(255,255,255,60);border-radius:10px;padding:9px;}"
+        "#Palette QListWidget{background:transparent;border:0;}"
+        "#Palette QListWidget::item{padding:7px;border-radius:8px;}"
+        "#Palette QListWidget::item:selected{background:" + chosen + ";}"
+    )
