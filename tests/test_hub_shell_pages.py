@@ -59,6 +59,28 @@ class PageTests(unittest.TestCase):
         finally:
             window.deleteLater()
 
+    def test_the_palette_offers_the_programs_page(self):
+        ids = [entry.id for entry in hub_shell.entries()]
+        self.assertIn("page:programs", ids)
+
+    def test_choosing_the_programs_page_shows_it_and_no_button(self):
+        window = self.shell()
+        try:
+            window.choose("page:programs")
+            self.assertEqual(window.page, "programs")
+            self.assertEqual(window.panel.findChildren(QPushButton), [])
+        finally:
+            window.deleteLater()
+
+    def test_the_programs_page_is_left_the_same_way_the_hardware_page_is(self):
+        window = self.shell()
+        try:
+            window.choose("page:programs")
+            window.show_cards()
+            self.assertIsNone(window.page)
+        finally:
+            window.deleteLater()
+
     def test_the_page_offers_no_button_that_could_change_a_driver(self):
         window = self.shell()
         try:
