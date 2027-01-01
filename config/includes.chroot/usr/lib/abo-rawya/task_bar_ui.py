@@ -330,6 +330,12 @@ class BarRow(QWidget):
 
     def set_clock(self, text):
         self.clock.setText(text)
+        self.clock.adjustSize()
+        # The clock is part of the bar's width, and it changes every minute: a bar
+        # measured against the old text keeps a width its own clock no longer fits.
+        clock_room = self.clock.fontMetrics().horizontalAdvance(text or "00:00 AM") + 12
+        self.natural = (sum(self._widths) + 9 * max(0, len(self._widths) - 1)
+                        + clock_room + self.mark.width() + 18)
 
     def paintEvent(self, event):
         painter = QPainter(self)
@@ -405,9 +411,21 @@ class FloatingBar(QWidget):
     def _place(self):
         wanted = self.row.natural + self._chrome()
         limit = getattr(self, "_max_width", None)
+        if limit is None:
+            # Nobody told the bar its room, so the window is the limit: a bar that
+            # grows past the window loses its own clock at the edge.
+            parent = self.parentWidget()
+            limit = None if parent is None else max(240, parent.width() - 40)
         width = wanted if limit is None else min(wanted, limit)
         if width != self.width():
             self.setFixedWidth(width)
+        # A width that changed after the window placed the bar leaves it off-centre,
+        # and the end that falls outside is the clock. The bar keeps itself centred.
+        parent = self.parentWidget()
+        if parent is not None and parent.width() > 0:
+            centred = (parent.width() - self.width()) // 2
+            if self.x() != centred:
+                self.move(centred, self.y())
         self.row.setGeometry(0, CARD_SPACE, self.width(), BAR_HEIGHT)
         self.row.trim(self._room())
         self.card.setGeometry(0, 0, self.card.width(), CARD_SPACE)
@@ -469,6 +487,9 @@ class FloatingBar(QWidget):
                 widget.ring._pill = pill
                 widget.ring.update()
         self.row.set_clock(owner.clock_label(self._now()))
+        # A longer clock takes room from the capsules: measure again after it is set,
+        # or the bar keeps a width it can no longer fit inside.
+        self._place()
         if self.card.isVisible() and self._hovered is not None:
             self._fill_card(self._hovered)
         return pills
