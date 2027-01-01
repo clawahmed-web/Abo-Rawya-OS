@@ -24,6 +24,7 @@ except Exception:  # pragma: no cover - only when the hub cannot load here
     HUB_APPS = {}
 
 PAGES = (
+    ("page:hardware", "العتاد والتعريفات", ("hardware", "drivers", "pci")),
     ("page:settings", "الإعدادات", ("settings", "preferences")),
     ("page:health", "صحة النظام", ("health",)),
     ("page:log", "سجل التشغيل", ("log", "navlog")),
@@ -93,6 +94,7 @@ class Shell(chrome_ui.ChromeWindow):
         theme = themes.AURORA
         self.setStyleSheet(theme.stylesheet() + chrome.glass_qss(theme))
         self._entries = entries()
+        self.page = None
         self.panel = home_cards_ui_panel()
         self.body.addWidget(self.panel)
         self.bar = task_bar_ui.FloatingBar(self)
@@ -137,6 +139,9 @@ class Shell(chrome_ui.ChromeWindow):
                                       executor=self._run)
 
     def _run(self, entry):
+        if entry.id == "page:hardware":
+            self.show_hardware()
+            return "فتح: " + entry.label
         if entry.id == "cmd:refresh":
             self.refresh()
             return "تم التحديث"
@@ -146,11 +151,55 @@ class Shell(chrome_ui.ChromeWindow):
 
     def refresh(self):
         self.body.removeWidget(self.panel)
+        self.panel.hide()
+        self.panel.deleteLater()
+        if self.page == "hardware":
+            self.panel = hardware_page(themes.AURORA)
+        else:
+            self.panel = home_cards_ui_panel()
+        self.body.addWidget(self.panel)
+
+    def show_hardware(self):
+        """The hardware page: the panel `hardware_view` answers, drawn by its own module."""
+        self.body.removeWidget(self.panel)
+        self.panel.hide()
+        self.panel.deleteLater()
+        self.panel = hardware_page(themes.AURORA)
+        self.page = "hardware"
+        self.body.addWidget(self.panel)
+        return self.panel
+
+    def show_cards(self):
+        """Back to the cards; the hardware page is only a reading and can be left any time."""
+        self.body.removeWidget(self.panel)
+        self.panel.hide()
         self.panel.deleteLater()
         self.panel = home_cards_ui_panel()
+        self.page = None
         self.body.addWidget(self.panel)
+        return self.panel
 
 
 def home_cards_ui_panel():
     import home_cards_ui
     return home_cards_ui.CardsPanel(cards(), readers())
+
+
+def hardware_page(theme=None):
+    """The hardware panel for this machine, read fresh every time it is opened.
+
+    A machine can report more devices than a window can hold, so the page scrolls
+    rather than cutting the last devices off.
+    """
+    import hardware_panel_ui
+    import hardware_view
+    from PyQt6.QtWidgets import QScrollArea
+    panel = hardware_panel_ui.build(hardware_view.screen(), theme=theme)
+    area = QScrollArea()
+    area.setObjectName("PageScroll")
+    area.setWidgetResizable(True)
+    area.setFrameShape(QScrollArea.Shape.NoFrame)
+    area.setStyleSheet("#PageScroll,#PageScroll > QWidget > QWidget{background:transparent;}")
+    area.setWidget(panel)
+    area.panel = panel
+    return area
