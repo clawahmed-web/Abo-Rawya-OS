@@ -75,17 +75,14 @@ class Clock(unittest.TestCase):
         import datetime
         return datetime.datetime(2027, 1, 1, hour, minute)
 
-    def test_morning_is_sa(self):
-        self.assertEqual(clock_text(self._moment(9, 5)), "٩:٠٥ ص")
-
-    def test_afternoon_is_ma(self):
-        self.assertEqual(clock_text(self._moment(15, 40)), "٣:٤٠ م")
-
-    def test_midnight_is_twelve(self):
-        self.assertEqual(clock_text(self._moment(0, 0)), "١٢:٠٠ ص")
-
-    def test_latin_digits_when_asked(self):
-        self.assertEqual(clock_text(self._moment(15, 40), arabic=False), "3:40 م")
+    def test_the_clock_follows_the_language(self):
+        # English by default: Latin digits with AM/PM. Arabic is a choice and keeps
+        # the Arabic-Indic digits and ص/م.
+        self.assertEqual(clock_text(self._moment(9, 5)), "9:05 AM")
+        self.assertEqual(clock_text(self._moment(15, 40)), "3:40 PM")
+        self.assertEqual(clock_text(self._moment(0, 0)), "12:00 AM")
+        self.assertEqual(clock_text(self._moment(9, 5), arabic=True), "٩:٠٥ ص")
+        self.assertEqual(clock_text(self._moment(15, 40), arabic=True), "٣:٤٠ م")
 
     def test_a_clock_needs_a_time(self):
         with self.assertRaises(ValueError):

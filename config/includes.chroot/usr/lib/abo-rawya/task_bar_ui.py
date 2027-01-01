@@ -94,13 +94,27 @@ class PillWidget(QWidget):
         font.setPixelSize(14)
         font.setBold(True)
         self.value.setFont(font)
-        row.addWidget(self.value)
+        # The reading reads in the order the language reads: English puts the name
+        # first ("Memory 1.6 GB free"), Arabic puts the number first.
+        import localization
+        from PyQt6.QtCore import Qt as _Qt
+        english = localization.load_language() != "ar"
+        # The capsule itself follows the language too, so the reading is not laid
+        # out right to left inside a left-to-right window.
+        self.setLayoutDirection(_Qt.LayoutDirection.LeftToRight if english
+                                else _Qt.LayoutDirection.RightToLeft)
+        if english:
+            row.removeWidget(self.value)
         self.name = QLabel(pill.label)
         self.name.setObjectName("BarName")
         name_font = QFont()
         name_font.setPixelSize(10)
         self.name.setFont(name_font)
-        row.addWidget(self.name)
+        if english:
+            row.addWidget(self.name)
+            row.addWidget(self.value)
+        else:
+            row.addWidget(self.name)
         self.caption = QLabel(pill.caption)
         self.caption.setObjectName("BarCaption")
         small = self.caption.font()
@@ -226,7 +240,11 @@ class BarRow(QWidget):
         super().__init__(parent)
         self.setObjectName("BarRow")
         self.setFixedHeight(BAR_HEIGHT)
-        self.setLayoutDirection(Qt.LayoutDirection.RightToLeft)
+        # The bar reads in the language's direction: the mark leads, the clock trails.
+        import localization
+        self.setLayoutDirection(Qt.LayoutDirection.RightToLeft
+                                if localization.load_language() == "ar"
+                                else Qt.LayoutDirection.LeftToRight)
         row = QHBoxLayout(self)
         row.setContentsMargins(26, 8, 16, 8)
         row.setSpacing(9)
@@ -245,6 +263,7 @@ class BarRow(QWidget):
         clock_font.setPixelSize(13)
         self.clock.setFont(clock_font)
         row.addStretch(1)
+        row.addSpacing(12)
         row.addWidget(self.clock)
 
     def set_pills(self, pills, on_hover):
@@ -269,7 +288,11 @@ class BarRow(QWidget):
         # The width the bar wants, before anything is left out, so the window can
         # give it that room and only then decide what does not fit.
         self._widths = [widget.width() for widget in self.pills]
-        self.natural = sum(self._widths) + 9 * max(0, len(self._widths) - 1)
+        # The clock and the mark are part of the bar's width too: a bar measured
+        # without them runs the last capsule into the clock.
+        clock_room = self.clock.fontMetrics().horizontalAdvance(self.clock.text() or "00:00 AM") + 12
+        self.natural = (sum(self._widths) + 9 * max(0, len(self._widths) - 1)
+                        + clock_room + self.mark.width() + 18)
         return self.pills
 
     def trim(self, room):

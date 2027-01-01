@@ -53,7 +53,8 @@ class TitleBar(QWidget):
     def __init__(self, app_name, page="", parent=None):
         super().__init__(parent)
         self.setObjectName("TitleBar")
-        self.setLayoutDirection(Qt.LayoutDirection.RightToLeft)
+        # The title bar takes the window's direction instead of forcing one, so an
+        # English window puts the name on the left and the buttons on the right.
         self.setFixedHeight(chrome.bar_height(900))
         row = QHBoxLayout(self)
         row.setContentsMargins(14, 6, 10, 6)
@@ -109,6 +110,25 @@ class WallpaperLayer(QWidget):
         self._pixmap = QPixmap(picture) if picture else None
         self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)
 
+    def set_picture(self, pixmap):
+        """Put a picture behind the window (a test or the desktop chooser does this)."""
+        self._pixmap = QPixmap(pixmap) if pixmap is not None else None
+        self.update()
+
+    def picture(self):
+        """The wallpaper as it is drawn in this window, or None when there is none.
+
+        The glass asks for this: what it blurs has to be the pixels the window
+        actually paints behind the panel, not some other copy of the picture.
+        """
+        if self._pixmap is None or self._pixmap.isNull() or self.width() <= 0:
+            return None
+        fit = chrome.cover_fit((self._pixmap.width(), self._pixmap.height()),
+                               (self.width(), self.height()))
+        return self._pixmap.scaled(fit["size"][0], fit["size"][1],
+                                   Qt.AspectRatioMode.IgnoreAspectRatio,
+                                   Qt.TransformationMode.SmoothTransformation)
+
     def paintEvent(self, event):
         painter = QPainter(self)
         if self._pixmap is None or self._pixmap.isNull():
@@ -148,7 +168,12 @@ class ChromeWindow(QWidget):
         # glass layers. Windows also wants a blur-behind call for acrylic; that is
         # in `enable_blur_behind` and is not available on every platform.
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground, True)
-        self.setLayoutDirection(Qt.LayoutDirection.RightToLeft)
+        # The language decides the direction of the whole window, not just the words:
+        # title, window buttons, scrollbars and column order all follow it.
+        import localization
+        right_to_left = localization.load_language() == "ar"
+        self.setLayoutDirection(Qt.LayoutDirection.RightToLeft if right_to_left
+                                else Qt.LayoutDirection.LeftToRight)
         self.backdrop = Backdrop(parent=self)
         self.wallpaper = WallpaperLayer(picture, self)
         self.title_bar = TitleBar(app_name, page, self)

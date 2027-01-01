@@ -25,17 +25,24 @@ GLASS = {
 ARABIC_DIGITS = "٠١٢٣٤٥٦٧٨٩"
 
 
-def clock_text(moment, arabic=True):
-    """A short local clock line: 12-hour, with ص or م, never a frozen string."""
+def clock_text(moment, arabic=None):
+    """A short local clock line: 12-hour, in the language the interface is in."""
     if not hasattr(moment, "hour") or not hasattr(moment, "minute"):
         raise ValueError("A clock reads a time")
+    if arabic is None:
+        try:
+            import localization
+            arabic = localization.load_language() == "ar"
+        except Exception:
+            arabic = False
     if type(arabic) is not bool:
         raise ValueError("Arabic digits is yes or no")
     hour = moment.hour % 12 or 12
     text = str(hour) + ":" + str(moment.minute).zfill(2)
     if arabic:
         text = "".join(ARABIC_DIGITS[int(ch)] if ch.isdigit() else ch for ch in text)
-    return text + (" ص" if moment.hour < 12 else " م")
+        return text + (" ص" if moment.hour < 12 else " م")
+    return text + (" AM" if moment.hour < 12 else " PM")
 
 
 def title_for(app_name, page=""):
@@ -166,8 +173,8 @@ def glass_qss(theme, radius=16):
         "#WindowButton:hover{background:rgba(255,255,255,30);border-radius:6px;}"
         # Scrollbars are part of the window too: a thin translucent handle on no
         # track, with no arrows, instead of the desktop's grey trough.
-        "QScrollBar:vertical{background:transparent;width:10px;margin:4px 2px;}"
-        "QScrollBar::handle:vertical{background:rgba(255,255,255,58);"
+        "QScrollBar:vertical{background:transparent;width:12px;margin:4px 3px;}"
+        "QScrollBar::handle:vertical{background:rgba(255,255,255,120);"
         "border-radius:5px;min-height:40px;}"
         "QScrollBar::handle:vertical:hover{background:rgba(255,255,255,105);}"
         "QScrollBar:horizontal{background:transparent;height:10px;margin:2px 4px;}"

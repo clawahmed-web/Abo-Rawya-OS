@@ -18,6 +18,15 @@ FACTS = {
 }
 
 
+class LanguageTests(unittest.TestCase):
+    def test_the_bar_speaks_the_language_it_is_given(self):
+        self.assertEqual(owner.labels("en")["memory"], "Memory")
+        self.assertEqual(owner.labels("ar")["memory"], "الذاكرة")
+
+    def test_english_is_what_you_get_by_default(self):
+        self.assertEqual(owner.labels()["free"], "free")
+
+
 class WordingTests(unittest.TestCase):
     def test_a_size_keeps_one_decimal_below_a_hundred(self):
         self.assertEqual(owner.gb(15.4), "15.4 GB")
@@ -65,9 +74,9 @@ class WordingTests(unittest.TestCase):
 
     def test_the_clock_is_weekday_then_day_then_time(self):
         moment = datetime.datetime(2027, 1, 1, 16, 29)
-        self.assertEqual(owner.clock_label(moment), "الجمعة 1 · 4:29 م")
+        self.assertEqual(owner.clock_label(moment), "Friday 1 · 4:29 PM")
         midnight = datetime.datetime(2027, 1, 4, 0, 5)
-        self.assertEqual(owner.clock_label(midnight), "الاثنين 4 · 12:05 ص")
+        self.assertEqual(owner.clock_label(midnight), "Monday 4 · 12:05 AM")
 
     def test_the_clock_needs_a_time(self):
         with self.assertRaises(ValueError):
@@ -134,7 +143,7 @@ class PillTests(unittest.TestCase):
 
     def test_every_pill_says_what_its_number_is(self):
         pills = owner.pills(FACTS)
-        self.assertEqual([pill.caption for pill in pills], ["فاضي", "مستخدم", "فاضي"])
+        self.assertEqual([pill.caption for pill in pills], ["free", "used", "free"])
 
     def test_the_card_lists_real_rows(self):
         pill = owner.pills(FACTS)[0]
@@ -148,7 +157,7 @@ class PillTests(unittest.TestCase):
                      battery_percent=40, charging=True, brightness_percent=70)
         by_id = {pill.id: pill for pill in owner.pills(facts)}
         title, rows = owner.card_for(by_id["network"], facts)
-        self.assertEqual(title, "الشبكة")
+        self.assertEqual(title, "Network")
         self.assertIn(("نزول", "2 KB/s"), rows)
         self.assertIn(("الواجهة", "eth0"), rows)
         title, rows = owner.card_for(by_id["battery"], facts)
@@ -205,7 +214,7 @@ class BarWidgetTests(unittest.TestCase):
             bar.set_room(1800)
             bar._place()
             names = [widget.name.text() for widget in bar.row.pills]
-            self.assertEqual(names[:3], ["الذاكرة", "المعالج", "القرص"])
+            self.assertEqual(names[:3], ["Memory", "CPU", "Disk"])
         finally:
             bar.deleteLater()
 
@@ -333,3 +342,20 @@ class BarWidgetTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class CpuWindow(unittest.TestCase):
+    """A CPU share is only reported when the window is long enough to mean something."""
+
+    def test_two_readings_a_moment_apart_are_not_a_percentage(self):
+        import system_status
+        # One jiffy of noise would read as 100% busy; it must read as unknown.
+        self.assertIsNone(system_status.cpu_percent((100, 1000), (101, 1001)))
+
+    def test_a_long_enough_window_is_a_percentage(self):
+        import system_status
+        self.assertEqual(system_status.cpu_percent((100, 1000), (150, 1100)), 50)
+
+    def test_a_window_that_did_not_move_is_unknown(self):
+        import system_status
+        self.assertIsNone(system_status.cpu_percent((100, 1000), (100, 1000)))
