@@ -33,7 +33,7 @@ def screen(*rows):
 class Header(unittest.TestCase):
     def test_the_header_is_the_one_the_view_model_wrote(self):
         built = ui.build(screen(row("firefox", "installed"), row("inkscape", "unknown")))
-        self.assertEqual(built.header.text(), "برنامجين — ١ مثبّتة — ١ مش معروف")
+        self.assertEqual(built.header.text(), "2 programs — 1 installed — 1 unknown")
 
     def test_the_screen_reads_right_to_left(self):
         built = ui.build(screen(row("firefox", "installed")))
@@ -74,7 +74,7 @@ class Rows(unittest.TestCase):
 
     def test_an_empty_list_is_a_header_and_no_rows(self):
         built = ui.build(screen())
-        self.assertEqual(built.header.text(), "٠ برنامج")
+        self.assertEqual(built.header.text(), "0 programs")
         self.assertEqual(built.rows, [])
 
 
