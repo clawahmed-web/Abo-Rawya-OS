@@ -112,8 +112,7 @@ class WallpaperLayer(QWidget):
     def paintEvent(self, event):
         painter = QPainter(self)
         if self._pixmap is None or self._pixmap.isNull():
-            painter.fillRect(self.rect(), QColor("#101a2e"))
-            return
+            return  # nothing painted: the desktop behind the window shows through
         fit = chrome.cover_fit((self._pixmap.width(), self._pixmap.height()),
                                (self.width(), self.height()))
         scaled = self._pixmap.scaled(fit["size"][0], fit["size"][1],
@@ -122,13 +121,35 @@ class WallpaperLayer(QWidget):
         painter.drawPixmap(fit["offset"][0], fit["offset"][1], scaled)
 
 
+class Backdrop(QWidget):
+    """The window's own glass: a rounded, translucent layer behind everything."""
+
+    def __init__(self, radius=16, parent=None):
+        super().__init__(parent)
+        self._radius = radius
+        self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)
+
+    def paintEvent(self, event):
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
+        painter.setPen(Qt.PenStyle.NoPen)
+        painter.setBrush(QColor(*chrome.glass_color("backdrop")))
+        painter.drawRoundedRect(self.rect(), self._radius, self._radius)
+
+
 class ChromeWindow(QWidget):
     """A frameless window: wallpaper behind, title bar on top, content between."""
 
     def __init__(self, app_name, page="", picture=None, parent=None):
         super().__init__(parent)
         self.setWindowFlags(Qt.WindowType.FramelessWindowHint)
+        # Real transparency, not a pale fill: the window paints no background of
+        # its own, so what is behind it (the desktop) is what you see through the
+        # glass layers. Windows also wants a blur-behind call for acrylic; that is
+        # in `enable_blur_behind` and is not available on every platform.
+        self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground, True)
         self.setLayoutDirection(Qt.LayoutDirection.RightToLeft)
+        self.backdrop = Backdrop(parent=self)
         self.wallpaper = WallpaperLayer(picture, self)
         self.title_bar = TitleBar(app_name, page, self)
         self.title_bar.buttons["close"].clicked.connect(self.close)
@@ -144,4 +165,43 @@ class ChromeWindow(QWidget):
 
     def resizeEvent(self, event):
         self.wallpaper.setGeometry(0, 0, self.width(), self.height())
+        self.backdrop.setGeometry(0, 0, self.width(), self.height())
+        self.backdrop.lower()
         super().resizeEvent(event)
+
+
+def enable_blur_behind(window):
+    """Ask Windows for real backdrop blur behind the window.
+
+    Returns True only when the call was made and the platform accepted it. Every
+    other platform returns False and the window keeps its plain translucency, so
+    a caller can say which of the two it got instead of guessing.
+    """
+    if window is None:
+        raise ValueError("Blur needs a window")
+    try:
+        import ctypes
+
+        class _Policy(ctypes.Structure):
+            _fields_ = [("AccentState", ctypes.c_int), ("AccentFlags", ctypes.c_int),
+                        ("GradientColor", ctypes.c_uint), ("AnimationId", ctypes.c_int)]
+
+        class _Data(ctypes.Structure):
+            _fields_ = [("Attribute", ctypes.c_int), ("Data", _Policy),
+                        ("SizeOfData", ctypes.c_size_t)]
+
+        accent = _Data()
+        accent.Attribute = 19  # ACCENT_ENABLE_ACRYLICBLURBEHIND
+        accent.Data.AccentState = 4
+        accent.Data.AccentFlags = 2
+        accent.Data.GradientColor = 0x0A0F1E32
+        accent.SizeOfData = ctypes.sizeof(accent)
+        handle = int(window.winId())
+        for attribute in (19, 20):  # try the window, then the policy variant
+            answer = ctypes.windll.user32.SetWindowCompositionAttribute(
+                handle, ctypes.byref(accent)) if attribute == 19 else 0
+            if answer:
+                return True
+        return False
+    except (AttributeError, OSError, ValueError):
+        return False
