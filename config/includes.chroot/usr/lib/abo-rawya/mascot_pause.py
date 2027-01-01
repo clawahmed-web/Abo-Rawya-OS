@@ -1,33 +1,28 @@
-"""When the mascot stops, why, and what it keeps doing.
+"""What the mascot is doing right now, said in Arabic for the panel.
 
-A mascot that keeps dancing through a game, or keeps watching in an incognito window,
-is a mascot the owner turns off for good. This module decides the pause from the
-signals it is given, and says plainly what a pause does and does not stop.
+`pause_rules` owns the decision: it is the one place that answers whether the mascot
+is paused, why, and what is open to it. This module is the panel's side of that same
+answer — the Arabic line the owner reads — and it decides nothing itself.
 
 The rules, and they are the whole design:
 
-* The owner's own pause wins. While it is on, nothing else lifts it and no signal
-  overrides it; only the owner turns it off.
-* A game, a fullscreen window, an incognito window, or a focus session pauses the
-  mascot by itself, and each one is named in the answer so the owner can see why it
-  went quiet.
-* Incognito also stops the observations. A paused mascot still gets no cursor or
-  window geometry in that mode, so nothing is watched while the owner thinks nothing
-  is.
-* A pause never stops the security side. Updates, scans and the record keep working,
-  and the answer says so, because "paused" must not read as "unprotected".
-* Nothing here reads a process list or a window. The caller hands in the signals.
+* One owner. Every answer here is `pause_rules.state` read back, so the two can never
+  disagree and no result depends on which module was asked first.
+* The owner's own pause is named as his, because a companion that went quiet on its
+  own and a companion he switched off are different things to a person.
+* The security side is reported as still running, so "paused" never reads as
+  "unprotected".
+* Nothing here reads a process list or a window. The caller hands in the facts.
 """
-MANUAL = "manual"
-GAME = "game"
-FULLSCREEN = "fullscreen"
-INCOGNITO = "incognito"
-FOCUS = "focus"
+import pause_rules as rules
 
-AUTOMATIC = (GAME, FULLSCREEN, INCOGNITO, FOCUS)
-SIGNALS = (MANUAL, GAME, FULLSCREEN, INCOGNITO, FOCUS)
-
-ALWAYS_ON = ("updates", "scans", "record")
+MANUAL = rules.MANUAL
+GAME = rules.GAME
+FULLSCREEN = rules.FULLSCREEN
+INCOGNITO = rules.INCOGNITO_FACT
+FOCUS = rules.FOCUS
+SIGNALS = rules.FACTS
+ALWAYS_ON = rules.ALWAYS_ON
 
 BAD_SIGNALS = "الإشارات لازم تكون قاموس."
 UNKNOWN_SIGNAL = "الإشارة «{}» مش معروفة."
@@ -37,52 +32,39 @@ PAUSED = "الماسك واقف: {}."
 RUNNING = "الماسك شغال."
 MANUAL_LINE = "الوقفة دي وقفتك إنت، ومحدش بيرفعها غيرك."
 
-
-def _signals(value):
-    if value is None:
-        return {}
-    if not isinstance(value, dict):
-        raise ValueError(BAD_SIGNALS)
-    checked = {}
-    for name, flag in value.items():
-        if name not in SIGNALS:
-            raise ValueError(UNKNOWN_SIGNAL.format(name))
-        if not isinstance(flag, bool):
-            raise ValueError(BAD_VALUE.format(name))
-        checked[name] = flag
-    return checked
+_WORDS = {
+    MANUAL: "وقفتك إنت",
+    GAME: "لعبة شغالة",
+    FULLSCREEN: "نافذة ملء الشاشة",
+    INCOGNITO: "وضع incognito",
+    FOCUS: "جلسة تركيز",
+}
 
 
 def reasons(signals=None):
     """Why the mascot is paused, the owner's own pause first."""
-    checked = _signals(signals)
-    found = [name for name in SIGNALS if checked.get(name)]
-    if MANUAL in found:
-        return [MANUAL]
-    return [name for name in found if name in AUTOMATIC]
+    return rules.reasons(signals or {})
 
 
 def state(signals=None):
-    """Whether the mascot is paused, why, and what a pause leaves running."""
-    found = reasons(signals)
-    paused = bool(found)
-    return {"paused": paused, "reasons": found,
-            "observations": not paused,
-            "still_running": list(ALWAYS_ON),
-            "reason": PAUSED.format("، ".join(found)) if paused else RUNNING}
+    """The panel's answer, read back from the one owner of the decision."""
+    answer = rules.state(signals or {})
+    found = answer["reasons"]
+    return {"paused": answer["paused"], "reasons": list(found),
+            "observations": answer["observe"],
+            "still_running": list(answer["still_running"]),
+            "reason": PAUSED.format("، ".join(_WORDS[name] for name in found))
+                      if found else RUNNING}
 
 
 def observations_allowed(signals=None):
     """Whether the mascot may notice the desktop right now."""
-    return not reasons(signals)
+    return rules.state(signals or {})["observe"]
 
 
 def resume_when(signals=None):
     """What has to clear before the mascot comes back by itself."""
-    found = reasons(signals)
-    if MANUAL in found:
-        return [MANUAL]
-    return list(found)
+    return reasons(signals)
 
 
 def describe(answer):
