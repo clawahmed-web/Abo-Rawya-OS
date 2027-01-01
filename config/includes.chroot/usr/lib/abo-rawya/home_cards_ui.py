@@ -10,9 +10,13 @@ from PyQt6.QtWidgets import QFrame, QGridLayout, QLabel, QPushButton, QVBoxLayou
 import home_cards as cards_owner
 
 
+MIN_CARD_WIDTH = 220
+
+
 class CardWidget(QFrame):
     def __init__(self, state, parent=None):
         super().__init__(parent)
+        self.setMinimumWidth(MIN_CARD_WIDTH)
         self.setObjectName("Card")
         self.setFrameShape(QFrame.Shape.StyledPanel)
         box = QVBoxLayout(self)
@@ -55,11 +59,12 @@ class CardsPanel(QWidget):
         head = QLabel("نظرة عامة")
         head.setObjectName("H1")
         outer.addWidget(head)
-        grid = QGridLayout()
-        grid.setSpacing(12)
-        for index, state in enumerate(self.states):
-            grid.addWidget(CardWidget(state), index // columns, index % columns)
-        outer.addLayout(grid)
+        self._cards = [CardWidget(state) for state in self.states]
+        self._grid = QGridLayout()
+        self._grid.setSpacing(12)
+        outer.addLayout(self._grid)
+        self._columns = columns
+        self._place(columns)
         needing = cards_owner.attention(self.states)
         if needing:
             line = "محتاج نظرة: " + "، ".join(state.title for state in needing)
@@ -70,3 +75,18 @@ class CardsPanel(QWidget):
         footer.setWordWrap(True)
         outer.addWidget(footer)
         outer.addStretch(1)
+
+    def _place(self, columns):
+        for card in self._cards:
+            self._grid.removeWidget(card)
+        for index, card in enumerate(self._cards):
+            self._grid.addWidget(card, index // columns, index % columns)
+        for column in range(max(columns, 1)):
+            self._grid.setColumnStretch(column, 1)
+
+    def resizeEvent(self, event):
+        columns = cards_owner.columns_for(self.width() - 40, MIN_CARD_WIDTH, 12)
+        if columns != self._columns:
+            self._columns = columns
+            self._place(columns)
+        super().resizeEvent(event)
