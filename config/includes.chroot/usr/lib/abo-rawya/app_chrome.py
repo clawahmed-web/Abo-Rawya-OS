@@ -166,6 +166,7 @@ def glass_qss(theme, radius=16):
         "#HoverCard QWidget{background:transparent;}"
         "#BarClock{color:rgba(235,242,255,170);}"
         "#BarValue{color:rgba(255,255,255,240);}"
+        "#BarName{color:rgba(190,205,235,180);}"
         "#BarMark{background:rgba(255,255,255,34);border-radius:15px;"
         "color:rgba(255,255,255,240);}"
         "#Palette{background:" + dialog + ";border:1px solid " + edge + ";"
