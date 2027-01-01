@@ -284,6 +284,8 @@ class FloatingBar(QWidget):
 
     def _read(self):
         status = system_status.read_status()
+        net_now = self._read_network()
+        self._net_facts = self._network_rate(net_now)
         try:
             with open("/proc/stat", "r", encoding="ascii") as handle:
                 times = system_status.cpu_times(handle.read())
@@ -298,6 +300,12 @@ class FloatingBar(QWidget):
             disk_percent = round(100 * (total_disk - free_disk) / total_disk)
         import os
         self._facts = {
+            "net_down_bps": self._net_facts.get("down"),
+            "net_up_bps": self._net_facts.get("up"),
+            "net_interface": self._net_facts.get("interface"),
+            "battery_percent": status.battery_percent,
+            "charging": status.charging,
+            "brightness_percent": system_status.brightness(),
             "free_ram_gb": status.memory_free_gb,
             "memory_total_gb": status.memory_total_gb,
             "memory_percent": status.memory_percent,
@@ -313,11 +321,18 @@ class FloatingBar(QWidget):
         """Read again: the numbers on the bar are this second's, not the build's."""
         facts = self._read()
         pills = owner.pills(facts)
-        for widget, pill in zip(self.row.pills, pills):
-            widget.pill = pill
-            widget.value.setText(pill.value)
-            widget.ring._pill = pill
-            widget.ring.update()
+        if [pill.id for pill in pills] != [widget.pill.id for widget in self.row.pills]:
+            # A reading that appeared or disappeared changes which capsules exist,
+            # so the row is rebuilt rather than patched.
+            self.row.set_pills(pills, self._on_hover)
+            self.card.hide()
+        else:
+            for widget, pill in zip(self.row.pills, pills):
+                widget.pill = pill
+                widget.value.setText(pill.value)
+                widget.caption.setText(pill.caption)
+                widget.ring._pill = pill
+                widget.ring.update()
         self.row.set_clock(owner.clock_label(self._now()))
         if self.card.isVisible() and self._hovered is not None:
             self._fill_card(self._hovered)
@@ -353,6 +368,34 @@ class FloatingBar(QWidget):
     def _fill_card(self, pill):
         title, rows = owner.card_for(pill, self._facts)
         self.card.fill(title, rows)
+
+    def _read_network(self):
+        """The counters and the moment they were read, so a rate has a real span."""
+        import time
+        try:
+            with open("/proc/net/dev", "r", encoding="ascii") as handle:
+                counters = system_status.network_bytes(handle.read())
+        except OSError:
+            counters = {}
+        return counters, time.monotonic()
+
+    def _network_rate(self, reading):
+        """Bytes per second since the previous reading, on the busiest interface."""
+        counters, moment = reading
+        previous = getattr(self, "_net_previous", None)
+        self._net_previous = reading
+        if previous is None or not counters:
+            return {}
+        was, then = previous
+        seconds = moment - then
+        if seconds <= 0:
+            return {}
+        rates = system_status.network_rate(was, counters, seconds)
+        if not rates:
+            return {}
+        name = max(rates, key=lambda key: rates[key][0] + rates[key][1])
+        down, up = rates[name]
+        return {"down": down, "up": up, "interface": name}
 
     def facts(self):
         return dict(self._facts)
