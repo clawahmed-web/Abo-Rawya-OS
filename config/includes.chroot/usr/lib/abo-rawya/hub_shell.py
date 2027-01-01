@@ -1,0 +1,141 @@
+"""The hub window with the chrome, the cards and the palette, put together.
+
+Nothing new is decided here: the cards come from `home_cards`, the palette from
+`command_palette`, the confirmation rule from `shell_actions`, and the numbers
+from the modules that own them. This file only places them.
+"""
+from PyQt6.QtCore import Qt
+from PyQt6.QtGui import QColor, QKeySequence, QPainter, QShortcut
+from PyQt6.QtWidgets import QWidget
+
+import app_chrome_ui as chrome_ui
+import command_palette as palette
+import command_palette_ui as palette_ui
+import home_cards
+import shell_actions
+
+try:  # the hub owns the app list; if it cannot be read, the palette still works
+    import hub
+    HUB_APPS = dict(getattr(hub, "APPS", {}))
+except Exception:  # pragma: no cover - only when the hub cannot load here
+    HUB_APPS = {}
+
+PAGES = (
+    ("page:settings", "الإعدادات", ("settings", "preferences")),
+    ("page:health", "صحة النظام", ("health",)),
+    ("page:log", "سجل التشغيل", ("log", "navlog")),
+    ("page:backup", "النسخ الاحتياطي", ("backup",)),
+)
+COMMANDS = (
+    ("cmd:refresh", "تحديث الكروت", ("refresh",), False),
+    ("cmd:disk-format", "تنسيق القرص", ("format", "disk"), True),
+)
+
+
+def _status_line():
+    """The one status module that can answer here, in one honest line."""
+    import system_status
+    status = system_status.read_status()
+    parts = []
+    if status.memory_percent is not None:
+        parts.append("ذاكرة " + str(status.memory_percent) + "٪")
+    if status.uptime_seconds is not None:
+        hours = status.uptime_seconds // 3600
+        minutes = (status.uptime_seconds % 3600) // 60
+        parts.append("تشغيل " + str(hours) + " س " + str(minutes) + " د")
+    if status.battery_percent is not None:
+        parts.append("بطارية " + str(status.battery_percent) + "٪")
+    return " · ".join(parts) if parts else None
+
+
+def _program_line():
+    """One program card from the module that owns the per-field source rule."""
+    import program_status
+    answer = program_status.card({"state": "installed", "package": "abo-rawya"})
+    return program_status.describe_card(answer)
+
+
+def cards():
+    return (
+        home_cards.Card("status", "حالة النظام", "system_status", "افتح صحة النظام", order=1),
+        home_cards.Card("programs", "البرنامج", "program_status", "افتح مركز البرامج", order=2),
+        home_cards.Card("updates", "التحديثات", "self_update_verify", "راجع التحديثات", order=3),
+        home_cards.Card("trash", "السلة", "trash", "افتح السلة", dangerous=True, order=4),
+    )
+
+
+def readers():
+    return {"system_status": _status_line, "program_status": _program_line}
+
+
+def entries():
+    return shell_actions.entries_for(HUB_APPS, PAGES, COMMANDS)
+
+
+class _Scrim(QWidget):
+    """A dim layer under the palette, so the window behind it stays readable."""
+
+    def paintEvent(self, event):
+        painter = QPainter(self)
+        painter.fillRect(self.rect(), QColor(6, 10, 20, 150))
+
+
+class Shell(chrome_ui.ChromeWindow):
+    """The window: chrome on top, cards in the body, the palette over them."""
+
+    def __init__(self, parent=None):
+        super().__init__("أبو راوي", "مركز البرامج", None, parent)
+        self._entries = entries()
+        self.panel = home_cards_ui_panel()
+        self.body.addWidget(self.panel)
+        self.scrim = _Scrim(self)
+        self.scrim.hide()
+        self.palette_dialog = palette_ui.PaletteDialog(self._entries, self)
+        self.palette_dialog.setWindowFlags(Qt.WindowType.Widget)
+        self.palette_dialog.hide()
+        QShortcut(QKeySequence("Ctrl+K"), self, activated=self.open_palette)
+        QShortcut(QKeySequence("Escape"), self, activated=self.close_palette)
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        self.scrim.setGeometry(0, 0, self.width(), self.height())
+        width = min(620, max(360, self.width() - 120))
+        self.palette_dialog.setGeometry((self.width() - width) // 2, 70, width,
+                                        min(420, max(260, self.height() - 180)))
+
+    def open_palette(self, text=""):
+        self.palette_dialog.field.setText(text)
+        self.palette_dialog.refresh(text)
+        self.scrim.show()
+        self.scrim.raise_()
+        self.palette_dialog.show()
+        self.palette_dialog.raise_()
+        self.palette_dialog.field.setFocus()
+
+    def close_palette(self):
+        self.palette_dialog.hide()
+        self.scrim.hide()
+
+    def choose(self, entry_id, confirmed=False):
+        """The one path a choice takes: the rule lives in shell_actions."""
+        return shell_actions.activate(self._entries, entry_id, confirmed=confirmed,
+                                      executor=self._run)
+
+    def _run(self, entry):
+        if entry.id == "cmd:refresh":
+            self.refresh()
+            return "تم التحديث"
+        if entry.id == "cmd:disk-format":
+            return "مفيش قرص محدد، ومفيش كتابة"
+        return "فتح: " + entry.label
+
+    def refresh(self):
+        self.body.removeWidget(self.panel)
+        self.panel.deleteLater()
+        self.panel = home_cards_ui_panel()
+        self.body.addWidget(self.panel)
+
+
+def home_cards_ui_panel():
+    import home_cards_ui
+    return home_cards_ui.CardsPanel(cards(), readers())
