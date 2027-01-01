@@ -96,9 +96,15 @@ def summary_line(records):
     covered = tally["covered"]
     line = "{} من {} جهاز ليهم درايفر شغال".format(covered, total)
     if tally["kernel_module"]:
-        line += "، و{} ليهم درايفر في الكيرنل مش مربوط".format(tally["kernel_module"])
+        if tally["kernel_module"] == 1:
+            line += "، وواحد درايفره في الكيرنل بس مش مربوط"
+        else:
+            line += "، و{} ليهم درايفر في الكيرنل بس مش مربوط".format(tally["kernel_module"])
     if tally["no_driver"]:
-        line += "، و{} الكيرنل مبيقولش عليهم حاجة".format(tally["no_driver"])
+        if tally["no_driver"] == 1:
+            line += "، وواحد الكيرنل مبيقولش عنه حاجة"
+        else:
+            line += "، و{} الكيرنل مبيقولش عنهم حاجة".format(tally["no_driver"])
     return line + "."
 
 
