@@ -1,14 +1,24 @@
-"""When the mascot keeps still: a game on screen, or the incognito switch on.
+"""When the mascot keeps still, and what it keeps doing.
 
-The owner asked that the companion step aside while he plays, and that incognito
-mean it sees nothing at all rather than simply hiding. This module answers what the
-mascot may do right now from two facts it is given: whether a game is running and
-whether incognito is on.
+The owner asked that the companion step aside while he plays, that incognito mean it
+sees nothing at all rather than simply hiding, and that his own pause switch win over
+everything. This module owns that decision: it is the only place that answers what the
+mascot may do right now, from the facts it is given — a game, incognito, a fullscreen
+window, a focus session, or the owner's own pause.
 
 It returns the motions that are allowed, whether the mascot may look at the screen,
-and whether it may raise a notification. It watches nothing itself and changes no
-setting: the caller asks and then obeys.
+whether it may raise a notification, why it is paused, and what a pause never stops.
+It watches nothing itself and changes no setting: the caller asks and then obeys.
 """
+MANUAL = "manual"
+GAME = "game"
+FULLSCREEN = "fullscreen"
+INCOGNITO_FACT = "incognito"
+FOCUS = "focus"
+FACTS = (MANUAL, GAME, FULLSCREEN, INCOGNITO_FACT, FOCUS)
+QUIET_FACTS = (GAME, FULLSCREEN, FOCUS)
+ALWAYS_ON = ("updates", "scans", "record")
+
 ALL_MOTIONS = ("sleep", "wake", "eat", "curiosity", "approach", "hide", "chase")
 QUIET_MOTIONS = ("sleep", "hide")
 IDLE_ONLY = ("sleep",)
@@ -22,7 +32,10 @@ def _facts(value):
     if not isinstance(value, dict):
         raise ValueError("the state of the desktop must be a mapping")
     clean = {}
-    for key in ("game", "incognito"):
+    for key in value:
+        if key not in FACTS:
+            raise ValueError("{} is not a fact this module knows".format(key))
+    for key in FACTS:
         flag = value.get(key, False)
         if not isinstance(flag, bool):
             raise ValueError("{} is either on or off".format(key))
@@ -31,29 +44,68 @@ def _facts(value):
 
 
 def mode(facts):
-    """Which of the three situations the desktop is in."""
+    """Which of the three situations the desktop is in.
+
+    A fullscreen window, a focus session and the owner's own pause leave the mode as
+    it was: they are reasons to keep still, not a different kind of desktop. What they
+    do change is the policy, which is the one place that decides.
+    """
     state = _facts(facts)
-    if state["incognito"]:
+    if state[INCOGNITO_FACT]:
         return INCOGNITO
-    if state["game"]:
+    if state[GAME]:
         return PLAYING
     return NORMAL
 
 
+def reasons(facts):
+    """Why the mascot is keeping still, the owner's own pause first and alone."""
+    state = _facts(facts)
+    if state[MANUAL]:
+        return [MANUAL]
+    return [name for name in QUIET_FACTS if state[name]] + \
+           ([INCOGNITO_FACT] if state[INCOGNITO_FACT] else [])
+
+
+def state(facts):
+    """The whole answer: paused or not, why, what is open, and what never stops."""
+    checked = _facts(facts)
+    found = reasons(checked)
+    paused = bool(found)
+    if not paused:
+        motions = ALL_MOTIONS
+    elif INCOGNITO_FACT in found or MANUAL in found:
+        motions = IDLE_ONLY
+    else:
+        motions = QUIET_MOTIONS
+    return {"mode": mode(checked), "paused": paused, "reasons": found,
+            "motions": motions, "observe": not paused, "notify": not paused,
+            "still_running": list(ALWAYS_ON),
+            "reason": _reason_line(found)}
+
+
+def _reason_line(found):
+    if not found:
+        return "nothing is in the way"
+    if MANUAL in found:
+        return "the owner paused it himself"
+    if INCOGNITO_FACT in found:
+        return "incognito is on, so the mascot looks at nothing"
+    if GAME in found:
+        return "a game is running, so the mascot keeps still"
+    if FULLSCREEN in found:
+        return "a fullscreen window is up, so the mascot keeps still"
+    return "a focus session is on, so the mascot keeps still"
+
+
 def policy(facts):
-    """What the mascot may do in this situation."""
-    situation = mode(facts)
-    if situation == INCOGNITO:
-        return {"mode": situation, "motions": IDLE_ONLY, "observe": False,
-                "notify": False, "paused": True,
-                "reason": "incognito is on, so the mascot looks at nothing"}
-    if situation == PLAYING:
-        return {"mode": situation, "motions": QUIET_MOTIONS, "observe": False,
-                "notify": False, "paused": True,
-                "reason": "a game is running, so the mascot keeps still"}
-    return {"mode": situation, "motions": ALL_MOTIONS, "observe": True,
-            "notify": True, "paused": False,
-            "reason": "nothing is in the way"}
+    """What the mascot may do in this situation, decided in one place."""
+    answer = state(facts)
+    return {"mode": answer["mode"], "motions": answer["motions"],
+            "observe": answer["observe"], "notify": answer["notify"],
+            "paused": answer["paused"], "reasons": list(answer["reasons"]),
+            "still_running": list(answer["still_running"]),
+            "reason": answer["reason"]}
 
 
 def may(policy_result, action):
