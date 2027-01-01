@@ -10,6 +10,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "config/includes.chroot/usr/lib/abo-rawya"))
+import program_status
 from program_status import (AVAILABLE, INSTALLED, NOT_INSTALLED, UNKNOWN,
                             describe_program_states, program_states, reviewed_packages)
 
@@ -118,3 +119,41 @@ class ProgramStatesTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class OneReaderTests(unittest.TestCase):
+    """`program_status` and `package_source` must read the policy text the same way."""
+
+    POLICY_AVAILABLE = (
+        "htop:\n"
+        "  Installed: (none)\n"
+        "  Candidate: 3.2.1-1\n"
+        "  Version table:\n"
+        "     3.2.1-1 500\n"
+        "        500 http://deb.debian.org/debian bookworm/main amd64 Packages\n"
+    )
+    POLICY_NONE = "htop:\n  Installed: (none)\n  Candidate: (none)\n  Version table:\n"
+    POLICY_SILENT = ""
+
+    def _runner(self, text):
+        class Done:
+            returncode = 0
+            stdout = text
+            stderr = ""
+        return lambda argv, **kwargs: Done()
+
+    def test_a_real_candidate_reads_as_available(self):
+        import package_source
+        self.assertIn("candidate", package_source.parse("htop", self.POLICY_AVAILABLE))
+        self.assertEqual(program_status._apt_candidate("htop", self._runner(self.POLICY_AVAILABLE)), True)
+
+    def test_no_candidate_reads_as_no_candidate(self):
+        self.assertEqual(program_status._apt_candidate("htop", self._runner(self.POLICY_NONE)), False)
+
+    def test_an_answer_about_nothing_reads_as_unknown(self):
+        self.assertIsNone(program_status._apt_candidate("htop", self._runner(self.POLICY_SILENT)))
+
+    def test_the_dpkg_status_line_is_not_a_candidate(self):
+        text = ("htop:\n  Installed: (none)\n  Candidate: (none)\n  Version table:\n"
+                "        100 /var/lib/dpkg/status\n")
+        self.assertEqual(program_status._apt_candidate("htop", self._runner(text)), False)
