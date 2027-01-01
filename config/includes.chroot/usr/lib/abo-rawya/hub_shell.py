@@ -8,11 +8,14 @@ from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QColor, QKeySequence, QPainter, QShortcut
 from PyQt6.QtWidgets import QWidget
 
+import app_chrome as chrome
 import app_chrome_ui as chrome_ui
 import command_palette as palette
 import command_palette_ui as palette_ui
 import home_cards
 import shell_actions
+import task_bar_ui
+import themes
 
 try:  # the hub owns the app list; if it cannot be read, the palette still works
     import hub
@@ -77,7 +80,7 @@ class _Scrim(QWidget):
 
     def paintEvent(self, event):
         painter = QPainter(self)
-        painter.fillRect(self.rect(), QColor(6, 10, 20, 150))
+        painter.fillRect(self.rect(), QColor(*chrome.glass_color("scrim")))
 
 
 class Shell(chrome_ui.ChromeWindow):
@@ -85,9 +88,15 @@ class Shell(chrome_ui.ChromeWindow):
 
     def __init__(self, parent=None):
         super().__init__("أبو راوي", "مركز البرامج", None, parent)
+        # The shell brings its own look: the theme's colours, then the glass
+        # alphas laid over them. Without this the window falls back to Qt's grey.
+        theme = themes.AURORA
+        self.setStyleSheet(theme.stylesheet() + chrome.glass_qss(theme))
         self._entries = entries()
         self.panel = home_cards_ui_panel()
         self.body.addWidget(self.panel)
+        self.bar = task_bar_ui.FloatingBar(self)
+        self.bar.show()
         self.scrim = _Scrim(self)
         self.scrim.hide()
         self.palette_dialog = palette_ui.PaletteDialog(self._entries, self)
@@ -98,6 +107,12 @@ class Shell(chrome_ui.ChromeWindow):
 
     def resizeEvent(self, event):
         super().resizeEvent(event)
+        self.bar.adjustSize()
+        width = min(self.bar.width(), self.width() - 40)
+        self.bar.setFixedWidth(max(width, 320))
+        self.bar.move((self.width() - self.bar.width()) // 2,
+                      self.height() - self.bar.height() - task_bar_ui.MARGIN)
+        self.bar.raise_()
         self.scrim.setGeometry(0, 0, self.width(), self.height())
         width = min(620, max(360, self.width() - 120))
         self.palette_dialog.setGeometry((self.width() - width) // 2, 70, width,

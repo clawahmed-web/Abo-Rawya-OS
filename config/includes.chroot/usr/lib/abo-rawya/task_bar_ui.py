@@ -1,0 +1,361 @@
+"""The floating bar as widgets: capsules, the clock, and the card above them.
+
+The readings come from `system_status` and the wording from `task_bar`. This file
+only draws, and it re-reads on a timer, so a number on the bar is never a
+leftover from when the window opened.
+"""
+import datetime
+
+from PyQt6.QtCore import QPoint, Qt, QTimer, pyqtSignal
+from PyQt6.QtGui import QColor, QFont, QPainter, QPen, QPolygon
+from PyQt6.QtWidgets import QFrame, QHBoxLayout, QLabel, QVBoxLayout, QWidget
+
+import app_chrome as chrome
+import system_status
+import task_bar as owner
+
+BAR_HEIGHT = chrome.task_bar_height(900)
+CARD_SPACE = 132
+MARGIN = 20
+TONE_COLOURS = {
+    owner.OK: QColor("#5ee08a"),
+    owner.WARN: QColor("#f5c451"),
+    owner.BAD: QColor("#f2796f"),
+    owner.ACCENT: QColor("#9c8cff"),
+}
+
+
+class Ring(QWidget):
+    """The pill's little ring: it fills with the share and takes the tone."""
+
+    def __init__(self, pill, parent=None):
+        super().__init__(parent)
+        self._pill = pill
+        self.setFixedSize(18, 18)
+
+    def paintEvent(self, event):
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
+        painter.setPen(Qt.PenStyle.NoPen)
+        painter.setBrush(QColor(255, 255, 255, 46))
+        painter.drawEllipse(2, 2, 14, 14)
+        pen = QPen(TONE_COLOURS[self._pill.tone], 3.0)
+        pen.setCapStyle(Qt.PenCapStyle.RoundCap)
+        painter.setPen(pen)
+        painter.setBrush(Qt.BrushStyle.NoBrush)
+        share = max(float(self._pill.share), 0.06)
+        painter.drawArc(2, 2, 14, 14, 90 * 16, -int(360 * 16 * share))
+
+
+class Mark(QWidget):
+    """The small mark at the start of the bar: a rounded tile with a ring in it."""
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.setFixedSize(30, 30)
+
+    def paintEvent(self, event):
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
+        painter.setPen(Qt.PenStyle.NoPen)
+        painter.setBrush(QColor(255, 255, 255, 40))
+        painter.drawRoundedRect(self.rect().adjusted(0, 0, -1, -1), 9, 9)
+        pen = QPen(QColor("#ffffff"), 2.0)
+        pen.setCapStyle(Qt.PenCapStyle.RoundCap)
+        painter.setPen(pen)
+        painter.setBrush(Qt.BrushStyle.NoBrush)
+        painter.drawArc(8, 8, 14, 14, 40 * 16, 280 * 16)
+        painter.setPen(Qt.PenStyle.NoPen)
+        painter.setBrush(QColor("#9c8cff"))
+        painter.drawEllipse(13, 13, 5, 5)
+
+
+class PillWidget(QWidget):
+    """One capsule: a ring, a value, and a hover that asks for the card."""
+
+    hovered = pyqtSignal(object)
+
+    def __init__(self, pill, parent=None):
+        super().__init__(parent)
+        self.pill = pill
+        self.setObjectName("BarPill")
+        self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, False)
+        self.setCursor(Qt.CursorShape.PointingHandCursor)
+        self._hover = False
+        self.setToolTip(pill.label + ": " + pill.value + " " + pill.caption)
+        row = QHBoxLayout(self)
+        row.setContentsMargins(11, 5, 12, 5)
+        row.setSpacing(7)
+        self.ring = Ring(pill)
+        row.addWidget(self.ring)
+        self.value = QLabel(pill.value)
+        self.value.setObjectName("BarValue")
+        font = self.value.font()
+        font.setPixelSize(14)
+        font.setBold(True)
+        self.value.setFont(font)
+        row.addWidget(self.value)
+        self.caption = QLabel(pill.caption)
+        self.caption.setObjectName("BarCaption")
+        small = self.caption.font()
+        small.setPixelSize(11)
+        self.caption.setFont(small)
+        row.addWidget(self.caption)
+
+    def paintEvent(self, event):
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
+        if self._hover:
+            painter.setPen(QPen(QColor(255, 255, 255, 120), 1.0))
+            painter.setBrush(QColor(255, 255, 255, 54))
+        else:
+            painter.setPen(QPen(QColor(255, 255, 255, 46), 1.0))
+            painter.setBrush(QColor(*chrome.glass_color("pill")))
+        radius = self.height() / 2
+        painter.drawRoundedRect(self.rect().adjusted(0, 0, -1, -1), radius, radius)
+
+    def set_hover(self, on):
+        """The pill that opened the card says so, like the one under the pointer."""
+        self._hover = bool(on)
+        self.update()
+
+    def enterEvent(self, event):
+        self.hovered.emit(self.pill)
+
+    def leaveEvent(self, event):
+        self.hovered.emit(None)
+
+
+class HoverCard(QFrame):
+    """The card that opens above a pill: a title, then rows of real numbers."""
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.setObjectName("HoverCard")
+        self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, False)
+        self.setLayoutDirection(Qt.LayoutDirection.RightToLeft)
+        box = QVBoxLayout(self)
+        box.setContentsMargins(14, 12, 14, 12)
+        box.setSpacing(6)
+        self.title = QLabel("")
+        self.title.setObjectName("H2")
+        box.addWidget(self.title)
+        self.rows = QVBoxLayout()
+        self.rows.setSpacing(4)
+        box.addLayout(self.rows)
+        box.addStretch(1)
+        self._arrow = None
+
+    def set_arrow(self, x):
+        """Where the little arrow points, in this card's own coordinates."""
+        self._arrow = x
+        self.update()
+
+    ARROW = 10
+
+    def paintEvent(self, event):
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
+        body = self.rect().adjusted(0, 0, -1, -self.ARROW - 1)
+        radius = 14
+        painter.setPen(QPen(QColor(255, 255, 255, 55), 1.0))
+        painter.setBrush(QColor(*chrome.glass_color("hover_card")))
+        painter.drawRoundedRect(body, radius, radius)
+        if self._arrow is None:
+            return
+        x = max(radius + 6, min(self.width() - radius - 6, int(self._arrow)))
+        painter.setPen(Qt.PenStyle.NoPen)
+        painter.drawPolygon(QPolygon([QPoint(x - 9, body.bottom() - 1),
+                                      QPoint(x + 9, body.bottom() - 1),
+                                      QPoint(x, body.bottom() + self.ARROW)]))
+
+    def fill(self, title, rows):
+        self.title.setText(title)
+        while self.rows.count():
+            item = self.rows.takeAt(0)
+            widget = item.widget()
+            if widget is not None:
+                widget.deleteLater()
+        for name, value in rows:
+            line = QWidget()
+            line.setLayoutDirection(Qt.LayoutDirection.RightToLeft)
+            row = QHBoxLayout(line)
+            row.setContentsMargins(0, 0, 0, 0)
+            row.setSpacing(8)
+            key = QLabel(name)
+            key.setObjectName("Muted")
+            row.addWidget(key)
+            row.addStretch(1)
+            number = QLabel(value)
+            number.setObjectName("Value")
+            row.addWidget(number)
+            self.rows.addWidget(line)
+
+
+class BarRow(QWidget):
+    """The capsule itself: the mark, the pills, and the clock at the end."""
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.setObjectName("BarRow")
+        self.setFixedHeight(BAR_HEIGHT)
+        self.setLayoutDirection(Qt.LayoutDirection.RightToLeft)
+        row = QHBoxLayout(self)
+        row.setContentsMargins(26, 8, 16, 8)
+        row.setSpacing(9)
+        self.mark = Mark(self)
+        row.addWidget(self.mark)
+        self._row = row
+        self.pills = []
+        self.clock = QLabel("")
+        self.clock.setObjectName("BarClock")
+        clock_font = self.clock.font()
+        clock_font.setPixelSize(13)
+        self.clock.setFont(clock_font)
+        row.addStretch(1)
+        row.addWidget(self.clock)
+
+    def set_pills(self, pills, on_hover):
+        for widget in self.pills:
+            self._row.removeWidget(widget)
+            widget.deleteLater()
+        self.pills = []
+        for index, pill in enumerate(pills):
+            widget = PillWidget(pill)
+            widget.hovered.connect(on_hover)
+            self._row.insertWidget(1 + index, widget)
+            self.pills.append(widget)
+        return self.pills
+
+    def set_clock(self, text):
+        self.clock.setText(text)
+
+    def paintEvent(self, event):
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
+        radius = self.height() / 2
+        body = self.rect().adjusted(0, 0, -1, -1)
+        painter.setPen(QPen(QColor(255, 255, 255, 64), 1.0))
+        painter.setBrush(QColor(*chrome.glass_color("bar")))
+        painter.drawRoundedRect(body, radius, radius)
+        # A thin sheen along the top edge, so the capsule reads as glass and not
+        # as a slab. It stays in the top two pixels and never crosses the text.
+        painter.setPen(QPen(QColor(255, 255, 255, 46), 1.0))
+        painter.drawLine(int(body.x() + radius), int(body.y() + 1),
+                         int(body.right() - radius), int(body.y() + 1))
+
+
+class FloatingBar(QWidget):
+    """The bar, floating: the card's room above, the capsule underneath.
+
+    The card is placed by hand rather than in a layout, so opening it never
+    pushes the capsule around or changes the bar's height.
+    """
+
+    def __init__(self, parent=None, clock=None):
+        super().__init__(parent)
+        self._now = clock or datetime.datetime.now
+        self._previous_cpu = None
+        self._facts = {}
+        self._hovered = None
+        self.setObjectName("FloatingBar")
+        self.setFixedHeight(BAR_HEIGHT + CARD_SPACE)
+        self.row = BarRow(self)
+        self.card = HoverCard(self)
+        self.card.setFixedWidth(268)
+        self.card.hide()
+        self.row.set_pills(owner.pills(self._read()), self._on_hover)
+        self.row.set_clock(owner.clock_label(self._now()))
+        self._timer = QTimer(self)
+        self._timer.timeout.connect(self.refresh)
+        self._timer.start(2000)
+        QTimer.singleShot(250, self.refresh)
+
+    def sizeHint(self):
+        from PyQt6.QtCore import QSize
+        return QSize(max(self.row.sizeHint().width() + 24, 520), BAR_HEIGHT + CARD_SPACE)
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        self.row.setGeometry(0, CARD_SPACE, self.width(), BAR_HEIGHT)
+        self.card.setGeometry(0, 0, self.card.width(), CARD_SPACE)
+        self.card.move(max(0, min(self.width() - self.card.width(),
+                                  self.card.x())), 0)
+
+    def _read(self):
+        status = system_status.read_status()
+        try:
+            with open("/proc/stat", "r", encoding="ascii") as handle:
+                times = system_status.cpu_times(handle.read())
+        except OSError:
+            times = None
+        cpu = system_status.cpu_percent(self._previous_cpu, times) if self._previous_cpu else None
+        if times is not None:
+            self._previous_cpu = times
+        free_disk, total_disk = status.disk_free_gb, status.disk_total_gb
+        disk_percent = None
+        if free_disk is not None and total_disk:
+            disk_percent = round(100 * (total_disk - free_disk) / total_disk)
+        import os
+        self._facts = {
+            "free_ram_gb": status.memory_free_gb,
+            "memory_total_gb": status.memory_total_gb,
+            "memory_percent": status.memory_percent,
+            "cpu_percent": cpu,
+            "cores": os.cpu_count(),
+            "free_disk_gb": free_disk,
+            "disk_total_gb": total_disk,
+            "disk_percent": disk_percent,
+        }
+        return self._facts
+
+    def refresh(self):
+        """Read again: the numbers on the bar are this second's, not the build's."""
+        facts = self._read()
+        pills = owner.pills(facts)
+        for widget, pill in zip(self.row.pills, pills):
+            widget.pill = pill
+            widget.value.setText(pill.value)
+            widget.ring._pill = pill
+            widget.ring.update()
+        self.row.set_clock(owner.clock_label(self._now()))
+        if self.card.isVisible() and self._hovered is not None:
+            self._fill_card(self._hovered)
+        return pills
+
+    def _on_hover(self, pill):
+        for candidate in self.row.pills:
+            candidate.set_hover(pill is not None and candidate.pill.id == pill.id)
+        if pill is None:
+            self.card.hide()
+            return
+        self._hovered = pill
+        self._fill_card(pill)
+        self.card.show()
+        self.card.raise_()
+        widget = None
+        for candidate in self.row.pills:
+            if candidate.pill.id == pill.id:
+                widget = candidate
+        if widget is None:
+            return
+        # Centre the card on the pill it belongs to, keep it inside the window,
+        # and let the arrow point at the pill wherever the card had to stop.
+        centre = widget.mapTo(self, widget.rect().center()).x()
+        card_w = self.card.width()
+        left = centre - card_w // 2
+        window = self.window()
+        left_in_window = self.x() + left
+        left_in_window = max(0, min(window.width() - card_w, left_in_window))
+        self.card.move(left_in_window - self.x(), 0)
+        self.card.set_arrow(centre - self.card.x())
+
+    def _fill_card(self, pill):
+        title, rows = owner.card_for(pill, self._facts)
+        self.card.fill(title, rows)
+
+    def facts(self):
+        return dict(self._facts)
+
+    def pill_values(self):
+        return [(widget.pill.label, widget.value.text()) for widget in self.row.pills]

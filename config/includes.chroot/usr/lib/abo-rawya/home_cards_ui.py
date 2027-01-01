@@ -4,8 +4,9 @@ The reading and the honesty about missing sources belong to `home_cards`; this
 file only draws the states it is given.
 """
 from PyQt6.QtCore import Qt
-from PyQt6.QtGui import QFont
-from PyQt6.QtWidgets import QFrame, QGridLayout, QLabel, QPushButton, QVBoxLayout, QWidget
+from PyQt6.QtGui import QColor, QFont
+from PyQt6.QtWidgets import (QFrame, QGraphicsDropShadowEffect, QGridLayout, QLabel,
+                             QPushButton, QVBoxLayout, QWidget)
 
 import home_cards as cards_owner
 
@@ -19,6 +20,13 @@ class CardWidget(QFrame):
         self.setMinimumWidth(MIN_CARD_WIDTH)
         self.setObjectName("Card")
         self.setFrameShape(QFrame.Shape.StyledPanel)
+        # The card is glass, so it needs an edge to sit on: the shadow lifts it
+        # off the wallpaper instead of letting it melt into it.
+        shadow = QGraphicsDropShadowEffect(self)
+        shadow.setBlurRadius(26)
+        shadow.setOffset(0, 6)
+        shadow.setColor(QColor(0, 0, 0, 90))
+        self.setGraphicsEffect(shadow)
         box = QVBoxLayout(self)
         box.setContentsMargins(16, 14, 16, 14)
         box.setSpacing(6)
