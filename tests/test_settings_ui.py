@@ -21,8 +21,30 @@ import settings_ui  # noqa: E402
 app = QApplication.instance() or QApplication([])
 
 
+def _scratch_config(case):
+    """Give one test a config folder of its own.
+
+    A save writes preferences.json under XDG_CONFIG_HOME. Without a folder per test, the first
+    run leaves a value behind and the second run sees "nothing changed" and fails - the suite was
+    only green on a machine that had never run it.
+    """
+    folder = tempfile.TemporaryDirectory()
+    case.addCleanup(folder.cleanup)
+    was = os.environ.get("XDG_CONFIG_HOME")
+    os.environ["XDG_CONFIG_HOME"] = folder.name
+
+    def restore():
+        if was is None:
+            os.environ.pop("XDG_CONFIG_HOME", None)
+        else:
+            os.environ["XDG_CONFIG_HOME"] = was
+
+    case.addCleanup(restore)
+
+
 class Page(unittest.TestCase):
     def setUp(self):
+        _scratch_config(self)
         self.saved = []
         self.page = settings_ui.build(settings_view.screen("en"),
                                       on_save=self.saved.append, language="en")
@@ -79,6 +101,9 @@ class Page(unittest.TestCase):
 
 
 class InTheWindow(unittest.TestCase):
+    def setUp(self):
+        _scratch_config(self)
+
     def test_choosing_settings_opens_the_real_page(self):
         import hub_shell
         shell = hub_shell.Shell()
@@ -101,12 +126,16 @@ class InTheWindow(unittest.TestCase):
         shell.choose("page:settings")
         page = shell.panel.page
         rows = {row.field["id"]: row for row in page.rows}
-        rows["max_fps"].control.setValue(30)
+        # A value that is not the one already stored, so the test says the same thing on a
+        # machine where somebody has saved 30 before.
+        stored = settings_view.current()["max_fps"]
+        wanted = 30 if stored != 30 else 45
+        rows["max_fps"].control.setValue(wanted)
         rows["glass_quality"].combo.setCurrentIndex(0)
         changed = page.save()
-        self.assertEqual(changed["max_fps"], 30)
+        self.assertEqual(changed["max_fps"], wanted)
         for host in shell.findChildren(glass_surface.GlassHost):
-            self.assertEqual(host.gate.max_fps, 30)
+            self.assertEqual(host.gate.max_fps, wanted)
             self.assertEqual(host.frost.budget["layers"], 1)
         shell.close()
 
