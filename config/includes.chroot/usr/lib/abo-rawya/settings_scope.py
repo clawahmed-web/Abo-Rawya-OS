@@ -28,6 +28,9 @@ _USER_KEYS = {
     "auto_sleep", "reduced_motion", "cursor_reactions", "bubble_enabled",
     "bubble_opacity", "home_width", "theme", "behavior", "favorites",
     "interface_language",
+    # How this window draws itself and where this user keeps what he writes: the
+    # owner's own taste, not the machine's.
+    "glass_quality", "max_fps", "storage_dir",
 }
 # The default file manager and the install modes change the machine, not a taste.
 _SYSTEM_KEYS = {

@@ -162,6 +162,12 @@ class Backdrop(QWidget):
 class ChromeWindow(QWidget):
     """A frameless window: wallpaper behind, title bar on top, content between."""
 
+    def set_page(self, page):
+        """Name the page in the title bar: the title follows the page it shows."""
+        self._page_name = page or ""
+        self.title_bar.title.setText(chrome.title_for(self._app_name, self._page_name))
+        return self.title_bar.title.text()
+
     def __init__(self, app_name, page="", picture=None, parent=None):
         super().__init__(parent)
         self.setWindowFlags(Qt.WindowType.FramelessWindowHint)
@@ -176,6 +182,8 @@ class ChromeWindow(QWidget):
         right_to_left = localization.load_language() == "ar"
         self.setLayoutDirection(Qt.LayoutDirection.RightToLeft if right_to_left
                                 else Qt.LayoutDirection.LeftToRight)
+        self._app_name = app_name
+        self._page_name = page
         self.backdrop = Backdrop(parent=self)
         self.wallpaper = WallpaperLayer(picture, self)
         self.title_bar = TitleBar(app_name, page, self)

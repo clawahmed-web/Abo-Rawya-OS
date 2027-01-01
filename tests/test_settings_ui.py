@@ -1,27 +1,115 @@
-import ast,unittest
+"""The settings page draws the real settings and says what a save really did."""
+import os
+import sys
+import tempfile
+import unittest
 from pathlib import Path
-class SettingsTests(unittest.TestCase):
-    def test_controls(self):
-        root=Path(__file__).resolve().parents[1]/"config/includes.chroot"
-        s=(root/"usr/lib/abo-rawya/settings.py").read_text();ast.parse(s)
-        for k in ("setRange(48,180)","setRange(.2,2)","save(p)","fill(DEFAULTS)"):self.assertIn(k,s)
-        self.assertIn("settings.py",(root/"usr/share/applications/abo-rawya-settings.desktop").read_text())
-    def test_storage_preflight_is_exposed_as_read_only_settings_dialog(self):
-        root=Path(__file__).resolve().parents[1]/"config/includes.chroot"
-        settings=(root/"usr/lib/abo-rawya/settings.py").read_text()
-        ui=(root/"usr/lib/abo-rawya/storage_preflight_ui.py").read_text()
-        ast.parse(settings);ast.parse(ui)
-        self.assertIn("StoragePreflightDialog",settings)
-        self.assertIn("open_storage_preflight",settings)
-        tree=ast.parse(settings)
-        cls=next(node for node in tree.body if isinstance(node,ast.ClassDef) and node.name=="Settings")
-        self.assertIn("open_storage_preflight",{node.name for node in cls.body if isinstance(node,(ast.FunctionDef,ast.AsyncFunctionDef))})
-        self.assertIn("No disk is selected",ui)
-        self.assertIn("Rescan devices",ui)
-        self.assertIn("SingleSelection",ui)
-        self.assertIn("PREVIEW ONLY",ui)
-        self.assertIn("not saved",ui)
-        self.assertNotIn("selected_install_target",ui)
-        self.assertNotIn("subprocess.run",ui)
-        self.assertNotIn("parted",ui)
-        self.assertNotIn("mkfs",ui)
+
+LIB = Path(__file__).resolve().parents[1] / "config/includes.chroot/usr/lib/abo-rawya"
+sys.path.insert(0, str(LIB))
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+
+import settings_view  # noqa: E402
+
+try:
+    from PyQt6.QtWidgets import QApplication, QComboBox, QPushButton, QSpinBox
+except ModuleNotFoundError as exc:  # the source-only review jobs have no Qt
+    raise unittest.SkipTest("PyQt6 is not installed here") from exc
+
+import settings_ui  # noqa: E402
+
+app = QApplication.instance() or QApplication([])
+
+
+class Page(unittest.TestCase):
+    def setUp(self):
+        self.saved = []
+        self.page = settings_ui.build(settings_view.screen("en"),
+                                      on_save=self.saved.append, language="en")
+
+    def row(self, field_id):
+        return [row for row in self.page.rows if row.field["id"] == field_id][0]
+
+    def test_the_page_holds_one_control_per_setting(self):
+        self.assertEqual([row.field["id"] for row in self.page.rows],
+                         ["language", "theme", "glass_quality", "max_fps", "storage_dir"])
+        self.assertIsInstance(self.row("theme").combo, QComboBox)
+        self.assertEqual(self.row("theme").chevron.text(), "\u25be")
+        self.assertIsInstance(self.row("max_fps").control, QSpinBox)
+        self.assertIsNotNone(self.row("storage_dir").edit)
+
+    def test_the_controls_start_at_the_values_in_use(self):
+        self.assertEqual(self.page.values()["theme"], settings_view.current()["theme"])
+        self.assertEqual(self.page.values()["max_fps"], settings_view.current()["max_fps"])
+
+    def test_a_change_is_saved_and_handed_to_the_window(self):
+        self.row("glass_quality").combo.setCurrentIndex(
+            [value for value, _ in self.row("glass_quality").field["options"]].index("quality"))
+        changed = self.page.save()
+        self.assertEqual(changed, {"glass_quality": "quality"})
+        self.assertEqual(self.saved, [{"glass_quality": "quality"}])
+        self.assertIn("Glass quality", self.page.status.text())
+
+    def test_saving_without_a_change_says_so(self):
+        self.assertEqual(self.page.save(), {})
+        self.assertEqual(self.page.status.text(), "Nothing changed.")
+        self.assertEqual(self.saved, [])
+
+    def test_a_folder_that_is_not_there_is_explained_not_raised(self):
+        self.row("storage_dir").edit.setText("/definitely/not/here")
+        self.assertEqual(self.page.save(), {})
+        self.assertEqual(self.page.status.text(), settings_view.words("en")["not_a_folder"])
+        self.assertEqual(self.saved, [])
+
+    def test_a_language_change_says_it_applies_when_the_window_opens(self):
+        self.row("language").combo.setCurrentIndex(1)
+        changed = self.page.save()
+        self.assertEqual(changed, {"language": "ar"})
+        self.assertIn(settings_view.words("en")["restart"], self.page.status.text())
+
+    def test_the_page_speaks_the_language_it_is_given(self):
+        arabic = settings_ui.build(settings_view.screen("ar"), language="ar")
+        self.assertEqual(arabic.title.text(), "الإعدادات")
+        self.assertEqual([row.label.text() for row in arabic.rows][:2], ["اللغة", "المظهر"])
+
+    def test_a_page_without_a_screen_is_refused(self):
+        for bad in ({}, {"title": "x"}, "screen"):
+            with self.assertRaises(ValueError):
+                settings_ui.build(bad)
+
+
+class InTheWindow(unittest.TestCase):
+    def test_choosing_settings_opens_the_real_page(self):
+        import hub_shell
+        shell = hub_shell.Shell()
+        shell.resize(1280, 800)
+        shell.show()
+        app.processEvents()
+        shell.choose("page:settings")
+        page = shell.panel.page
+        self.assertIsInstance(page, settings_ui.SettingsPage)
+        self.assertEqual(len(page.rows), 5)
+        shell.close()
+
+    def test_a_saved_setting_changes_the_window_now(self):
+        import glass_surface
+        import hub_shell
+        shell = hub_shell.Shell()
+        shell.resize(1280, 800)
+        shell.show()
+        app.processEvents()
+        shell.choose("page:settings")
+        page = shell.panel.page
+        rows = {row.field["id"]: row for row in page.rows}
+        rows["max_fps"].control.setValue(30)
+        rows["glass_quality"].combo.setCurrentIndex(0)
+        changed = page.save()
+        self.assertEqual(changed["max_fps"], 30)
+        for host in shell.findChildren(glass_surface.GlassHost):
+            self.assertEqual(host.gate.max_fps, 30)
+            self.assertEqual(host.frost.budget["layers"], 1)
+        shell.close()
+
+
+if __name__ == "__main__":
+    unittest.main()

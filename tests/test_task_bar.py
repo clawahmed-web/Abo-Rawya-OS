@@ -95,13 +95,20 @@ class PillTests(unittest.TestCase):
     def test_three_pills_in_the_order_the_bar_shows(self):
         pills = owner.pills(FACTS)
         self.assertEqual([pill.id for pill in pills], ["memory", "cpu", "disk"])
-        self.assertEqual([pill.value for pill in pills], ["1.6 GB", "84٪", "15.4 GB"])
+        self.assertEqual([pill.value for pill in pills], ["1.6 GB", "84%", "15.4 GB"])
         self.assertEqual(pills[2].tone, owner.BAD)
 
     def test_the_numbers_are_the_readings_not_constants(self):
         changed = dict(FACTS, free_ram_gb=7.25, cpu_percent=3, free_disk_gb=300.0, disk_percent=12)
         values = [pill.value for pill in owner.pills(changed)]
-        self.assertEqual(values, ["7.2 GB", "3٪", "300 GB"])
+        self.assertEqual(values, ["7.2 GB", "3%", "300 GB"])
+        # The sign follows the language like every other word.
+        real = owner.labels
+        owner.labels = lambda language=None: owner.LABELS["ar"]
+        try:
+            self.assertEqual(owner.percent(3), "3٪")
+        finally:
+            owner.labels = real
 
     def test_a_pill_is_checked(self):
         for bad in (dict(id=""), dict(label=""), dict(value=""), dict(tone="shiny"),
@@ -184,7 +191,7 @@ class PillTests(unittest.TestCase):
         title, rows = owner.card_for(by_id["battery"], facts)
         self.assertIn(("الحالة", "بيتشحن"), rows)
         title, rows = owner.card_for(by_id["brightness"], facts)
-        self.assertEqual(rows, (("المستوى", "70٪"),))
+        self.assertEqual(rows, (("المستوى", "70%"),))
 
     def test_a_card_without_readings_says_so_instead_of_zero(self):
         # The card's own row names are still Arabic only (a known gap), so this
@@ -284,7 +291,7 @@ class BarWidgetTests(unittest.TestCase):
             bar._facts = dict(FACTS)
             bar.row.pills[1].pill = owner.cpu_pill(84)
             bar.row.pills[1].value.setText(owner.cpu_pill(84).value)
-            self.assertEqual(bar.row.pills[1].value.text(), "84٪")
+            self.assertEqual(bar.row.pills[1].value.text(), "84%")
         finally:
             bar.deleteLater()
 

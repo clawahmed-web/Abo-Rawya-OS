@@ -8,7 +8,7 @@ from profile_lifecycle import FIELDS, read_state, change_state, ProfileStateErro
 from favorites import validate_favorites,DEFAULT_FAVORITES
 from mascot_catalog import SPECIES, FORMS, DEFAULT_SPECIES, DEFAULT_FORM
 import language_choice
-DEFAULTS={"mascot_enabled":True,"reduced_motion":False,"mascot_size":96,"mascot_speed":1.0,"bubble_enabled":True,"theme":"aurora","mascot_species":DEFAULT_SPECIES,"mascot_form":DEFAULT_FORM,"home_width":50,"cursor_reactions":True,"auto_sleep":True,"behavior":Behavior().as_dict(),"favorites":list(DEFAULT_FAVORITES),"bubble_opacity":100,"file_manager":"dolphin","file_manager_setup_done":False,"installation_modes":[],"installation_modes_language":"en","installation_modes_language_set":False,"profile_revision":0,"profile_history":[],"interface_language":"en"}
+DEFAULTS={"mascot_enabled":True,"reduced_motion":False,"mascot_size":96,"mascot_speed":1.0,"bubble_enabled":True,"theme":"aurora","mascot_species":DEFAULT_SPECIES,"mascot_form":DEFAULT_FORM,"home_width":50,"cursor_reactions":True,"auto_sleep":True,"behavior":Behavior().as_dict(),"favorites":list(DEFAULT_FAVORITES),"bubble_opacity":100,"file_manager":"dolphin","file_manager_setup_done":False,"installation_modes":[],"installation_modes_language":"en","installation_modes_language_set":False,"profile_revision":0,"profile_history":[],"interface_language":"en","glass_quality":"balanced","max_fps":60,"storage_dir":""}
 def config_path():
     return Path(os.environ.get("XDG_CONFIG_HOME",Path.home()/".config"))/"abo-rawya"/"preferences.json"
 def validate(raw):
@@ -42,6 +42,18 @@ def validate(raw):
     # written here: a choice the menu offers must survive being saved.
     try:out["interface_language"]=language_choice.base(raw.get("interface_language"))
     except ValueError:pass
+    # The shell's own cost knobs. Each value is checked by the module that owns it,
+    # so a hand-edited file cannot ask for a blur plan or a frame rate nobody wrote.
+    try:
+        import glass_budget
+        if raw.get("glass_quality") in glass_budget.QUALITIES:out["glass_quality"]=raw["glass_quality"]
+    except Exception:pass
+    try:
+        import repaint_gate
+        out["max_fps"]=repaint_gate.checked_fps(raw.get("max_fps",out["max_fps"]))
+    except ValueError:pass
+    storage=raw.get("storage_dir")
+    if isinstance(storage,str) and (storage=="" or len(storage)<=4096):out["storage_dir"]=storage
     try:out.update(read_state(raw))
     except ProfileStateError:pass
     return out
