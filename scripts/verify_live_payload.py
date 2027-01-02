@@ -30,6 +30,8 @@ CRITICAL = (
     "usr/lib/abo-rawya/update_at_start.py",
     "usr/lib/abo-rawya/update_decision.py",
     "usr/lib/abo-rawya/update_run.py",
+    "usr/lib/abo-rawya/update_page.py",
+    "usr/lib/abo-rawya/update_ui.py",
     "usr/lib/abo-rawya/update_decision_window.py",
     "usr/lib/abo-rawya/interrupted_update.py",
     "usr/lib/abo-rawya/snapshot_verify.py",
