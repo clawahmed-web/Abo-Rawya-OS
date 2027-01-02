@@ -51,8 +51,11 @@ class Answer:
         self.stdout = ""
 
 
-def capture(widget, name):
-    widget.resize(1100, 760)
+def capture(widget, name, size=(1100, 760)):
+    if size is None:
+        widget.adjustSize()
+    else:
+        widget.resize(*size)
     widget.show()
     APP.processEvents()
     image = widget.grab()
@@ -93,9 +96,13 @@ for language in ("ar", "en"):
     capture(stopped, "stopped-" + language)
     stopped.close()
 
-refused = window("ar", on_write=lambda plan: None)
-refused.flow["request"] = dict(REQUEST, words="yes")
-refused.write()
-APP.processEvents()
-capture(refused, "refused-ar")
-refused.close()
+for language in ("ar", "en"):
+    refused = window(language, on_write=lambda plan: None)
+    refused.flow["request"] = dict(REQUEST, words="yes")
+    refused.write()
+    APP.processEvents()
+    capture(refused, "refused-" + language, size=None)
+    refused._toggle_refusal_details()
+    APP.processEvents()
+    capture(refused, "refused-details-" + language, size=None)
+    refused.close()
