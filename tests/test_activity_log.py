@@ -167,18 +167,22 @@ class Chain(unittest.TestCase):
         self.assertEqual(activity_log.screen([], one, "ar")["chain_line"],
                          "السجل سليم: قيد واحد.")
 
-    def test_no_count_line_in_either_language_puts_a_singular_after_a_number(self):
-        # The exact defect that got through twice: "4 قيد" and "1 entries".
-        for language, many, one in (("en", "{} entries", "one entry"),
-                                    ("ar", "{} قيود", "قيد واحد")):
-            for count in (2, 4, 11):
-                verdict = {"state": "ok", "entries": count, "broken_at": None,
-                           "carried": False, "reason": ""}
-                line = activity_log.screen([], verdict, language)["chain_line"]
-                self.assertIn(many.format(count), line)
-            verdict = {"state": "ok", "entries": 1, "broken_at": None,
+    def test_every_arabic_count_range_gets_its_own_form(self):
+        # Arabic has a form per range: none, one, two, three to ten, then the
+        # singular again. "11 قيود" is wrong in a way every reader sees.
+        expected = {0: "مفيش قيود", 1: "قيد واحد", 2: "قيدين", 3: "3 قيود",
+                    4: "4 قيود", 10: "10 قيود", 11: "11 قيدًا", 100: "100 قيدًا"}
+        for count, phrase in expected.items():
+            self.assertEqual(activity_log.counted(count, "ar"), phrase)
+            verdict = {"state": "ok", "entries": count, "broken_at": None,
                        "carried": False, "reason": ""}
-            self.assertIn(one, activity_log.screen([], verdict, language)["chain_line"])
+            self.assertIn(phrase, activity_log.screen([], verdict, "ar")["chain_line"])
+
+    def test_english_counts_say_none_one_and_many(self):
+        self.assertEqual(activity_log.counted(0, "en"), "No entries")
+        self.assertEqual(activity_log.counted(1, "en"), "One entry")
+        self.assertEqual(activity_log.counted(2, "en"), "Two entries")
+        self.assertEqual(activity_log.counted(11, "en"), "11 entries")
 
     def test_a_broken_trail_says_where_it_broke(self):
         screen = activity_log.screen([entry(1)], BROKEN, "en")
@@ -202,11 +206,16 @@ class ScreenTests(unittest.TestCase):
         screen = activity_log.screen([], UNKNOWN, "en")
         self.assertEqual(screen["rows"], [])
         self.assertEqual(screen["empty_line"], "Nothing has been recorded on this machine yet.")
-        self.assertEqual(screen["count_line"], "0 entries")
+        self.assertEqual(screen["count_line"], "No entries")
 
     def test_the_arabic_count_is_a_plural_from_three_up(self):
         entries = [entry(index) for index in range(1, 5)]
         self.assertEqual(activity_log.screen(entries, OK, "ar")["count_line"], "4 قيود")
+
+    def test_the_count_line_uses_the_same_ranges(self):
+        for count, phrase in ((1, "قيد واحد"), (2, "قيدين"), (11, "11 قيدًا")):
+            entries = [entry(index) for index in range(1, count + 1)]
+            self.assertEqual(activity_log.screen(entries, OK, "ar")["count_line"], phrase)
 
     def test_one_entry_is_a_sentence_not_a_plural(self):
         self.assertEqual(activity_log.screen([entry(1)], OK, "en")["count_line"], "One entry")

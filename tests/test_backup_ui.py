@@ -81,6 +81,24 @@ class Box(unittest.TestCase):
         page.button.click()
         self.assertIn("No space left on device", page.status.text())
 
+    def test_the_restore_button_does_nothing_until_the_box_is_ticked(self):
+        import restore_view
+        made = backup_view.create(self.source, self.target, name="a.tar.gz")
+        live = self.root / "live"
+        live.mkdir()
+        (live / "notes.txt").write_text("changed", encoding="utf-8")
+        calls = []
+        page = self.build()
+        page.update_restore(restore_view.screen(made["path"], live, "en"))
+        page.on_restore = lambda plan, consent: calls.append(consent) or {"line": "ok"}
+        page.run_restore()
+        self.assertEqual(calls, [])
+        self.assertTrue(page.restore_line.text())
+        page.consent.setChecked(True)
+        self.assertTrue(page.restore_button.isEnabled())
+        page.run_restore()
+        self.assertEqual(calls, [True])
+
     def test_the_page_speaks_arabic(self):
         backup_view.create(self.source, self.target, name="a.tar.gz")
         page = self.build(language="ar")

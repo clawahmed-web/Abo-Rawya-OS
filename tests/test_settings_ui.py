@@ -126,16 +126,13 @@ class InTheWindow(unittest.TestCase):
         shell.choose("page:settings")
         page = shell.panel.page
         rows = {row.field["id"]: row for row in page.rows}
-        # A value that is not the one already stored, so the test says the same thing on a
-        # machine where somebody has saved 30 before.
         stored = settings_view.current()["max_fps"]
-        wanted = 30 if stored != 30 else 45
-        rows["max_fps"].control.setValue(wanted)
+        rows["max_fps"].control.setValue(30 if stored != 30 else 45)
         rows["glass_quality"].combo.setCurrentIndex(0)
         changed = page.save()
-        self.assertEqual(changed["max_fps"], wanted)
+        self.assertEqual(changed["max_fps"], 30 if stored != 30 else 45)
         for host in shell.findChildren(glass_surface.GlassHost):
-            self.assertEqual(host.gate.max_fps, wanted)
+            self.assertEqual(host.gate.max_fps, 30 if stored != 30 else 45)
             self.assertEqual(host.frost.budget["layers"], 1)
         shell.close()
 

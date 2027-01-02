@@ -22,12 +22,17 @@ LABELS = {
         "title": "Activity log",
         "empty": "Nothing has been recorded on this machine yet.",
         "source": "Read from the append-only trail on this machine, newest first.",
-        "chain_ok": "The trail verifies: {} entries, each linked to the one before it.",
+        "chain_ok": "The trail verifies: {}, each linked to the one before it.",
         "chain_one": "The trail verifies: one entry.",
         "chain_broken": "The trail does not verify: {}",
         "chain_unknown": "There is no trail to check yet.",
         "count": "{} entries",
         "count_one": "One entry",
+        "count_none": "No entries",
+        "count_one_phrase": "One entry",
+        "count_two": "Two entries",
+        "count_few": "{} entries",
+        "count_many": "{} entries",
         "no_detail": "-",
         "seq": "No. {}",
         "limit_note": "Showing the newest {} of {}.",
@@ -37,12 +42,17 @@ LABELS = {
         "title": "سجل النشاط",
         "empty": "لسه مفيش حاجة اتسجلت على الجهاز ده.",
         "source": "بيتقري من السجل اللي بيتراكم على الجهاز ده، الأحدث الأول.",
-        "chain_ok": "السجل سليم: {} قيود، كل واحد مربوط باللي قبله.",
+        "chain_ok": "السجل سليم: {}، كل واحد مربوط باللي قبله.",
         "chain_one": "السجل سليم: قيد واحد.",
         "chain_broken": "السجل مش سليم: {}",
         "chain_unknown": "لسه مفيش سجل أصلًا علشان يتفحص.",
         "count": "{} قيود",
         "count_one": "قيد واحد",
+        "count_none": "مفيش قيود",
+        "count_one_phrase": "قيد واحد",
+        "count_two": "قيدين",
+        "count_few": "{} قيود",
+        "count_many": "{} قيدًا",
         "no_detail": "-",
         "seq": "رقم {}",
         "limit_note": "بيتعرض آخر {} من {}.",
@@ -186,13 +196,31 @@ def rows(entries, language=DEFAULT_LANGUAGE, limit=DEFAULT_LIMIT):
     return shown
 
 
-def _count_line(count, total, said):
+def counted(count, language=DEFAULT_LANGUAGE):
+    """A count as Arabic counts it: none, one, two, three to ten, then the singular.
+
+    Arabic has a form per range, and a page that writes "11 قيود" is wrong in a way
+    every reader sees. English has two forms, and zero reads better as "no".
+    """
+    said = words(language)
+    if count == 0:
+        return said["count_none"]
+    if count == 1:
+        return said["count_one_phrase"]
+    if count == 2:
+        return said["count_two"]
+    if 3 <= count <= 10:
+        return said["count_few"].format(count)
+    return said["count_many"].format(count)
+
+
+def _count_line(count, total, said, language):
     if count == total:
-        return said["count_one"] if count == 1 else said["count"].format(count)
+        return counted(count, language)
     return said["limit_note"].format(count, total)
 
 
-def _chain_line(verification, said):
+def _chain_line(verification, said, language):
     if not isinstance(verification, dict):
         raise ValueError("a verification is a mapping")
     state = verification.get("state")
@@ -202,7 +230,9 @@ def _chain_line(verification, said):
         # The count is a sentence in both languages: "1 entries" and "1 قيد" are
         # both wrong, and the second one survived a fix once already.
         count = verification.get("entries", 0)
-        return said["chain_one"] if count == 1 else said["chain_ok"].format(count)
+        if count == 1:
+            return said["chain_one"]
+        return said["chain_ok"].format(counted(count, language))
     if state == "broken":
         return said["chain_broken"].format(
             verification.get("reason") or said["chain_broken"].format(""))
@@ -220,12 +250,12 @@ def screen(entries=None, verification=None, language=DEFAULT_LANGUAGE, limit=DEF
     total = len(entries)
     # The chain is checked before the page is built: a verification the page
     # cannot read is a programming mistake, and it must not reach the screen.
-    chain_line = _chain_line(verification, said)
+    chain_line = _chain_line(verification, said, language)
     return {
         "title": said["title"],
         "rows": shown,
         "total": total,
-        "count_line": _count_line(len(shown), total, said),
+        "count_line": _count_line(len(shown), total, said, language),
         "chain_state": verification["state"],
         "chain_line": chain_line,
         "empty_line": "" if total else said["empty"],

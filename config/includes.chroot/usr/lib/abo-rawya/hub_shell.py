@@ -371,19 +371,70 @@ def programs_page(theme=None):
 
 def backup_page(theme=None, language=None):
     """The backups page: the last backup read back, and the button that writes one."""
+    import shutil
+    import time
+    from pathlib import Path
+
     import backup_ui
     import backup_view
+    import restore_view
     language = language or current_language()
     page = backup_ui.build(backup_view.screen(language=language), theme=theme,
                            language=language)
+
+    def archive_path():
+        found = backup_view.latest()
+        if not found or found["state"] != "ok":
+            return None
+        return Path(found["target"]) / found["name"]
+
+    def refresh_restore():
+        archive = archive_path()
+        if archive is None:
+            page.update_restore(None)
+            return None
+        try:
+            return page.update_restore(restore_view.screen(archive,
+                                                           backup_view.config_dir(),
+                                                           language))
+        except ValueError:
+            page.update_restore(None)
+            return None
 
     def make():
         made = backup_view.create()
         # The page shows the file that was just written, not the one before it.
         page.update_screen(backup_view.screen(language=language))
+        refresh_restore()
         return made
 
+    def write(path):
+        """Put one file back from the archive it came from."""
+        import tarfile
+        archive = archive_path()
+        with tarfile.open(archive, "r:gz") as bundle:
+            member = bundle.getmember(path)
+            target = backup_view.config_dir() / path
+            target.parent.mkdir(parents=True, exist_ok=True)
+            with bundle.extractfile(member) as source, open(target, "wb") as handle:
+                shutil.copyfileobj(source, handle)
+        return str(target)
+
+    def stash(path):
+        """Move a file the backup does not know into a folder beside it. Nothing is deleted."""
+        folder = backup_view.backup_dir().parent / "restore-stash" / time.strftime("%Y%m%d-%H%M%S")
+        source = backup_view.config_dir() / path
+        target = folder / path
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.move(str(source), str(target))
+        return str(target)
+
+    def run(plan, consent):
+        return restore_view.run(plan, consent, write, stash, language)
+
     page.on_backup = make
+    page.on_restore = run
+    refresh_restore()
     return page
 
 

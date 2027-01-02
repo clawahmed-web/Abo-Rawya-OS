@@ -79,7 +79,7 @@ class Page(unittest.TestCase):
         self.assertEqual(len(page.rows), 1)
         page.update_screen(activity_log.screen([entry(1), entry(2)], OK, "en"))
         self.assertEqual(len(page.rows), 2)
-        self.assertEqual(page.count.text(), "2 entries")
+        self.assertEqual(page.count.text(), "Two entries")
 
 
 class RealTrail(unittest.TestCase):

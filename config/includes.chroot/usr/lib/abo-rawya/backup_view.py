@@ -135,6 +135,28 @@ def create(source=None, target=None, name=None, now=None):
             "created": created, "files": len(files), "target": str(target)}
 
 
+def contents(archive):
+    """What is inside a backup archive: one size and one SHA-256 per file.
+
+    A restore cannot be planned from the archive's own digest: the plan is about
+    files, so the files are read out of the archive and digested one by one.
+    """
+    archive = Path(archive)
+    found = {}
+    with tarfile.open(archive, "r:gz") as bundle:
+        for member in bundle.getmembers():
+            if not member.isfile():
+                continue
+            handle = bundle.extractfile(member)
+            if handle is None:
+                continue
+            digest = hashlib.sha256()
+            for block in iter(lambda: handle.read(1024 * 1024), b""):
+                digest.update(block)
+            found[member.name] = {"size": member.size, "sha256": digest.hexdigest()}
+    return found
+
+
 def latest(target=None):
     """Read the record and check it against the file it names. Never repairs."""
     target = Path(target) if target is not None else backup_dir()
