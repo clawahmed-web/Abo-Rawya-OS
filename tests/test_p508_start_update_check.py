@@ -72,7 +72,7 @@ class TheCheckComesFirst(unittest.TestCase):
         self.assertEqual(answer["action"], update_at_start.ASK)
         self.assertEqual(answer["state"], interrupted_update.INTERRUPTED)
         self.assertTrue(answer["answer"]["snapshot_ok"])
-        self.assertEqual(answer["options"], update_at_start.ROLLBACK_OR_CONTINUE)
+        self.assertEqual(answer["meanings"], update_at_start.INTERRUPTED_MEANINGS)
         self.assertTrue(self.marker().exists(), "the marker is the owner's to clear")
 
     def test_a_snapshot_that_does_not_match_is_never_rolled_back_on(self):
@@ -138,7 +138,7 @@ class TheLoginActsOnIt(unittest.TestCase):
         self.setup = os.path.join(self.folder.name, "first-boot.json")
         self.shown = []
 
-    def shown_update(self, update):
+    def shown_update(self, update, config_home=None):
         self.shown.append(("update", update))
 
     def shown_setup(self, argv, path):
@@ -167,7 +167,7 @@ class TheLoginActsOnIt(unittest.TestCase):
         self.assertEqual(self.kinds(), ["update"])
         update = self.shown[0][1]
         self.assertEqual(update["state"], interrupted_update.INTERRUPTED)
-        self.assertEqual(update["options"], update_at_start.ROLLBACK_OR_CONTINUE)
+        self.assertEqual(update["meanings"], update_at_start.INTERRUPTED_MEANINGS)
 
     def test_an_unknown_update_is_shown_as_needing_a_decision(self):
         interrupted_update.begin("1.0", "1.1", SNAPSHOT, config_home=self.config)
@@ -209,48 +209,64 @@ class TheLoginActsOnIt(unittest.TestCase):
 
 
 @unittest.skipUnless(HAVE_QT, "PyQt6 is not installed here")
-class TheWindowSaysWhatHappened(unittest.TestCase):
+class TheWindowOffersOnlyWhatItCanDo(unittest.TestCase):
+    RECORD = "/home/owner/.config/abo-rawya/update-decision.json"
+
     def setUp(self):
         self.app = QApplication.instance() or QApplication(["abo-rawya-tests"])
+        self.calls = []
 
-    def answer(self, state, options):
+    def answer(self, state):
+        meanings = (update_at_start.INTERRUPTED_MEANINGS
+                    if state == interrupted_update.INTERRUPTED
+                    else update_at_start.UNKNOWN_MEANINGS)
         return {"action": update_at_start.ASK, "state": state,
                 "line": "التحديث ماخلصش والنسخة الشغالة 1.0؛ محتاج قرار المالك.",
-                "options": options, "cleared": False, "answer": {}}
+                "meanings": meanings, "cleared": False,
+                "answer": {}, "record_path": self.RECORD,
+                "marker": {"from": "1.0", "to": "1.1", "started_at": 5}}
 
-    def test_an_unfinished_update_gets_its_own_title_and_both_options(self):
+    def window(self, state):
         import update_decision_window
         window = update_decision_window.build(
-            self.answer(interrupted_update.INTERRUPTED, update_at_start.ROLLBACK_OR_CONTINUE),
-            language="ar")
+            self.answer(state), language="ar",
+            on_continue=lambda: self.calls.append("continue"),
+            on_close=lambda: self.calls.append("close"))
         self.addCleanup(window.close)
-        self.assertEqual(window.title_label.text(), update_decision_window.TITLE_INTERRUPTED)
-        self.assertEqual(len(window.option_labels), 2)
-        self.assertEqual([label.text() for label in window.option_labels],
-                         ["• " + text for text in update_at_start.ROLLBACK_OR_CONTINUE])
-        self.assertTrue(window.line_label.text())
-        self.assertEqual(window.close_button.text(), update_decision_window.CLOSE)
+        return window
 
-    def test_an_unknown_update_is_not_titled_as_an_unfinished_one(self):
-        import update_decision_window
-        window = update_decision_window.build(
-            self.answer(interrupted_update.UNKNOWN, update_at_start.REVIEW_THEN_CHOOSE),
-            language="ar")
-        self.addCleanup(window.close)
-        self.assertEqual(window.title_label.text(), update_decision_window.TITLE_UNKNOWN)
-        self.assertNotEqual(window.title_label.text(),
-                            update_decision_window.TITLE_INTERRUPTED)
+    def test_an_unfinished_update_offers_the_choice_that_works_and_one_that_decides_nothing(self):
+        import update_decision_window as words
+        window = self.window(interrupted_update.INTERRUPTED)
+        self.assertEqual(window.title_label.text(), words.TITLE_INTERRUPTED)
+        self.assertEqual([button.text() for button in window.buttons],
+                         [words.CONTINUE_BUTTON, words.KEEP_BUTTON])
+        window.continue_button.click()
+        self.assertEqual(self.calls, ["continue"])
+        self.assertEqual(len(window.meanings), 2)
 
-    def test_the_window_never_offers_a_rollback_button(self):
-        import update_decision_window
-        from PyQt6.QtWidgets import QPushButton
-        window = update_decision_window.build(
-            self.answer(interrupted_update.INTERRUPTED, update_at_start.ROLLBACK_OR_CONTINUE),
-            language="ar")
-        self.addCleanup(window.close)
-        buttons = window.findChildren(QPushButton)
-        self.assertEqual([button.text() for button in buttons],
-                         [update_decision_window.CLOSE])
+    def test_the_rollback_is_never_a_button_and_the_window_says_why(self):
+        import update_decision_window as words
+        window = self.window(interrupted_update.INTERRUPTED)
+        self.assertNotIn("رجوع", " ".join(button.text() for button in window.buttons))
+        self.assertIn("الرجوع للنسخة القديمة", window.meanings[1].text())
+        self.assertIn("مش مربوط", window.meanings[1].text())
+        self.assertIn(self.RECORD, window.path_label.text())
+
+    def test_the_keep_button_decides_nothing_and_just_closes(self):
+        window = self.window(interrupted_update.INTERRUPTED)
+        window.keep_button.click()
+        self.assertEqual(self.calls, ["close"])
+
+    def test_an_unknown_update_keeps_one_button_and_names_where_the_answer_goes(self):
+        import update_decision_window as words
+        window = self.window(interrupted_update.UNKNOWN)
+        self.assertEqual(window.title_label.text(), words.TITLE_UNKNOWN)
+        self.assertIsNone(window.continue_button)
+        self.assertEqual([button.text() for button in window.buttons], [words.CLOSE])
+        self.assertIn(self.RECORD, window.path_label.text())
+        self.assertEqual([label.text() for label in window.meanings],
+                         ["• " + update_at_start.UNKNOWN_MEANINGS[0]])
 
 
 if __name__ == "__main__":
