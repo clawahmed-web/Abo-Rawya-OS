@@ -5,6 +5,7 @@ from PyQt6.QtWidgets import (
     QTableWidget, QTableWidgetItem, QSpinBox,
 )
 from install_storage_preflight import (collect_storage_inventory, estimate_install_capacity, compare_storage_snapshots)
+from activity_log import isolate as _isolate
 from localization import bridge as _bridge,load_language as _load_language,apply_direction as _apply_direction,apply_font as _apply_font,digits as _digits
 
 
@@ -14,6 +15,20 @@ def _t(text):
 
 def _n(text):
     return _digits(text,_load_language())
+
+
+def _capacity(size_bytes):
+    """A capacity a person can compare: "512 GB", not a twelve-digit run of bytes.
+
+    Arabic-Indic digits are fine for a count of disks and unreadable for a long number,
+    where the zero looks like a separator, so the column shows the decimal capacity and
+    the exact byte count lives in the tooltip and the preview line.
+    """
+    size = int(size_bytes)
+    for unit, scale in (("TB", 10 ** 12), ("GB", 10 ** 9), ("MB", 10 ** 6)):
+        if size >= scale:
+            return "{:g} {}".format(round(size / scale, 1), unit)
+    return "{} KB".format(max(1, round(size / 1000)))
 
 
 class StoragePreflightDialog(QDialog):
@@ -48,13 +63,16 @@ class StoragePreflightDialog(QDialog):
 
         self.table = QTableWidget(0, 6)
         self.table.setHorizontalHeaderLabels([
-            _t("Device"), _t("Raw capacity (bytes)"), _t("Model / transport"),
+            _t("Device"), _t("Raw capacity"), _t("Model / transport"),
             _t("Mountpoints"), _t("Protection"), _t("Capacity estimate"),
         ])
         self.table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
         self.table.setSelectionMode(QTableWidget.SelectionMode.SingleSelection)
         self.table.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows)
-        self.table.setAlternatingRowColors(True)
+        # The theme paints a table cell from the widget background only; it has no
+        # alternate-row colour, so alternating rows came out as white blocks with
+        # light text. The rows are already separated by the grid, so keep one colour.
+        self.table.setAlternatingRowColors(False)
         self.table.currentCellChanged.connect(self.preview_candidate)
         outer.addWidget(self.table)
 
@@ -83,6 +101,45 @@ class StoragePreflightDialog(QDialog):
         _apply_font(self,_load_language());_apply_direction(self,_load_language())
         self.setMinimumWidth(900);self.adjustSize()
         self.table.horizontalHeader().setSectionResizeMode(self.table.horizontalHeader().ResizeMode.ResizeToContents)
+
+    def _fit_height(self):
+        """Make the table exactly as tall as its rows.
+
+        A row half under the buttons reads as a list that continues, so the height is
+        measured from the widget itself once it is laid out (see showEvent), not
+        guessed from the font.
+        """
+        self.table.resizeRowsToContents()
+        self.table.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        rows = sum(self.table.rowHeight(row) for row in range(self.table.rowCount()))
+        chrome = self.table.height() - self.table.viewport().height()
+        if chrome <= 0:
+            chrome = self.table.horizontalHeader().height() + 2 * self.table.frameWidth() + 4
+        self.table.setFixedHeight(chrome + rows + 2)
+
+    def showEvent(self, event):
+        super().showEvent(event)
+        self._fit_height()
+
+    def _fit_columns(self):
+        """Widen the dialog until every column shows its text, and keep it in reach.
+
+        A cut cell is a lie about the disk: the capacity estimate is the last thing a
+        person reads before deciding. So the dialog grows to fit its columns up to the
+        screen, and every cell carries its full text as a tooltip for the small screen.
+        """
+        for row in range(self.table.rowCount()):
+            for column in range(self.table.columnCount()):
+                item = self.table.item(row, column)
+                if item is not None and not item.toolTip():
+                    item.setToolTip(item.text())
+        needed = sum(self.table.columnWidth(column) for column in range(self.table.columnCount()))
+        needed += self.table.verticalHeader().width() + 2 * self.table.frameWidth()
+        margins = self.layout().contentsMargins()
+        needed += margins.left() + margins.right() + 8
+        screen = self.screen().availableGeometry().width() if self.screen() else 1366
+        self.setMinimumWidth(min(needed, max(900, screen - 80)))
+        self.resize(self.minimumWidth(), self.height())
 
     def preview_candidate(self, row, _column, _previous_row, _previous_column):
         if row < 0 or self.table.item(row, 0) is None:
@@ -125,13 +182,19 @@ class StoragePreflightDialog(QDialog):
             for row, (disk, estimate) in enumerate(zip(disks, estimates)):
                 if not isinstance(disk, dict):
                     raise ValueError(_t("Inventory contains an invalid device record"))
-                device = str(disk["path"])
+                # A device path is Latin. Without isolation an Arabic cell moves the
+                # leading slash to the end ("dev/nvme0n1/"), and this is the column a
+                # person reads to know which disk he is looking at.
+                device = _isolate(str(disk["path"]))
                 size = str(disk["size_bytes"])
+                capacity = _isolate(_capacity(disk["size_bytes"]))
                 identity = " / ".join(
                     part for part in (str(disk.get("model", "")), str(disk.get("transport", "")))
                     if part
                 )
-                mounts = ", ".join(disk.get("mountpoints", [])) or _t("None")
+                # A path list is Latin: without isolation an Arabic cell reorders it
+                # from "/, /home" to "home/, /", which reads like a different disk.
+                mounts = _isolate(", ".join(disk.get("mountpoints", [])) or _t("None"))
                 if disk.get("protected"):
                     protection = _t("PROTECTED — ") + (
                         ", ".join(_t(r) for r in disk.get("protection_reasons", [])) or _t("manual review required")
@@ -146,16 +209,17 @@ class StoragePreflightDialog(QDialog):
                     "raw-capacity-meets-threshold": _t("Raw capacity meets threshold only"),
                 }[estimate["status"]]
                 for column, value in enumerate(
-                    (device, _n(size), identity, mounts, protection, capacity_status)
+                    (device, capacity, identity, mounts, protection, capacity_status)
                 ):
                     item = QTableWidgetItem(value)
+                    if column == 1:
+                        # The exact byte count stays available, in the tooltip and in
+                        # the preview line, without being the thing the column shows.
+                        item.setToolTip("{} {}".format(_isolate(size), _t("bytes")))
                     item.setFlags(item.flags() & ~Qt.ItemFlag.ItemIsEditable)
                     self.table.setItem(row, column, item)
-            self.table.resizeRowsToContents()
-            self.table.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-            header = self.table.horizontalHeader().height()
-            rows = sum(self.table.rowHeight(r) for r in range(self.table.rowCount()))
-            self.table.setFixedHeight(header + rows + 2 * self.table.frameWidth() + 2)
+            self._fit_columns()
+            self._fit_height()
             status = _t(
                 "{} disk(s) read. Threshold: {} GiB + {} GiB reserve. "
                 "Raw capacity only — not free space or target approval."
