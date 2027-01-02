@@ -73,6 +73,24 @@ desktop_journal() {
 }
 desktop_journal
 
+# A component that says nothing and a journal that was never read look the same
+# from the console: three "no line for it" lines. So the read itself reports what
+# it saw - how many lines the journal has at all, how many of them are ours, and
+# whether the autostart entries ever became units - and the one unit in the Plasma
+# stack that failed says why.
+journal_read() {
+  local total ours
+  total="$(journalctl -b --no-pager -o cat 2>/dev/null | wc -l | tr -d ' ')"
+  ours="$(journalctl -b --no-pager -o cat 2>/dev/null | grep -c 'Abo Rawya' || true)"
+  printf 'RAWYA_READ journal lines=%s abo_rawya_lines=%s\n' "${total:-0}" "${ours:-0}"
+  user_env systemctl --user list-units --all --no-pager 2>/dev/null |
+    grep -iE 'autostart|abo-rawya' | head -20 | sed 's/^/RAWYA_READ unit /'
+  printf 'RAWYA_READ units_end\n'
+  journalctl -b --no-pager -u plasma-ksplash 2>/dev/null |
+    tail -20 | sed 's/^/RAWYA_READ ksplash /'
+}
+journal_read
+
 
 snapshot() {
   local label="$1" pid envs display auth
