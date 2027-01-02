@@ -134,9 +134,11 @@ def build(*, inventory, request, profile_document, preflight_state,
         line = said["needs_review"].format(review["line"] if review else "—")
     else:
         line = said["finished"]
+    # The request travels with the flow because the write needs the same words the
+    # guard checks: a window that had to rebuild it could rebuild it differently.
     return {"steps": steps, "current": current, "missing": missing,
             "finished": not missing, "disk": disk, "profile": profile,
-            "review": review, "line": line}
+            "review": review, "line": line, "request": dict(request)}
 
 
 def describe(flow):
