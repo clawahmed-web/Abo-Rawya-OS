@@ -137,7 +137,8 @@ class InstallReviewScreen(QWidget):
             names = {"preflight": self.said["preflight"],
                      "readiness": self.said["readiness"],
                      "guard": self.said["guard"]}
-            who = "، ".join(names.get(name, name) for name in refused) or "—"
+            who = install_review.join_arabic(
+                [names.get(name, name) for name in refused]) or "—"
             self.verdict.setText(review.get("line") or self.said["refused"].format(who))
         # The button follows the review, not the other way round.
         self.write_button.setEnabled(bool(review.get("may_write")))

@@ -84,6 +84,14 @@ class TheReviewNeedsEveryOwner(unittest.TestCase):
         self.assertEqual(report["package_count"], readiness["package_count"])
         self.assertEqual(report["readiness"]["state"], readiness["state"])
 
+    def test_owner_names_are_joined_with_a_waw_not_a_comma(self):
+        state = dict(GOOD_PREFLIGHT)
+        state["power"] = {"source": "battery", "battery_percent": 5}
+        request = dict(GOOD_REQUEST)
+        request["words"] = ""
+        report = review(preflight_state=state, request=request)
+        self.assertIn("التجهيز وحارس القرص قالوا لأ", report["line"])
+
     def test_the_readiness_sentence_comes_from_its_owner_in_the_screen_language(self):
         arabic = review(language="ar")
         english = review()

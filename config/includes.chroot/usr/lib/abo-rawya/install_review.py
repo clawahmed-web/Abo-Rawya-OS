@@ -74,6 +74,16 @@ def build(*, request, preflight_state, profile_document, storage_summary,
     return review
 
 
+def join_arabic(names):
+    """Names joined the way Arabic joins them: a و on the last one, not a comma."""
+    names = [name for name in names if name]
+    if not names:
+        return ""
+    if len(names) == 1:
+        return names[0]
+    return "، ".join(names[:-1]) + " و" + names[-1]
+
+
 def describe(review):
     """One Arabic line for the screen: what will happen, or who said no."""
     if not isinstance(review, dict):
@@ -83,5 +93,5 @@ def describe(review):
         return "جاهز للكتابة على {}: التجهيز والملف الشخصي والحارس قالوا آه.".format(device)
     refused = review.get("refused_by") or []
     names = {"preflight": "التجهيز", "readiness": "الملف الشخصي", "guard": "حارس القرص"}
-    who = "، ".join(names.get(name, name) for name in refused) or "حد"
+    who = join_arabic([names.get(name, name) for name in refused]) or "حد"
     return "مفيش كتابة على {}: {} قالوا لأ.".format(device, who)
