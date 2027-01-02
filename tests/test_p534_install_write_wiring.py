@@ -111,6 +111,7 @@ class TheWriteNeedsTheGuardAndTheOwner(unittest.TestCase):
 
         window = self.window(on_write=on_write)
         window.write()
+        window.confirm_field.setText("/dev/nvme0n1")
         result = window.confirm_write()
         self.assertTrue(result["ok"])
         self.assertEqual(len(calls), 1)
@@ -132,6 +133,7 @@ class TheWriteNeedsTheGuardAndTheOwner(unittest.TestCase):
 
         window = self.window(on_write=on_write)
         window.write()
+        window.confirm_field.setText("/dev/nvme0n1")
         result = window.confirm_write()
         self.assertFalse(result["ok"])
         self.assertEqual(result["failed"]["argv"], ["partprobe", "/dev/nvme0n1"])
@@ -167,6 +169,40 @@ class TheWriteNeedsTheGuardAndTheOwner(unittest.TestCase):
         self.assertFalse(window.review_screen.details.isVisible())
         self.assertTrue(window.review_screen.toggle_details())
         self.assertFalse(window.review_screen.toggle_details())
+
+    def test_the_button_stays_closed_until_the_disk_name_is_typed(self):
+        window = self.window()
+        window.write()
+        self.assertFalse(window.confirm_button.isEnabled())
+        window.confirm_field.setText("/dev/nvme0n")
+        self.assertFalse(window.confirm_button.isEnabled(), "a prefix is not the disk")
+        window.confirm_field.setText("/dev/sda")
+        self.assertFalse(window.confirm_button.isEnabled(), "another disk is not this disk")
+        window.confirm_field.setText(" /dev/nvme0n1 ")
+        self.assertTrue(window.confirm_button.isEnabled())
+        self.assertEqual(window.confirm_field.layoutDirection().name, "LeftToRight")
+
+    def test_confirming_without_the_typed_name_writes_nothing(self):
+        called = []
+        window = self.window(on_write=lambda plan: called.append(plan))
+        window.write()
+        result = window.confirm_write()
+        self.assertTrue(result["refused"])
+        self.assertEqual(called, [])
+
+    def test_the_guard_is_asked_with_the_typed_name(self):
+        seen = []
+
+        def on_write(plan):
+            seen.append(plan)
+            return {"ok": True, "ran": [], "failed": None}
+
+        window = self.window(on_write=on_write)
+        window.write()
+        window.confirm_field.setText("/dev/nvme0n1")
+        window.confirm_write()
+        self.assertEqual(window.flow["request"].get("typed_device"), None)
+        self.assertTrue(seen)
 
     def test_the_confirmation_button_does_not_look_like_the_safe_one(self):
         window = self.window()

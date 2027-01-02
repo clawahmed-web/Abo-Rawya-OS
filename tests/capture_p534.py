@@ -84,6 +84,9 @@ for language in ("ar", "en"):
     made.write()
     APP.processEvents()
     capture(made, "confirm-" + language)
+    made.confirm_field.setText("/dev/nvme0n1")
+    APP.processEvents()
+    capture(made, "confirm-typed-" + language)
     made.confirm_write()
     APP.processEvents()
     capture(made, "done-" + language)
@@ -91,6 +94,7 @@ for language in ("ar", "en"):
 
     stopped = window(language, on_write=failure)
     stopped.write()
+    stopped.confirm_field.setText("/dev/nvme0n1")
     stopped.confirm_write()
     APP.processEvents()
     capture(stopped, "stopped-" + language)

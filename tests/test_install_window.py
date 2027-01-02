@@ -111,11 +111,19 @@ class TheWindowFollowsTheFlow(unittest.TestCase):
         screen.write()
         self.assertEqual(called, [])
 
-    def test_pressing_write_at_the_end_asks_the_caller_to_write(self):
+    def test_pressing_write_at_the_end_asks_the_owner_to_confirm_first(self):
+        # p534 put a warning between the review and the disk: Write asks for the
+        # owner's own confirmation on a screen that names the disk, and only the
+        # confirmation reaches the caller.
         called = []
-        screen = window(flow(), on_write=lambda: called.append(True))
-        screen.write()
-        self.assertEqual(called, [True])
+        screen = window(flow(), on_write=lambda plan: called.append(plan))
+        answer = screen.write()
+        self.assertTrue(answer["awaiting_confirmation"])
+        self.assertEqual(called, [])
+        screen.confirm_field.setText("/dev/nvme0n1")
+        screen.confirm_write()
+        self.assertEqual(len(called), 1)
+        self.assertEqual(called[0]["device"], "/dev/nvme0n1")
 
     def test_a_flow_that_is_not_a_mapping_is_refused(self):
         with self.assertRaises(ValueError):
