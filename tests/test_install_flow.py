@@ -50,8 +50,7 @@ class TheStepsWaitForTheirOwners(unittest.TestCase):
         report = flow(request=request)
         self.assertEqual(report["current"], "disk")
         self.assertFalse(report["finished"])
-        # The profile answer stands on its own; the review is the step that needs both.
-        self.assertEqual(report["missing"], ["disk", "review"])
+        self.assertEqual(report["missing"], ["disk", "profile", "review"])
 
     def test_a_disk_the_inventory_never_saw_is_not_a_choice(self):
         request = dict(REQUEST)
@@ -67,10 +66,29 @@ class TheStepsWaitForTheirOwners(unittest.TestCase):
         report = flow(request=request)
         self.assertEqual(report["current"], "disk")
 
-    def test_a_half_written_profile_is_not_a_profile(self):
-        report = flow(profile_document={"schema_version": 99, "name": "x"})
+    def test_a_later_step_is_never_done_before_an_earlier_one(self):
+        request = dict(REQUEST)
+        request.pop("chosen_device")
+        report = flow(request=request)
+        marks = {step["id"]: step["done"] for step in report["steps"]}
+        self.assertFalse(marks["disk"])
+        self.assertFalse(marks["profile"])
+        self.assertFalse(marks["review"])
+        self.assertEqual(report["current"], "disk")
+
+    def test_the_profile_reason_is_arabic_and_names_what_is_missing(self):
+        report = flow(profile_document={"schema_version": 1})
         self.assertEqual(report["current"], "profile")
-        self.assertIn("schema", report["line"])
+        self.assertIn("الملف الشخصي ناقص", report["line"])
+        self.assertIn("الاسم", report["line"])
+        self.assertNotIn("must be", report["line"])
+
+    def test_a_half_written_profile_is_not_a_profile(self):
+        report = flow(profile_document={"schema_version": 99, "name": "x",
+                                        "language": "ar", "selection": ["everyday"],
+                                        "created_at": 1})
+        self.assertEqual(report["current"], "profile")
+        self.assertIn("مش مقروء كوثيقة معروفة", report["line"])
 
     def test_a_disk_and_a_profile_reach_the_review(self):
         report = flow()

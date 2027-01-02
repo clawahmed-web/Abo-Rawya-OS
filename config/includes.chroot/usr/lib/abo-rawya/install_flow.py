@@ -21,6 +21,7 @@ Four rules hold:
 """
 import installer_profile_document
 import install_review
+from install_review import join_arabic
 
 STEPS = ("disk", "profile", "review")
 DEFAULT_LANGUAGE = "en"
@@ -70,12 +71,33 @@ def _disk_choice(inventory, request):
     return None
 
 
+MISSING_PROFILE = "الملف الشخصي ناقص: {}."
+BAD_PROFILE = "الملف الشخصي مش مقروء كوثيقة معروفة."
+
+
+def _missing_parts(document):
+    """Which pieces of a profile document are not there, in the owner's words."""
+    if not isinstance(document, dict):
+        return None
+    names = {"name": "الاسم", "language": "اللغة", "selection": "قايمة الملفات",
+             "schema_version": "نسخة المستند", "created_at": "وقت الإنشاء"}
+    return [words for key, words in names.items() if document.get(key) in (None, "", [])]
+
+
 def _profile_answer(document):
-    """The profile, or the reason the owner of the document would not take it."""
+    """The profile, or why the owner of the document would not take it.
+
+    The reason is written here in Arabic and names what is missing. The exception the
+    owner of the document raises is English and internal; putting its text on the
+    screen would show the owner a sentence written for a programmer.
+    """
     try:
         installer_profile_document.validate_document(document)
-    except ValueError as error:
-        return None, str(error)
+    except ValueError:
+        missing = _missing_parts(document)
+        if missing:
+            return None, MISSING_PROFILE.format(join_arabic(missing))
+        return None, BAD_PROFILE
     return document, ""
 
 
@@ -91,8 +113,15 @@ def build(*, inventory, request, profile_document, preflight_state,
                                       profile_document=profile,
                                       storage_summary=storage_summary,
                                       driver_summary=driver_summary, language=language)
-    done = {"disk": disk is not None, "profile": profile is not None,
-            "review": bool(review and review.get("may_write"))}
+    answered = {"disk": disk is not None, "profile": profile is not None,
+                "review": bool(review and review.get("may_write"))}
+    # A step cannot be done while a step before it is still open: the owner reading
+    # the window would see the third question answered before the first one.
+    done = {}
+    before = True
+    for step in STEPS:
+        done[step] = before and answered[step]
+        before = done[step]
     steps = [{"id": step, "title": said["title"][step], "done": done[step]}
              for step in STEPS]
     missing = [step for step in STEPS if not done[step]]
