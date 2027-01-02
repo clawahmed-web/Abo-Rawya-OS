@@ -273,6 +273,32 @@ def _arrow(text):
     return os.path.join(_ICONS, name).replace("\\", "/")
 
 
+def _is_light(colour):
+    """Whether a hex colour is a light one. The sheet's glass rules assume a dark window."""
+    try:
+        text = colour.lstrip("#")
+        red, green, blue = (int(text[i:i + 2], 16) for i in (0, 2, 4))
+    except (ValueError, IndexError, AttributeError):
+        return False
+    return (red * 299 + green * 587 + blue * 114) / 1000 > 140
+
+
+# `app_chrome.glass_qss` is written for a dark window: it paints the words of a combo box,
+# a field and a label white. On a light theme that is white on cream - the filter box reads
+# as an empty rectangle with an arrow. These rules go on after it, and only for a light
+# sheet, so the dark dialog that was already accepted does not change at all.
+_ON_A_LIGHT_SHEET = """
+QComboBox, QSpinBox, QLineEdit {{ color: {text}; background: {surface}; }}
+QLabel {{ color: {text}; }}
+QPushButton {{ color: {text}; }}
+QTreeView, QListView {{ color: {text}; background: {surface}; }}
+QHeaderView::section {{ color: {text}; background: {accent}; }}
+QComboBox QAbstractItemView {{ color: {text}; background: {surface};
+  selection-background-color: {accent}; selection-color: {text}; }}
+QScrollBar:vertical, QScrollBar:horizontal {{ background: {surface}; }}
+"""
+
+
 def _wear_the_theme(dialog):
     """Paint the dialog like the window that opened it.
 
@@ -287,8 +313,12 @@ def _wear_the_theme(dialog):
         import themes
 
         theme = themes.get_theme(preferences.load().get("theme", "aurora"))
-        dialog.setStyleSheet(theme.stylesheet() + app_chrome.glass_qss(theme) + _COMBO_ARROW.format(
-            arrow=_arrow(theme.text), background=theme.background))
+        sheet = theme.stylesheet() + app_chrome.glass_qss(theme) + _COMBO_ARROW.format(
+            arrow=_arrow(theme.text), background=theme.background)
+        if _is_light(theme.background):
+            sheet += _ON_A_LIGHT_SHEET.format(
+                text=theme.text, surface=theme.surface, accent=theme.accent, hover=theme.hover)
+        dialog.setStyleSheet(sheet)
     except Exception:  # a theme that will not load is not a reason to fail a choice
         return
 
