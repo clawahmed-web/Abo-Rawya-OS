@@ -115,3 +115,39 @@ class ItFindsWhatHides(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TablesAreTranslatedToo(unittest.TestCase):
+    def test_a_table_header_with_no_arabic_is_a_finding(self):
+        place = folder({"screen.py": 'from PyQt6.QtWidgets import QTableWidget\n'
+                                    'table = QTableWidget(0, 2)\n'
+                                    'table.setHorizontalHeaderLabels(["Tool", "Package"])\n'})
+        self.addCleanup(place.cleanup)
+        found = ui_language_audit.scan(place.name)
+        self.assertEqual([item["kind"] for item in found],
+                         ["untranslated_table", "untranslated_table"])
+
+    def test_a_translated_header_is_not_a_finding(self):
+        place = folder({"localization.py": 'STRINGS = {}\n'
+                                          'TABLE = {"Tool": "الأداة"}\n',
+                        "screen.py": 'from PyQt6.QtWidgets import QTableWidget\n'
+                                    'table = QTableWidget(0, 1)\n'
+                                    'table.setHorizontalHeaderLabels(["الأداة"])\n'})
+        self.addCleanup(place.cleanup)
+        self.assertEqual(ui_language_audit.scan(place.name), [])
+
+
+class LocalizeTurnsTheWindowToo(unittest.TestCase):
+    def test_translating_a_window_sets_its_direction(self):
+        try:
+            from PyQt6.QtCore import Qt
+            from PyQt6.QtWidgets import QApplication, QLabel
+        except ImportError as exc:  # pragma: no cover
+            raise unittest.SkipTest("PyQt6 is required for this module: {}".format(exc))
+        from localization import localize
+        app = QApplication.instance() or QApplication([])
+        label = QLabel("Language")
+        localize(label, "ar")
+        self.assertEqual(label.layoutDirection(), Qt.LayoutDirection.RightToLeft)
+        localize(label, "en")
+        self.assertEqual(label.layoutDirection(), Qt.LayoutDirection.LeftToRight)
