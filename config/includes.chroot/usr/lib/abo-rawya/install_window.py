@@ -18,6 +18,7 @@ from PyQt6.QtWidgets import (QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWid
 
 import install_profiles
 import install_review_ui
+import install_write
 import window_title
 
 DEFAULT_LANGUAGE = "en"
@@ -26,11 +27,29 @@ WORDS = {
            "protected": "protected - the system or a mounted disk",
            "choose": "Choose", "chosen": "Chosen", "profiles": "Profiles",
            "no_disks": "The inventory found no disks.",
-           "write": "Write", "cancel": "Cancel"},
+           "write": "Write", "cancel": "Cancel",
+           "warning": "Everything on this disk will be erased. There is no undo.",
+           "warning_disk": "The disk you chose: {}",
+           "commands": "These are the exact commands:",
+           "confirm": "I understand - erase and write",
+           "back": "Back",
+           "running": "Writing…",
+           "finished_ok": "Done. {} steps ran.",
+           "stopped": "Stopped at step {}: {}",
+           "refused": "The write was refused: {}"},
     "ar": {"title": "التثبيت", "done": "خلصت", "open": "دلوقتي", "later": "بعدها",
            "protected": "محمي — عليه النظام أو قرص مركّب",
            "choose": "اختار", "chosen": "مختار", "profiles": "الملفات الشخصية",
-           "no_disks": "الجرد مالقاش أقراص.", "write": "اكتب", "cancel": "إلغاء"},
+           "no_disks": "الجرد مالقاش أقراص.", "write": "اكتب", "cancel": "إلغاء",
+           "warning": "كل حاجة على القرص ده هتتشال. مفيش رجوع.",
+           "warning_disk": "القرص اللي اخترته: {}",
+           "commands": "دي الأوامر بالظبط:",
+           "confirm": "أنا فاهم — امسح واكتب",
+           "back": "رجوع",
+           "running": "بيكتب…",
+           "finished_ok": "خلصت. {} خطوة اتنفذت.",
+           "stopped": "وقفت عند الخطوة {}: {}",
+           "refused": "الكتابة اترفضت: {}"},
 }
 
 
@@ -93,6 +112,11 @@ class InstallWindow(QWidget):
         bottom.addWidget(self.write_button)
         self.box.addLayout(bottom)
         self.review_screen = None
+        # The plan the owner confirmed, and the result of running it. Both start
+        # empty: nothing is written because a window opened.
+        self.planned = None
+        self.result = None
+        self.refusal = ""
         self.refresh()
 
     # --- drawing ----------------------------------------------------------
@@ -190,9 +214,103 @@ class InstallWindow(QWidget):
         return self.on_choose_profile(key) if self.on_choose_profile else None
 
     def write(self):
+        """The owner pressed Write: ask the guard, then ask him to confirm the disk.
+
+        The guard answers here, not in the caller. A flow that finished still says
+        nothing about this exact device, and a window that ran the write on
+        `finished` alone would be trusting the wrong question.
+        """
         if not self.flow.get("finished"):
             return None
-        return self.on_write() if self.on_write else None
+        planned = install_write.plan(self.flow.get("request") or {})
+        if not planned["allowed"]:
+            self.refusal = self.said["refused"].format(planned["reason"])
+            self.line.setText(self.refusal)
+            return {"ok": False, "refused": True, "reason": planned["reason"]}
+        self.planned = planned
+        self._draw_confirm(planned)
+        return {"ok": False, "awaiting_confirmation": True, "device": planned["device"]}
+
+    def confirm_write(self):
+        """The owner's own confirmation on this screen: run the plan, report where it stopped."""
+        if self.planned is None:
+            return None
+        self.line.setText(self.said["running"])
+        result = self.on_write(self.planned) if self.on_write else None
+        self.result = result
+        self._draw_result(result)
+        return result
+
+    def go_back(self):
+        """Back to the review, with nothing written and no plan kept."""
+        self.planned = None
+        self.refresh()
+        return {"ok": False, "back": True}
+
+    def _draw_confirm(self, planned):
+        """The warning between the review and the disk, with the commands on it."""
+        self._clear_body()
+        warning = QLabel(self.said["warning"])
+        warning.setObjectName("H2")
+        warning.setWordWrap(True)
+        self.body_box.addWidget(warning)
+        disk = QLabel(self.said["warning_disk"].format(planned["device"]))
+        disk.setObjectName("Value")
+        self.body_box.addWidget(disk)
+        caption = QLabel(self.said["commands"])
+        caption.setObjectName("Muted")
+        self.body_box.addWidget(caption)
+        for line in install_write.describe(planned):
+            command = QLabel(line)
+            command.setObjectName("Muted")
+            command.setWordWrap(True)
+            self.body_box.addWidget(command)
+        row = QHBoxLayout()
+        row.addStretch(1)
+        self.back_button = QPushButton(self.said["back"])
+        self.back_button.setObjectName("Ghost")
+        self.back_button.clicked.connect(self.go_back)
+        row.addWidget(self.back_button)
+        self.confirm_button = QPushButton(self.said["confirm"])
+        self.confirm_button.setObjectName("Primary")
+        self.confirm_button.clicked.connect(self.confirm_write)
+        row.addWidget(self.confirm_button)
+        holder = QWidget()
+        holder.setStyleSheet("background: transparent;")
+        holder.setLayout(row)
+        self.body_box.addWidget(holder)
+        # The bottom Write button has done its job; a second one next to the
+        # confirmation would be two ways to say the same dangerous thing.
+        self.write_button.setEnabled(False)
+        return planned
+
+    def _draw_result(self, result):
+        """What happened, and where it stopped if it did."""
+        self._clear_body()
+        if not isinstance(result, dict):
+            self.line.setText("")
+            return
+        if result.get("ok"):
+            line = self.said["finished_ok"].format(len(result.get("ran") or []))
+        else:
+            failed = result.get("failed") or {}
+            argv = " ".join(failed.get("argv") or []) or "?"
+            line = self.said["stopped"].format(argv, failed.get("output") or failed.get("returncode"))
+        shown = QLabel(line)
+        shown.setObjectName("H2")
+        shown.setWordWrap(True)
+        self.body_box.addWidget(shown)
+        for step in result.get("ran") or []:
+            row = QLabel("{}  →  {}".format(" ".join(step.get("argv") or []),
+                                            step.get("returncode")))
+            row.setObjectName("Muted")
+            row.setWordWrap(True)
+            self.body_box.addWidget(row)
+        # The screen says it once, in the body: a second copy on the status line
+        # reads as two different failures.
+        self.line.setText("")
+        self.write_button.setEnabled(False)
+        return result
 
     def cancel(self):
         return self.on_cancel() if self.on_cancel else None
