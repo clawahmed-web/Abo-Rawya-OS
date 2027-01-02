@@ -28,3 +28,49 @@ class LivePayloadTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,"differs from source"):verify(root,data.__getitem__)
             data["var/lib/dpkg/status"]=b"Package: nemo\nStatus: install ok installed\n"
             with self.assertRaisesRegex(ValueError,"Missing installed packages: dolphin"):verify(root,data.__getitem__)
+
+
+class TheCriticalListMatchesTheTree(unittest.TestCase):
+    """Every file the payload check demands must be one the tree really ships."""
+
+    def test_every_critical_file_exists_in_the_image_tree(self):
+        root = Path(__file__).resolve().parents[1]
+        for name in CRITICAL:
+            with self.subTest(name=name):
+                self.assertTrue((root / "config" / "includes.chroot" / name).is_file(),
+                                "{} is demanded by the payload check but not in the tree".format(name))
+
+    def test_the_first_start_and_the_installer_are_checked_in_the_payload(self):
+        for name in ("usr/lib/abo-rawya/first_boot_launch.py",
+                     "usr/lib/abo-rawya/first_boot_gate.py",
+                     "etc/xdg/autostart/abo-rawya-first-boot.desktop",
+                     "usr/lib/abo-rawya/install_flow.py",
+                     "usr/lib/abo-rawya/install_review.py",
+                     "usr/lib/abo-rawya/install_window.py"):
+            with self.subTest(name=name):
+                self.assertIn(name, CRITICAL)
+
+    def test_the_list_has_no_duplicates(self):
+        self.assertEqual(len(CRITICAL), len(set(CRITICAL)))
+
+
+class TheListFollowsTheInstaller(unittest.TestCase):
+    def test_every_local_module_the_installer_imports_is_checked(self):
+        # The list is what proves an image carries the installer. A module the installer
+        # imports and the list forgets is a broken image the build calls good - the exact
+        # hole this file was written for, one level deeper.
+        import re
+        from pathlib import Path
+        from verify_live_payload import CRITICAL
+
+        lib = Path(__file__).resolve().parents[1] / "config/includes.chroot/usr/lib/abo-rawya"
+        listed = set(CRITICAL)
+        wanted = ("install_flow", "install_review", "install_review_ui", "install_window",
+                  "first_boot_launch", "first_boot_window", "first_boot_gate")
+        missing = []
+        for name in wanted:
+            text = (lib / f"{name}.py").read_text(encoding="utf-8")
+            for found in re.findall(r"^(?:import|from)\s+([a-z_][a-z0-9_]*)", text, re.M):
+                if (lib / f"{found}.py").exists() and f"usr/lib/abo-rawya/{found}.py" not in listed:
+                    missing.append(f"{name} imports {found}")
+        self.assertEqual(missing, [])

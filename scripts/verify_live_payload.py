@@ -17,6 +17,26 @@ CRITICAL = (
     "usr/lib/abo-rawya/hub.py",
     "usr/lib/abo-rawya/bubble.py",
     "usr/lib/abo-rawya/mascot.py",
+    # The first start: the gate decides whether to ask, the launcher runs at login,
+    # and the record is what keeps a machine from being asked twice.
+    "usr/lib/abo-rawya/first_boot_gate.py",
+    "usr/lib/abo-rawya/first_boot_launch.py",
+    "usr/lib/abo-rawya/first_boot_state.py",
+    "usr/lib/abo-rawya/first_boot_ui.py",
+    "usr/lib/abo-rawya/first_boot_view.py",
+    "usr/lib/abo-rawya/first_boot_window.py",
+    "etc/xdg/autostart/abo-rawya-first-boot.desktop",
+    # The installer: the steps in order, the review, the screen, and the window.
+    "usr/lib/abo-rawya/activity_log.py",
+    "usr/lib/abo-rawya/disk_write_guard.py",
+    "usr/lib/abo-rawya/installer_profile_document.py",
+    "usr/lib/abo-rawya/install_flow.py",
+    "usr/lib/abo-rawya/install_preflight.py",
+    "usr/lib/abo-rawya/install_profiles.py",
+    "usr/lib/abo-rawya/install_readiness.py",
+    "usr/lib/abo-rawya/install_review.py",
+    "usr/lib/abo-rawya/install_review_ui.py",
+    "usr/lib/abo-rawya/install_window.py",
     "usr/share/applications/abo-rawya-exe-review.desktop",
 )
 
