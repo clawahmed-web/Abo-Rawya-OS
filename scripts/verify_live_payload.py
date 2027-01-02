@@ -58,6 +58,7 @@ CRITICAL = (
     "usr/lib/abo-rawya/install_flow.py",
     "usr/lib/abo-rawya/install_preflight.py",
     "usr/lib/abo-rawya/install_profiles.py",
+    "usr/lib/abo-rawya/install_locale.py",
     "usr/lib/abo-rawya/install_readiness.py",
     "usr/lib/abo-rawya/install_review.py",
     "usr/lib/abo-rawya/install_review_ui.py",

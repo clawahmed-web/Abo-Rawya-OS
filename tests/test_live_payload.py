@@ -46,7 +46,8 @@ class TheCriticalListMatchesTheTree(unittest.TestCase):
                      "etc/xdg/autostart/abo-rawya-first-boot.desktop",
                      "usr/lib/abo-rawya/install_flow.py",
                      "usr/lib/abo-rawya/install_review.py",
-                     "usr/lib/abo-rawya/install_window.py"):
+                     "usr/lib/abo-rawya/install_window.py",
+                     "usr/lib/abo-rawya/install_locale.py"):
             with self.subTest(name=name):
                 self.assertIn(name, CRITICAL)
 
