@@ -16,6 +16,7 @@ Two rules hold:
 from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import (QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget)
 
+import disk_write_guard
 import install_profiles
 import install_review_ui
 import install_write
@@ -36,7 +37,21 @@ WORDS = {
            "running": "Writing…",
            "finished_ok": "Done. {} steps ran.",
            "stopped": "Stopped at step {}: {}",
-           "refused": "The write was refused: {}"},
+           "refused": "The write was refused: {}",
+           "guard_stopped": "The disk guard is stopping this: the write is not allowed.",
+           "reason": "Why: {}{}",
+           "details": "Details",
+           "hide_details": "Hide the details",
+           "needs_words": "the owner's confirmation is missing",
+           "needs_choice": "no disk was named",
+           "wrong_device": "the named disk is not the chosen one",
+           "system_disk": "this is the disk the system runs on",
+           "other_system": "another system is on this disk",
+           "unknown_target": "the disk state is unknown",
+           "bad_request": "the request is incomplete",
+           "preflight": "Preflight",
+           "readiness": "Profile and facts",
+           "guard": "Disk guard"},
     "ar": {"title": "التثبيت", "done": "خلصت", "open": "دلوقتي", "later": "بعدها",
            "protected": "محمي — عليه النظام أو قرص مركّب",
            "choose": "اختار", "chosen": "مختار", "profiles": "الملفات الشخصية",
@@ -49,7 +64,21 @@ WORDS = {
            "running": "بيكتب…",
            "finished_ok": "خلصت. {} خطوة اتنفذت.",
            "stopped": "وقفت عند الخطوة {}: {}",
-           "refused": "الكتابة اترفضت: {}"},
+           "refused": "الكتابة اترفضت: {}",
+           "guard_stopped": "حارس القرص واقف في وش الكتابة دي: الكتابة مش مسموحة.",
+           "reason": "السبب: {}{}",
+           "details": "تفاصيل",
+           "hide_details": "إخفاء التفاصيل",
+           "needs_words": "ناقص تأكيد الكتابة",
+           "needs_choice": "مفيش قرص متسمّى",
+           "wrong_device": "القرص المتسمّى مش هو المختار",
+           "system_disk": "ده القرص اللي النظام شغال عليه",
+           "other_system": "على القرص ده نظام تاني",
+           "unknown_target": "حالة القرص مش معروفة",
+           "bad_request": "الطلب ناقص",
+           "preflight": "التجهيز",
+           "readiness": "الملف الشخصي والحقائق",
+           "guard": "حارس القرص"},
 }
 
 
@@ -225,7 +254,11 @@ class InstallWindow(QWidget):
         planned = install_write.plan(self.flow.get("request") or {})
         if not planned["allowed"]:
             self.refusal = self.said["refused"].format(planned["reason"])
-            self.line.setText(self.refusal)
+            # The review underneath said "the write is allowed" about the request it
+            # was built with. Leaving it there while the guard says no puts
+            # "allowed" and "refused" on one screen, which is how a person decides
+            # the wrong thing. The refusal replaces the screen instead.
+            self._draw_refusal(planned["reason"])
             # A refused write has no way on from this window: not the confirmation
             # screen, not the write button, nothing to press twice.
             self.planned = None
@@ -245,11 +278,82 @@ class InstallWindow(QWidget):
         self._draw_result(result)
         return result
 
+    def _toggle_refusal_details(self):
+        """Show or hide what the owners checked, on the refusal screen."""
+        showing = not self.refusal_details_shown
+        self.refusal_details_shown = showing
+        self.refusal_details.setVisible(showing)
+        self.details_button.setText(self.said["hide_details"] if showing
+                                    else self.said["details"])
+        self.adjustSize()
+        return showing
+
     def go_back(self):
         """Back to the review, with nothing written and no plan kept."""
         self.planned = None
         self.refresh()
         return {"ok": False, "back": True}
+
+    def _short_reason(self, reason):
+        """The reason in the owner's terms: what is missing, before the guard's wording."""
+        for prefix, key in ((disk_write_guard.NO_WORDS.split("{}")[0], "needs_words"),
+                            (disk_write_guard.NO_CHOICE, "needs_choice"),
+                            (disk_write_guard.WRONG_DEVICE, "wrong_device"),
+                            (disk_write_guard.SYSTEM_DISK, "system_disk"),
+                            (disk_write_guard.OTHER_SYSTEM, "other_system"),
+                            (disk_write_guard.UNKNOWN_TARGET, "unknown_target"),
+                            (disk_write_guard.BAD_ACTION, "bad_request"),
+                            (disk_write_guard.BAD_DEVICE, "bad_request"),
+                            (disk_write_guard.BAD_FACTS, "bad_request")):
+            if isinstance(reason, str) and reason.startswith(prefix):
+                return self.said[key]
+        return ""
+
+    def _draw_refusal(self, reason):
+        """One sentence and its reason: this write is not happening."""
+        self._clear_body()
+        stopped = QLabel(self.said["guard_stopped"])
+        stopped.setObjectName("H2")
+        stopped.setWordWrap(True)
+        self.body_box.addWidget(stopped)
+        short = self._short_reason(reason)
+        why = QLabel(self.said["reason"].format(short + " — " if short else "", reason))
+        why.setObjectName("Value")
+        why.setWordWrap(True)
+        self.body_box.addWidget(why)
+        # The owners' sentences stay reachable here too: a refused write is exactly
+        # when someone wants to know what was checked.
+        self.details_button = QPushButton(self.said["details"])
+        self.details_button.setObjectName("Ghost")
+        self.details_button.clicked.connect(self._toggle_refusal_details)
+        self.body_box.addWidget(self.details_button)
+        self.refusal_details = QWidget()
+        self.refusal_details.setStyleSheet("background: transparent;")
+        details = QVBoxLayout(self.refusal_details)
+        details.setContentsMargins(0, 0, 0, 0)
+        details.setSpacing(6)
+        review = self.flow.get("review") or {}
+        for key, caption in (("preflight", self.said.get("preflight")),
+                             ("readiness", self.said.get("readiness")),
+                             ("guard", self.said.get("guard"))):
+            # The guard's line comes from this window's own answer, not from the
+            # review: the review was built for the request it saw, and repeating
+            # "the write is allowed" here would undo the whole point of the screen.
+            said = reason if key == "guard" else (review.get(key) or {}).get("line")
+            line = QLabel("{}: {}".format(caption, said or "—"))
+            line.setObjectName("Muted")
+            line.setWordWrap(True)
+            details.addWidget(line)
+        self.refusal_details_shown = False
+        self.refusal_details.setVisible(False)
+        self.body_box.addWidget(self.refusal_details)
+        self.body_box.addStretch(1)
+        # Two lines do not need a 760-pixel window: the screen shrinks to what it says.
+        self.adjustSize()
+        # The screen says it once. The status line below it said the same sentence
+        # again, which reads as two different refusals.
+        self.line.setText("")
+        return stopped
 
     def _draw_confirm(self, planned):
         """The warning between the review and the disk, with the commands on it."""

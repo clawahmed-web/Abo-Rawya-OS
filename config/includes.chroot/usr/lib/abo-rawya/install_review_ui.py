@@ -30,6 +30,8 @@ WORDS = {
         "note": "الشاشة دي مابتكتبش حاجة. الكتابة خطوة بعد كده، ومحتاجة كل الأطراف تقول آه.",
         "write": "اكتب",
         "cancel": "إلغاء",
+        "details": "تفاصيل",
+        "hide_details": "إخفاء التفاصيل",
     },
     "en": {
         "title": "Review before writing",
@@ -43,6 +45,8 @@ WORDS = {
         "note": "This screen writes nothing. The write is the step after it, and it needs every owner to agree.",
         "write": "Write",
         "cancel": "Cancel",
+        "details": "Details",
+        "hide_details": "Hide the details",
     },
 }
 
@@ -86,17 +90,31 @@ class InstallReviewScreen(QWidget):
         self.profile.setObjectName("Muted")
         self.box.addWidget(self.profile)
         # Each owner keeps its own sentence: the screen never rewords an answer it
-        # did not give, so what the owner said is what the owner sees.
+        # did not give, so what the owner said is what the owner sees. They sit
+        # behind one button, because what the owners checked is a working detail
+        # and the owner standing here needs the verdict, not the audit trail.
+        self.details_button = QPushButton(self.said["details"])
+        self.details_button.setObjectName("Ghost")
+        self.details_button.clicked.connect(self.toggle_details)
+        self.box.addWidget(self.details_button)
+        self.details = QWidget()
+        self.details.setStyleSheet("background: transparent;")
+        details_box = QVBoxLayout(self.details)
+        details_box.setContentsMargins(0, 0, 0, 0)
+        details_box.setSpacing(6)
         self.owners = {}
         for key in ("preflight", "readiness", "guard"):
             heading = QLabel(self.said[key])
             heading.setObjectName("H2")
-            self.box.addWidget(heading)
+            details_box.addWidget(heading)
             line = QLabel("")
             line.setObjectName("Value")
             line.setWordWrap(True)
-            self.box.addWidget(line)
+            details_box.addWidget(line)
             self.owners[key] = line
+        self.details_shown = False
+        self.details.setVisible(False)
+        self.box.addWidget(self.details)
         self.verdict = QLabel("")
         self.verdict.setObjectName("Value")
         self.verdict.setWordWrap(True)
@@ -117,6 +135,17 @@ class InstallReviewScreen(QWidget):
         row.addWidget(self.write_button)
         self.box.addLayout(row)
         self.refresh()
+
+    def toggle_details(self):
+        """Show or hide what the owners checked. Nothing on this screen depends on it."""
+        # Its own flag, not isVisible(): a screen that has not been shown yet
+        # reports every child as invisible, which made the button one-way.
+        showing = not self.details_shown
+        self.details_shown = showing
+        self.details.setVisible(showing)
+        self.details_button.setText(self.said["hide_details"] if showing
+                                    else self.said["details"])
+        return showing
 
     def refresh(self):
         review = self.review

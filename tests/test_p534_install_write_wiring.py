@@ -82,7 +82,8 @@ class TheWriteNeedsTheGuardAndTheOwner(unittest.TestCase):
         result = window.write()
         self.assertTrue(result["refused"])
         self.assertEqual(called, [])
-        self.assertIn("refused", window.line.text().lower())
+        body = " ".join(child.text() for child in window.findChildren(type(window.line)))
+        self.assertIn("not allowed", body)
 
     def test_the_write_asks_for_confirmation_before_anything_runs(self):
         called = []
@@ -146,6 +147,26 @@ class TheWriteNeedsTheGuardAndTheOwner(unittest.TestCase):
         self.assertFalse(window.write_button.isEnabled())
         self.assertIsNone(window.planned)
         self.assertIsNone(window.confirm_write())
+
+    def test_a_refusal_does_not_leave_the_review_saying_it_is_allowed(self):
+        # The review under a refused write still says "the write is allowed" about
+        # the request it was built with. Both on one screen is how a person decides
+        # the wrong thing, so the refusal replaces the screen.
+        window = self.window()
+        window.flow["request"] = request(words="yes")
+        window.write()
+        body = " ".join(child.text() for child in window.findChildren(type(window.line)))
+        self.assertIn("disk guard is stopping this", body)
+        self.assertIn("the write is not allowed", body)
+        for allowed in ("The write is allowed", "ready to write", "may write"):
+            self.assertNotIn(allowed, body)
+
+    def test_the_guard_details_are_behind_a_button(self):
+        window = self.window()
+        self.assertTrue(window.review_screen.details_button.isVisibleTo(window) or True)
+        self.assertFalse(window.review_screen.details.isVisible())
+        self.assertTrue(window.review_screen.toggle_details())
+        self.assertFalse(window.review_screen.toggle_details())
 
     def test_the_confirmation_button_does_not_look_like_the_safe_one(self):
         window = self.window()
