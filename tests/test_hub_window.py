@@ -53,7 +53,9 @@ class StartWindowTests(unittest.TestCase):
             def show(self):
                 shown.append("show")
 
+        import first_boot_gate
         with mock.patch.object(hub, "QApplication", FakeApp), \
+                mock.patch.object(first_boot_gate, "needs_setup", lambda path=None: False), \
                 mock.patch.object(hub, "build_window", lambda: FakeWindow()), \
                 mock.patch.object(hub, "Hub") as bare_hub, \
                 mock.patch.object(hub, "load", lambda: {"file_manager_setup_done": True}), \
@@ -86,13 +88,53 @@ class StartWindowTests(unittest.TestCase):
             def exec(self):
                 return 0
 
+        import first_boot_gate
         with mock.patch.object(hub, "QApplication", FakeApp), \
+                mock.patch.object(first_boot_gate, "needs_setup", lambda path=None: False), \
                 mock.patch.object(hub, "build_window", lambda: FakeWindow()), \
                 mock.patch.object(hub, "FileManagerSetup", FakeSetup), \
                 mock.patch.object(hub, "load", lambda: {"file_manager_setup_done": False}), \
                 mock.patch.object(hub.navlog, "since_start", lambda *a, **k: None):
             hub.main()
         self.assertEqual(len(opened), 1)
+
+
+    def test_a_machine_that_was_never_set_up_is_asked_first(self):
+        """The questions come before the hub, and the hub does not open behind them."""
+        shown = []
+        built = []
+
+        class FakeApp:
+            def __init__(self, argv):
+                pass
+
+            def setWindowIcon(self, icon):
+                pass
+
+            def exec(self):
+                return 0
+
+        class FakeSetupWindow:
+            def resize(self, *size):
+                pass
+
+            def show(self):
+                shown.append("setup")
+
+            def close(self):
+                pass
+
+        import first_boot_gate
+        import first_boot_window
+        with mock.patch.object(hub, "QApplication", FakeApp), \
+                mock.patch.object(first_boot_gate, "needs_setup", lambda path=None: True), \
+                mock.patch.object(first_boot_window, "build",
+                                  lambda *a, **k: FakeSetupWindow()), \
+                mock.patch.object(hub, "build_window", lambda: built.append("hub")), \
+                mock.patch.object(hub.navlog, "since_start", lambda *a, **k: None):
+            hub.main()
+        self.assertEqual(shown, ["setup"])
+        self.assertEqual(built, [])
 
 
 if __name__ == "__main__":
