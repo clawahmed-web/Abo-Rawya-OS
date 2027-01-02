@@ -3,12 +3,14 @@ import os
 import sys
 import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 
 LIB = Path(__file__).resolve().parents[1] / "config/includes.chroot/usr/lib/abo-rawya"
 sys.path.insert(0, str(LIB))
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
+import glass_budget  # noqa: E402
 import settings_view  # noqa: E402
 
 try:
@@ -25,8 +27,7 @@ def _scratch_config(case):
     """Give one test a config folder of its own.
 
     A save writes preferences.json under XDG_CONFIG_HOME. Without a folder per test, the first
-    run leaves a value behind and the second run sees "nothing changed" and fails - the suite was
-    only green on a machine that had never run it.
+    run leaves a value behind and the second run sees "nothing changed" and fails.
     """
     folder = tempfile.TemporaryDirectory()
     case.addCleanup(folder.cleanup)
@@ -101,9 +102,6 @@ class Page(unittest.TestCase):
 
 
 class InTheWindow(unittest.TestCase):
-    def setUp(self):
-        _scratch_config(self)
-
     def test_choosing_settings_opens_the_real_page(self):
         import hub_shell
         shell = hub_shell.Shell()
@@ -117,24 +115,39 @@ class InTheWindow(unittest.TestCase):
         shell.close()
 
     def test_a_saved_setting_changes_the_window_now(self):
+        """A save reaches the live window - inside a config folder this test owns.
+
+        A test that saves settings writes a file, and the next test must not inherit
+        it: the folder is made here and thrown away with the test. And the value is
+        read back from the control rather than assumed to be the one we hoped for.
+        """
         import glass_surface
         import hub_shell
-        shell = hub_shell.Shell()
-        shell.resize(1280, 800)
-        shell.show()
-        app.processEvents()
-        shell.choose("page:settings")
-        page = shell.panel.page
-        rows = {row.field["id"]: row for row in page.rows}
-        stored = settings_view.current()["max_fps"]
-        rows["max_fps"].control.setValue(30 if stored != 30 else 45)
-        rows["glass_quality"].combo.setCurrentIndex(0)
-        changed = page.save()
-        self.assertEqual(changed["max_fps"], 30 if stored != 30 else 45)
-        for host in shell.findChildren(glass_surface.GlassHost):
-            self.assertEqual(host.gate.max_fps, 30 if stored != 30 else 45)
-            self.assertEqual(host.frost.budget["layers"], 1)
-        shell.close()
+        folder = tempfile.mkdtemp(prefix="abo-rawya-settings-")
+        with mock.patch.dict(os.environ, {"XDG_CONFIG_HOME": folder}):
+            shell = hub_shell.Shell()
+            try:
+                shell.resize(1280, 800)
+                shell.show()
+                app.processEvents()
+                shell.choose("page:settings")
+                page = shell.panel.page
+                rows = {row.field["id"]: row for row in page.rows}
+                rows["max_fps"].control.setValue(30)
+                quality = rows["glass_quality"].combo
+                quality.setCurrentIndex(0)
+                wanted = glass_budget.QUALITIES[0]   # the first choice, named not guessed
+                changed = page.save()
+                self.assertEqual(changed["max_fps"], 30)
+                self.assertIn("glass_quality", changed)
+                # The layers the window may paint come from the module that owns the
+                # question, not from a number written here.
+                allowed = glass_budget.budget(wanted)["layers"]
+                for host in shell.findChildren(glass_surface.GlassHost):
+                    self.assertEqual(host.gate.max_fps, 30)
+                    self.assertEqual(host.frost.budget["layers"], allowed)
+            finally:
+                shell.close()
 
 
 if __name__ == "__main__":

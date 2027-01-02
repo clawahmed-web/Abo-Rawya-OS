@@ -6,7 +6,7 @@ from the modules that own them. This file only places them.
 """
 from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QColor, QKeySequence, QPainter, QShortcut
-from PyQt6.QtWidgets import QWidget
+from PyQt6.QtWidgets import QScrollArea, QWidget
 
 import app_chrome as chrome
 import app_chrome_ui as chrome_ui
@@ -127,6 +127,22 @@ def entries():
     return shell_actions.entries_for(HUB_APPS, _named(PAGES, current_language()), COMMANDS)
 
 
+class _PageScroll(QScrollArea):
+    """A scroll area that answers for the page inside it, the way the glass does.
+
+    The window keeps asking the panel which page it is showing; scrolling must change
+    how much of the page fits, not what the panel answers.
+    """
+
+    def __getattr__(self, name):
+        if name in ("widget", "viewport", "setWidget", "child"):
+            raise AttributeError(name)
+        widget = self.widget()
+        if widget is None:
+            raise AttributeError(name)
+        return getattr(widget, name)
+
+
 class _Scrim(QWidget):
     """A dim layer under the palette, so the window behind it stays readable."""
 
@@ -223,14 +239,50 @@ class Shell(chrome_ui.ChromeWindow):
         return "فتح: " + entry.label
 
     def _glassed(self, panel):
-        """The page on a panel of real glass: the frost is painted, the content stays crisp."""
+        """The page on real glass, in a scroll area: the frost is painted, the content
+        stays crisp, and a page taller than the window scrolls instead of being cut.
+
+        The window used to refuse to be shorter than the tallest page, and a page that
+        outgrew the window lost its bottom - on a 600px screen the last rows simply
+        were not there and there was nothing to scroll.
+        """
         import glass_surface
-        # The floating bar sits over the page, so the page's own viewport keeps a
-        # strip clear at the bottom: the last row must be readable, not covered.
+        from PyQt6.QtWidgets import QScrollArea
+        # The floating bar sits over the page, so the viewport keeps a strip clear at
+        # the bottom: the last row must be readable, not hidden behind the bar.
         inset = task_bar_ui.BAR_HEIGHT + 2 * task_bar_ui.MARGIN
         if hasattr(panel, "setViewportMargins"):
             panel.setViewportMargins(0, 0, 0, inset)
-        return glass_surface.GlassHost(panel, wallpaper=self.wallpaper.picture)
+        area = _PageScroll()
+        area.setObjectName("PageScroll")
+        area.setWidgetResizable(True)
+        area.setFrameShape(QScrollArea.Shape.NoFrame)
+        area.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        area.setViewportMargins(0, 0, 0, inset)
+        # A thin bar in the theme's own colours, kept clear of the rounded corners and
+        # out of the way when there is nothing to scroll. The default Qt bar is a grey
+        # slab that looks like part of another program.
+        area.setStyleSheet(
+            "QScrollArea{background:transparent;border:none;}"
+            "QScrollArea > QWidget > QWidget{background:transparent;}"
+            "QScrollBar:vertical{background:transparent;width:10px;"
+            "margin:14px 2px 14px 2px;}"
+            "QScrollBar::handle:vertical{background:rgba(255,255,255,58);"
+            "border-radius:3px;min-height:40px;}"
+            "QScrollBar::handle:vertical:hover{background:rgba(255,255,255,120);}"
+            "QScrollBar::add-line:vertical,QScrollBar::sub-line:vertical{height:0;"
+            "background:transparent;}"
+            "QScrollBar::add-page:vertical,QScrollBar::sub-page:vertical{"
+            "background:transparent;}")
+        area.setWidget(panel)
+        # The viewport must not paint its own slab behind the glass, or the bar sits
+        # in a dark groove that belongs to another program's palette.
+        area.viewport().setAutoFillBackground(False)
+        area.viewport().setStyleSheet("background:transparent;")
+        area.setAutoFillBackground(False)
+        # The glass is the outer surface and the scroll area lives inside it, so the
+        # bar is drawn on the panel and not in the margin beside it.
+        return glass_surface.GlassHost(area, wallpaper=self.wallpaper.picture)
 
     def refresh(self):
         self.body.removeWidget(self.panel)
