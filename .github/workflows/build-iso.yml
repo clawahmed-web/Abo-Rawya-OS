@@ -90,6 +90,8 @@ jobs:
           grep -E 'RAWYA_GUI_READY|RAWYA_GUI_TIMEOUT' "$log" | tail -5 || true
           echo '--- plasmashell, last 40 lines'
           grep -i 'plasmashell' "$log" | tail -40 || true
+          echo '--- the session user, its home, and the desktop enrollment file'
+          grep 'RAWYA_HOME' "$log" | tail -40 || true
           echo '--- desktop defaults, what they said they were waiting for'
           grep -iE 'Abo Rawya (wallpaper|panel|launcher)' "$log" | tail -40 || true
           echo '--- errors, crashes and the compositor'

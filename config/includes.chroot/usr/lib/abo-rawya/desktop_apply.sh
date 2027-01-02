@@ -17,8 +17,17 @@ apply_plasma_default() {
     state="${XDG_STATE_HOME:-$HOME/.local/state}/abo-rawya"
     enrolled="$HOME/.local/state/abo-rawya/desktop-defaults.pending"
     marker="$state/$component.done"
-    [ -f "$enrolled" ] || return 0  # Do not change an existing profile.
-    [ ! -f "$marker" ] || return 0
+    # Leaving an existing profile alone is right; doing it silently is not. A live
+    # session whose wallpaper and panel never appeared printed nothing at all, so
+    # nobody could tell "not enrolled" from "already done" from "never ran".
+    [ -f "$enrolled" ] || {
+        printf '%s\n' "Abo Rawya $component: no enrollment file at $enrolled; profile left alone." >&2
+        return 0
+    }
+    [ ! -f "$marker" ] || {
+        printf '%s\n' "Abo Rawya $component: already done at $marker; nothing to do." >&2
+        return 0
+    }
     if ! bus=$(command -v gdbus); then
         printf '%s\n' "Abo Rawya $component: gdbus is not available; default not confirmed." >&2
         return 1

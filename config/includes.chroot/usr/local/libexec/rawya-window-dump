@@ -31,6 +31,21 @@ done
 user="$(id -nu "$uid" 2>/dev/null || true)"
 [[ -n "$user" ]] || user="$uid"
 echo "RAWYA_WINDOWS session uid=$uid user=$user"
+# Read-only, and only about the session that is running: who it is, where its home
+# is, whether the desktop enrollment file reached it, and which user units failed.
+# A live session drew no wallpaper and no panel and printed nothing at all, so the
+# question "did the scripts run, and was the enrollment file there?" could not be
+# answered from the log.
+echo "RAWYA_HOME user=$user uid=$uid"
+echo "RAWYA_HOME id=$(id -u "$user" 2>/dev/null) groups=$(id -Gn "$user" 2>/dev/null)"
+echo "RAWYA_HOME home=$(getent passwd "$user" 2>/dev/null | cut -d: -f6)"
+ls -la /home/*/.local/state/abo-rawya/ 2>&1 | sed 's/^/RAWYA_HOME ls /'
+ls -la "/home/$user/.local/state/abo-rawya/" 2>&1 | sed 's/^/RAWYA_HOME own /'
+runuser -u "$user" -- systemctl --user list-units --failed --no-pager 2>&1 |
+  head -20 | sed 's/^/RAWYA_HOME failed /'
+runuser -u "$user" -- systemctl --user list-units --type=service --state=running --no-pager 2>&1 |
+  head -20 | sed 's/^/RAWYA_HOME running /'
+
 
 snapshot() {
   local label="$1" pid envs display auth
