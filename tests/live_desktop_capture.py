@@ -38,6 +38,12 @@ DESKTOP_COLOURS_MINIMUM = 64
 DESKTOP_VISIBLE_MINIMUM = 0.25
 # One lit pixel per this many is enough to tell "drawn" from "black".
 SAMPLE_STEP = 40
+# The desktop a real machine paints took longer than a minute to appear in the
+# first build that measured it: the window was there and the wallpaper and panel
+# were not. Four minutes of attempts, ten seconds apart, gives a slow guest the
+# time a fast one does not need, and still ends well before a screen blanks.
+ATTEMPTS = 24
+INTERVAL_SECONDS = 10.0
 
 
 def _lit(pixel):
@@ -113,7 +119,8 @@ def _read_frame(path):
         return None, str(exc)
 
 
-def capture(sock, out, require_desktop=True, attempts=24, interval=5.0, wait=None):
+def capture(sock, out, require_desktop=True, attempts=ATTEMPTS, interval=INTERVAL_SECONDS,
+            wait=None):
     """The early frame, then the frame that shows a desktop, then the report of both."""
     wait = time.sleep if wait is None else wait
     out = Path(out).resolve()

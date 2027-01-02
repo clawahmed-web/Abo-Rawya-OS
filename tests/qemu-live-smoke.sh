@@ -16,6 +16,30 @@ iso="${isos[0]}"
 source "$(dirname "${BASH_SOURCE[0]}")/lib/cleanup.sh"
 source "$(dirname "${BASH_SOURCE[0]}")/lib/boot-marker.sh"
 tmp="$(mktemp -d)"
+# Why no desktop was captured, in the guest's own words. A failed capture used to
+# say only "no painted desktop", which is true and useless: the serial log already
+# holds what the guest had on screen (the window dump lists the windows, the panel
+# and whether the session is pure Wayland). Printing it here is the difference
+# between a build that fails and a build that explains itself.
+report_desktop_failure() {
+  local evidence="$1" waited=0 limit="${RAWYA_DUMP_WAIT_SECONDS:-60}"
+  # The dump takes its snapshots on its own schedule; give it a minute to have
+  # written at least the first one before reading it. The wait is settable so a
+  # test can ask for the report without spending that minute.
+  while (( waited < limit )) && ! grep -q 'RAWYA_WINDOWS \[+30s\]' "$evidence/serial.log" 2>/dev/null; do
+    sleep 5
+    waited=$(( waited + 5 ))
+  done
+  echo '--- what the guest reported about its windows'
+  grep 'RAWYA_WINDOWS' "$evidence/serial.log" 2>/dev/null | tail -60 || true
+  if grep -q 'the session is pure Wayland' "$evidence/serial.log" 2>/dev/null; then
+    echo '--- THE SESSION IS PURE WAYLAND: there is no X display, so a screendump'
+    echo '--- cannot show the desktop this capture is looking for.'
+  fi
+  echo '--- the frames the capture judged'
+  echo "early frame: $(cat "$evidence/desktop-early.json" 2>/dev/null || echo 'not readable')"
+}
+
 pid=""
 cleanup() {
   if [[ -n "$pid" ]]; then kill "$pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true; fi
@@ -45,7 +69,11 @@ for ((i=0;i<180;i++)); do
       # wallpaper and the panel, and which is identical to the frame before it.
       # Waiting on the window dump instead would spend the budget on a fixed
       # sleep and risk a blanked screen; the frame is judged by its own content.
-      python3 "$(dirname "${BASH_SOURCE[0]}")/live_desktop_capture.py" "$tmp/qmp.sock" "$evidence"
+      if ! python3 "$(dirname "${BASH_SOURCE[0]}")/live_desktop_capture.py" "$tmp/qmp.sock" "$evidence"; then
+        report_desktop_failure "$evidence"
+        echo 'FAIL: no painted desktop was captured' | tee "$evidence/result.txt"
+        exit 1
+      fi
       # The dump's later snapshots are diagnostic only, so they must never
       # decide the result of the test.
       for ((j=0;j<60;j++)); do
