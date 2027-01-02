@@ -131,6 +131,7 @@ class Clock(unittest.TestCase):
             app_chrome_ui.datetime = real_datetime
             localization.load_language = real_language
 
+    @unittest.skipUnless(HAVE_QT, NEEDS_QT)
     def test_the_same_clock_after_noon_says_so(self):
         import datetime
         from app_chrome_ui import TitleBar
@@ -138,6 +139,7 @@ class Clock(unittest.TestCase):
         self.assertTrue(text.endswith("م"))
         self.assertTrue(text[0] in "٠١٢٣٤٥٦٧٨٩")
 
+    @unittest.skipUnless(HAVE_QT, NEEDS_QT)
     def test_an_english_window_keeps_latin_digits(self):
         import datetime
         from app_chrome_ui import TitleBar
