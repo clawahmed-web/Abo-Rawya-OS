@@ -4,7 +4,9 @@ mode="${2:-userspace}"
 case "$mode" in userspace) extra='';; desktop) extra='rawya.gui_probe=1';; *) echo 'Invalid test mode' >&2; exit 2;; esac
 artifact_dir="$(realpath "${1:-artifacts}")"
 mkdir -p boot-evidence
-rm -f boot-evidence/serial.log boot-evidence/result.txt boot-evidence/desktop-ready.ppm boot-evidence/desktop-ready.json
+rm -f boot-evidence/serial.log boot-evidence/result.txt \
+  boot-evidence/desktop-early.ppm boot-evidence/desktop-early.json \
+  boot-evidence/desktop-ready.ppm boot-evidence/desktop-ready.json
 evidence="$(realpath boot-evidence)"
 (cd "$artifact_dir" && sha256sum -c SHA256SUMS)
 shopt -s nullglob
@@ -37,10 +39,12 @@ pid=$!
 for ((i=0;i<180;i++)); do
   if rawya_boot_ready "$mode" "$evidence/serial.log"; then
     if [[ "$mode" == desktop ]]; then
-      # Capture first: the guest is killed as soon as this returns, and the
-      # desktop is only reliably lit this early. Waiting for the window dump
-      # before capturing pushed the screendump past the point where the screen
-      # blanks, and the capture failed as monochrome.
+      # Two frames, not one. The marker only says plasmashell exists, so the
+      # first screendump is often a window on a black screen; the capture keeps
+      # that frame as evidence and waits for a frame whose edges carry the
+      # wallpaper and the panel, and which is identical to the frame before it.
+      # Waiting on the window dump instead would spend the budget on a fixed
+      # sleep and risk a blanked screen; the frame is judged by its own content.
       python3 "$(dirname "${BASH_SOURCE[0]}")/live_desktop_capture.py" "$tmp/qmp.sock" "$evidence"
       # The dump's later snapshots are diagnostic only, so they must never
       # decide the result of the test.

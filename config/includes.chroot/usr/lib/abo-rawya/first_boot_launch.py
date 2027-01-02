@@ -106,8 +106,12 @@ def main(argv=None, path=None, config_home=None, running=None, actual_snapshot=N
     """Settle the update, run the setup when it is owed, and return 0 when nothing is."""
     app = _application(argv)
     import qt_texts
+    import window_title
 
     qt_texts.install(app)  # the standard buttons speak the interface language too
+    # The application names itself before any window opens: a window that never set
+    # a title takes this name, not the name of the file that started it.
+    window_title.identify(app, _language())
     decision = plan(path, config_home=config_home, running=running,
                     actual_snapshot=actual_snapshot, environ=environ)
     if decision["decision"]:

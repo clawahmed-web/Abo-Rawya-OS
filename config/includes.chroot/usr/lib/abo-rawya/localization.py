@@ -73,6 +73,10 @@ STRINGS = {
     "hub_ready": {"en": "Ready", "ar": "جاهز"},
     "hub_matching": {"en": "{count} matching apps", "ar": "{count} برنامج مطابق"},
     "files_unavailable": {"en": "Selected file manager unavailable", "ar": "مدير الملفات المختار غير متاح"},
+    "app_name": {"en": "Abo Rawya OS", "ar": "أبو راوي أو إس"},
+    "window_first_start": {"en": "First start", "ar": "البداية الأولى"},
+    "window_install": {"en": "Install", "ar": "التثبيت"},
+    "window_update": {"en": "Update", "ar": "التحديث"},
 }
 
 APP_NAMES = {
