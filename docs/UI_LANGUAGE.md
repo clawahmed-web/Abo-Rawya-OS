@@ -134,3 +134,25 @@ hard way (patch 519):
   then the time. Turning the view left to right to make that one cell read as a single
   block moves the name column to the left and mirrors the whole table, so **do not do
   it**: one helper column is not worth an Arabic table that reads backwards.
+
+## The glass sheet assumes a dark window
+
+`app_chrome.glass_qss` paints the words of a combo box, a field and a label **white**,
+which is right on Aurora and Arcade and invisible on Paper: the filter box read as an
+empty rectangle with an arrow next to it. `qt_texts` now adds `_ON_A_LIGHT_SHEET` after
+the glass rules, and only when the theme's own background is light (`_is_light`), so the
+dark dialog that was already accepted is unchanged. `tests/test_qt_texts.py` counts the
+ink in the filter box on both themes, so a theme whose words vanish fails there.
+
+## Known defect, not fixed here
+
+`developer_studio` does not take the hub's theme: it is a white window inside a dark
+program. The window builds its own table and buttons with no sheet from `app_chrome`, so
+it needs the same theme wiring the hub has, and that is a separate patch. Recorded here
+so it is not rediscovered as a surprise.
+
+**A light theme needs its own set of dark words.** The glass sheet's colours are for a
+dark window; a light theme gets `_ON_A_LIGHT_SHEET` on top of it. Any new sheet, panel or
+window added later has to **declare its own text colour from the theme** instead of
+assuming white: a rule that writes `rgba(255,255,255,…)` is a rule that disappears the
+moment someone picks Paper.

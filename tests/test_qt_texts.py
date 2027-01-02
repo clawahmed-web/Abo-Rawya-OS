@@ -1,4 +1,5 @@
 """Qt's own words follow the interface language: standard buttons, file dialogs, menus."""
+import json
 import os
 import subprocess
 import sys
@@ -15,7 +16,8 @@ sys.path.insert(0, str(ROOT / "config/includes.chroot/usr/lib/abo-rawya"))
 
 try:  # a review job without Qt skips this module instead of failing it
     from PyQt6.QtCore import Qt, QTimer
-    from PyQt6.QtWidgets import QApplication, QDialogButtonBox, QFileDialog, QMessageBox, QPushButton
+    from PyQt6.QtWidgets import (QApplication, QComboBox, QDialogButtonBox, QFileDialog, QMessageBox,
+                             QPushButton)
 except ImportError as exc:  # pragma: no cover
     raise unittest.SkipTest("PyQt6 is required for this module: {}".format(exc))
 
@@ -244,6 +246,66 @@ class TheDateColumnIsADate(unittest.TestCase):
         QTimer.singleShot(400, press_choose)
         self.assertEqual(dialog.exec(), QFileDialog.DialogCode.Accepted.value)
         self.assertEqual(dialog.selectedFiles(), [str(base)])
+
+
+class TheDialogWearsALightThemeToo(unittest.TestCase):
+    """The glass sheet is written for a dark window: its words are white.
+
+    On the light theme that made the filter box read as an empty rectangle - white words
+    on cream, only the arrow visible. These tests count the ink in that box, so a theme
+    whose words disappear fails here instead of in a screenshot nobody zoomed.
+    """
+
+    def _filter_box_ink(self, theme_id):
+        import preferences
+        path = Path(preferences.config_path())
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps({"interface_language": "ar", "theme": theme_id}), encoding="utf-8")
+        dialog = qt_texts.file_dialog(None, "اختيار فولدر", "/tmp", language="ar")
+        dialog.resize(760, 500)
+        dialog.show()
+        for _ in range(30):
+            app.processEvents()
+            time.sleep(0.01)
+        boxes = dialog.findChildren(QComboBox)
+        self.assertTrue(boxes, "the dialog has no filter box")
+        shot = boxes[-1].grab().toImage()
+        dark = light = 0
+        for y in range(0, shot.height(), 2):
+            for x in range(0, shot.width(), 2):
+                colour = shot.pixelColor(x, y)
+                luma = (colour.red() * 299 + colour.green() * 587 + colour.blue() * 114) // 1000
+                if luma < 100:
+                    dark += 1
+                elif luma > 200:
+                    light += 1
+        dialog.close()
+        return dark, light
+
+    def setUp(self):
+        # the preferences file is shared with every other test in the tree, so whatever
+        # was there before this class runs is put back exactly as it was
+        import preferences
+        self._path = Path(preferences.config_path())
+        self._was = self._path.read_bytes() if self._path.exists() else None
+
+    def tearDown(self):
+        if self._was is None:
+            self._path.unlink(missing_ok=True)
+        else:
+            self._path.write_bytes(self._was)
+
+    def test_a_light_theme_writes_dark_words(self):
+        dark, light = self._filter_box_ink("paper")
+        self.assertGreater(dark, 20, "the filter box has no dark ink: white words on cream")
+
+    def test_a_dark_theme_still_writes_light_words(self):
+        dark, light = self._filter_box_ink("aurora")
+        self.assertGreater(light, 20, "the dark dialog lost its light words")
+
+    def test_the_light_sheet_is_only_for_a_light_theme(self):
+        self.assertTrue(qt_texts._is_light("#f4f1e8"))
+        self.assertFalse(qt_texts._is_light("#19233f"))
 
 
 if __name__ == "__main__":
