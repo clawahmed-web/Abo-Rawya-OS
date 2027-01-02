@@ -99,8 +99,14 @@ def _stamp(now):
     return time.strftime("%Y%m%d-%H%M%S", time.localtime(now))
 
 
+def _step(on_step, phase, state, note=""):
+    """Tell the screen where the update stands, when a screen is listening."""
+    if on_step is not None:
+        on_step({"phase": phase, "state": state, "note": note})
+
+
 def run(planned, files, root, snapshot, manifest, post_check=None, config_home=None,
-        now=None):
+        now=None, on_step=None):
     """Carry out a planned update. The marker goes down before the first file moves."""
     if not isinstance(planned, dict) or planned.get("allowed") is not True:
         return _refused(NO_PLAN)
@@ -112,10 +118,15 @@ def run(planned, files, root, snapshot, manifest, post_check=None, config_home=N
         return _refused(NO_SNAPSHOT)
     if root is None:
         return _refused(NO_ROOT)
+    _step(on_step, "snapshot", "done", "اللقطة متحققة.")
+    _step(on_step, "staging", "done", "الحزمة في staging، والنظام ما اتلمسش.")
+    _step(on_step, "digests", "running")
     try:
         checked = check_files(manifest, files)
     except ValueError as error:
+        _step(on_step, "digests", "failed", str(error))
         return _refused(str(error))
+    _step(on_step, "digests", "done", "كل بصمة مطابقة.")
 
     base = Path(root)
     moment = time.time() if now is None else now
@@ -126,6 +137,7 @@ def run(planned, files, root, snapshot, manifest, post_check=None, config_home=N
     # something the next start can see.
     record = interrupted_update.begin(before, after, snapshot, config_home, now=moment)
 
+    _step(on_step, "swap", "running")
     written = []
     for path in checked["paths"]:
         target = base / path
@@ -137,18 +149,26 @@ def run(planned, files, root, snapshot, manifest, post_check=None, config_home=N
             written.append(_write(target, staged[path]))
         except OSError as error:
             # Half way: the marker stays, so the next start asks the owner.
+            _step(on_step, "swap", "failed", str(error))
             return _stopped(record, written, keep, "الكتابة وقفت في نص التحديث: {}".format(error),
                             after=after, before=before)
 
+    _step(on_step, "swap", "done", "{} ملف اتبدّل.".format(len(written)))
+    _step(on_step, "post_check", "running")
     answer = {"ok": True}
     if post_check is not None:
         answer = post_check() or {"ok": True}
     if not isinstance(answer, dict) or answer.get("ok") is False:
+        _step(on_step, "post_check", "failed", "الفحص بعد التحديث رجّع فشل.")
+        _step(on_step, "rollback", "running")
         restored = _restore(base, keep, checked["paths"])
+        _step(on_step, "rollback", "done", "{} ملف رجع من المحفوظ.".format(len(restored)))
         return _stopped(record, restored, keep, "الفحص بعد التحديث فشل، والملفات رجعت من النسخة اللي كانت محفوظة.",
                         after=after, before=before, answer=answer)
 
+    _step(on_step, "post_check", "done", "الفحص بعد التحديث نجح.")
     interrupted_update.clear(config_home)
+    _step(on_step, "done", "done", "السجل اتشال.")
     return {"state": DONE,
             "written": written,
             "kept": str(keep),
