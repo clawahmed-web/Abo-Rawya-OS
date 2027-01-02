@@ -44,6 +44,7 @@ LABELS = {
         "stash_note": "الملفات اللي مش في النسخة بتتنقل على {} جنب النسخ.",
         "summary_write": "{} هيتكتب",
         "summary_keep": "{} مطابق أصلًا",
+        "summary_keep_one": "{} مطابق أصلًا",
         "summary_stash": "{} هيتنقل جانبًا",
         "files": {"one": "ملف", "two": "ملفين", "few": "{} ملفات",
                   "many": "{} ملف"},

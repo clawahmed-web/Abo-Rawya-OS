@@ -34,6 +34,7 @@ NO_PLAN = "مفيش خطة تحديث، فمفيش حاجة تتعرض."
 NO_WORD = "من غير كلمة بتسمّي النسخة مفيش تنفيذ."
 REFUSED_BY = "مرفوض من {}: {}"
 READY = "التحديث من {} لـ{} جاهز، ومستني كلمتك اللي بتسمّي النسخة."
+STOPPED_HERE = "الخطة اتوقفت عند الخطوة دي."
 NEEDS_WORD = "الخطة جاهزة، وناقص كلمة المالك اللي بتسمّي النسخة {}."
 
 
@@ -55,8 +56,10 @@ def screen(request):
                                       request.get("needed_mb"), bool(request.get("running")))
     steps = _steps(target or current)
     if not planned.get("allowed"):
+        # The reason is in the line above the steps; the step says where it stopped,
+        # because the same sentence twice on one short screen reads as a stutter.
         steps[0]["state"] = REFUSED
-        steps[0]["note"] = planned.get("reason") or ""
+        steps[0]["note"] = STOPPED_HERE
         return {"may_run": False,
                 "blocked_by": "update_transaction",
                 "line": REFUSED_BY.format("update_transaction", planned.get("reason") or ""),
