@@ -77,6 +77,23 @@ jobs:
       - run: sudo apt-get update && sudo apt-get install -y qemu-system-x86 xorriso
       - run: python3 scripts/checkpoint_manifest.py artifacts "$GITHUB_SHA" --verify
       - run: bash tests/qemu-live-smoke.sh artifacts "${{ matrix.mode }}"
+      - name: Read the desktop out of the guest's own log
+        # Read-only, and it never changes the result of the run: the serial log is
+        # the only place that says why a session drew no wallpaper and no panel, and
+        # until now it stayed inside an artifact that needs a token to open.
+        if: always()
+        continue-on-error: true
+        run: |
+          log=boot-evidence/serial.log
+          [ -f "$log" ] || { echo "no serial log to read"; exit 0; }
+          echo '--- the session the guest reported'
+          grep -E 'RAWYA_GUI_READY|RAWYA_GUI_TIMEOUT' "$log" | tail -5 || true
+          echo '--- plasmashell, last 40 lines'
+          grep -i 'plasmashell' "$log" | tail -40 || true
+          echo '--- desktop defaults, what they said they were waiting for'
+          grep -iE 'Abo Rawya (wallpaper|panel|launcher)' "$log" | tail -40 || true
+          echo '--- errors, crashes and the compositor'
+          grep -iE 'error|failed|crash|kwin|EGL|GL |drm|output' "$log" | tail -60 || true
       - name: Convert captures to PNG
         if: always()
         run: |

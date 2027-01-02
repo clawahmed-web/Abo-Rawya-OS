@@ -26,7 +26,10 @@ class FirstLoginTests(unittest.TestCase):
         self.bin.mkdir()
         self.fake("sleep", "exit 0")
         self.calls = self.home / "calls"
-        self.env = {**os.environ, "HOME": str(self.home), "PATH": str(self.bin) + ":/usr/bin:/bin"}
+        self.env = {**os.environ, "HOME": str(self.home), "PATH": str(self.bin) + ":/usr/bin:/bin",
+                    # The default wait is a minute; a test that let it run would spin
+                    # for a real minute and tell nobody anything new.
+                    "RAWYA_PLASMA_WAIT_SECONDS": "3"}
         self.env.pop("XDG_STATE_HOME", None)
 
     def fake(self, name, script):
@@ -60,7 +63,10 @@ esac''')
         result = self.run_panel()
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("No success recorded", result.stderr)
-        self.assertEqual(len(self.calls.read_text().splitlines()), 8)
+        self.assertIn("plasmashell was not reachable", result.stderr)
+        # It keeps trying while plasmashell is missing, and stops at the budget:
+        # the count is not fixed, because the wait is what the budget buys.
+        self.assertGreaterEqual(len(self.calls.read_text().splitlines()), 2)
         self.assertFalse((self.state / "panel.done").exists())
 
     def test_zero_exit_with_empty_output_is_not_success(self):
