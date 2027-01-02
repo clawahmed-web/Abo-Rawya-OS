@@ -18,6 +18,7 @@ from PyQt6.QtWidgets import (QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWid
 
 import install_profiles
 import install_review_ui
+import window_title
 
 DEFAULT_LANGUAGE = "en"
 WORDS = {
@@ -50,6 +51,9 @@ class InstallWindow(QWidget):
         self.flow = flow
         self.inventory = inventory or []
         self.language = language if language in WORDS else DEFAULT_LANGUAGE
+        # The title bar names the window. Left alone, Qt names it after the script
+        # that opened it, so the installer would announce a file name.
+        window_title.apply(self, window_title.INSTALL, self.language)
         self.said = words(self.language)
         self.on_choose_disk = on_choose_disk
         self.on_choose_profile = on_choose_profile

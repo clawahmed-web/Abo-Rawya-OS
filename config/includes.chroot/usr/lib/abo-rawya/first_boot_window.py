@@ -8,12 +8,17 @@ from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import QFrame, QHBoxLayout, QScrollArea, QVBoxLayout, QWidget
 
 import first_boot_ui
+import window_title
 
 
 def build(setup, theme=None, language=None, on_finish=None):
     """A window holding the setup page, with the page itself still reachable."""
     window = QWidget()
     window.setObjectName("FirstBootWindow")
+    # The title bar says what this window is. Without it Qt names the window after
+    # the script that opened it, and the owner reads `first_boot_launch.py` at the
+    # top of his own operating system.
+    window_title.apply(window, window_title.FIRST_START, language)
     if theme is not None:
         import app_chrome
         window.setStyleSheet(theme.stylesheet() + app_chrome.glass_qss(theme))
