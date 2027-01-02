@@ -1,45 +1,82 @@
-"""The login-time start: ask the setup questions once, and never again.
+"""The login-time start: the update first, then the setup questions, once.
 
 The image starts the Abo Rawya desktop and deliberately closes KDE's own welcome
 experience, so on a machine that has never been set up nothing would ask these
 questions at all - the owner would land on a desktop that never introduced itself.
-This is the piece that runs at login: it asks when the record says the machine still
-owes a first start, and it opens no window at all after that.
+This is the piece that runs at login: it settles an update that never finished, it
+asks the setup questions while the record says the machine still owes them, and it
+opens no window at all after that.
 
-Three rules hold:
+Four rules hold:
 
-* Nothing opens when the record says the setup is complete. A login is not a place
-  for a window nobody asked for.
-* The questions are the ones `first_boot_gate` hands over; nothing is asked here.
-* The answers are recorded through the gate, so a start that stops half way keeps
+* The update check comes first. An update that may not have finished is a bigger
+  question than any setup question, and the answer changes what the rest means.
+* An update that needs the owner stops the setup questions until he answers. The
+  window names what he can do and does nothing on its own.
+* Nothing opens when the record says the setup is complete and no update is waiting.
+  A login is not a place for a window nobody asked for.
+* The questions are the ones `first_boot_gate` hands over; nothing is asked here, and
+  the answers are recorded through the gate, so a start that stops half way keeps
   what it got and the next start asks only the questions still owed.
 """
 import first_boot_gate
+import update_at_start
 
 ASK = "الأسئلة هتتسأل: الجهاز ده لسه ماتظبطش."
 QUIET = "الجهاز متظبط، ومفيش نافذة هتفتح."
+DECISION = "التحديث اللي كان شغال محتاج قرارك قبل أي سؤال تاني."
 
 
-def plan(path=None):
-    """What a login should do: ask, or stay out of the way."""
+def plan(path=None, config_home=None, running=None, actual_snapshot=None, environ=None):
+    """What a login should do: ask the owner about an update, ask the setup, or nothing.
+
+    `decision` is the update that needs the owner; while it is true nothing else is
+    asked, because a setup answer on top of an unfinished update is an answer to the
+    wrong question.
+    """
+    update = update_at_start.check(running=running, config_home=config_home,
+                                   actual_snapshot=actual_snapshot, environ=environ)
+    if update["action"] == update_at_start.ASK:
+        return {"ask": False, "decision": True, "update": update, "line": DECISION}
     needed = first_boot_gate.needs_setup(path)
-    return {"ask": needed, "line": ASK if needed else QUIET}
+    return {"ask": needed, "decision": False, "update": update,
+            "line": ASK if needed else QUIET}
 
 
-def main(argv=None, path=None):
-    """Run the setup when it is owed, and return 0 either way."""
-    decision = plan(path)
-    if not decision["ask"]:
-        return 0
+def _application(argv=None):
     import sys
 
     from PyQt6.QtWidgets import QApplication
 
-    import first_boot_window
+    return QApplication.instance() or QApplication(argv if argv is not None else sys.argv)
+
+
+def _language():
     import localization
+
+    try:
+        return localization.load_language()
+    except Exception:
+        return None
+
+
+def _show_update(update):
+    """The window for an update that needs the owner, and nothing else."""
+    import themes
+    import update_decision_window
+
+    app = _application(None)
+    window = update_decision_window.build(update, theme=themes.AURORA, language=_language())
+    window.show()
+    return app.exec()
+
+
+def _show_setup(argv, path):
+    """The setup questions, while the record says they are still owed."""
+    import first_boot_window
     import themes
 
-    app = QApplication.instance() or QApplication(argv if argv is not None else sys.argv)
+    app = _application(argv)
     setup = first_boot_gate.start(path)
     shown = {}
 
@@ -49,16 +86,25 @@ def main(argv=None, path=None):
             shown["window"].close()
         return None
 
-    try:
-        language = localization.load_language()
-    except Exception:
-        language = None
-    window = first_boot_window.build(setup, theme=themes.AURORA, language=language,
+    window = first_boot_window.build(setup, theme=themes.AURORA, language=_language(),
                                      on_finish=finished)
     shown["window"] = window
     window.resize(1100, 760)
     window.show()
     return app.exec()
+
+
+def main(argv=None, path=None, config_home=None, running=None, actual_snapshot=None,
+         environ=None, show_update=None, show_setup=None):
+    """Settle the update, run the setup when it is owed, and return 0 when nothing is."""
+    decision = plan(path, config_home=config_home, running=running,
+                    actual_snapshot=actual_snapshot, environ=environ)
+    if decision["decision"]:
+        (show_update or _show_update)(decision["update"])
+        return 0
+    if not decision["ask"]:
+        return 0
+    return (show_setup or _show_setup)(argv, path)
 
 
 if __name__ == "__main__":

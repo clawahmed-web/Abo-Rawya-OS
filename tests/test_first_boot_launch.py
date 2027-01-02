@@ -19,8 +19,10 @@ class ALoginAsksOnlyOnce(unittest.TestCase):
     def test_a_machine_that_was_never_set_up_is_asked(self):
         with tempfile.TemporaryDirectory() as folder:
             path = os.path.join(folder, "first-boot.json")
-            self.assertEqual(first_boot_launch.plan(path),
-                             {"ask": True, "line": first_boot_launch.ASK})
+            decision = first_boot_launch.plan(path, config_home=folder)
+            self.assertTrue(decision["ask"])
+            self.assertFalse(decision["decision"])
+            self.assertEqual(decision["line"], first_boot_launch.ASK)
 
     def test_a_machine_that_was_set_up_is_not_asked_again(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -34,8 +36,10 @@ class ALoginAsksOnlyOnce(unittest.TestCase):
                 setup.answer(step, value)
             result = first_boot_gate.finish(setup, path)
             self.assertTrue(result["complete"])
-            self.assertEqual(first_boot_launch.plan(path),
-                             {"ask": False, "line": first_boot_launch.QUIET})
+            decision = first_boot_launch.plan(path, config_home=folder)
+            self.assertFalse(decision["ask"])
+            self.assertFalse(decision["decision"])
+            self.assertEqual(decision["line"], first_boot_launch.QUIET)
 
     def test_a_login_that_owes_nothing_opens_no_window(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -48,7 +52,7 @@ class ALoginAsksOnlyOnce(unittest.TestCase):
                                 ("engine", {"choice": "cloudflare"})):
                 setup.answer(step, value)
             first_boot_gate.finish(setup, path)
-            self.assertEqual(first_boot_launch.main([], path), 0)
+            self.assertEqual(first_boot_launch.main([], path, config_home=folder), 0)
 
     def test_the_autostart_entry_runs_the_launcher_and_is_hidden(self):
         with open(DESKTOP, encoding="utf-8") as handle:
