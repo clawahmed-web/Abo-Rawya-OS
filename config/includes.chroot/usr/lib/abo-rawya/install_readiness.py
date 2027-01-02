@@ -89,12 +89,23 @@ def build_readiness(*, profile_document, storage_summary, driver_summary):
     }
 
 
-def describe(report):
-    """Return one short English sentence describing a readiness report."""
+ARABIC_STATES = {"blocked": "مش هينفع يبدأ", "attention": "ينفع يبدأ مع نقطة للمراجعة",
+                 "ready": "جاهز"}
+
+
+def describe(report, language="en"):
+    """Return one short sentence describing a readiness report.
+
+    The screen that shows this sentence speaks Arabic, so the sentence is offered in
+    Arabic too: the owner of the answer keeps owning the words, and no screen has to
+    reword a verdict it did not give.
+    """
     _require(isinstance(report, dict), "report must be a mapping")
     state = report.get("state")
     _require(state in ("ready", "attention", "blocked"), "report state is not recognised")
     name = report.get("profile_name") or "the selected profile"
+    if language == "ar":
+        return _describe_arabic(report, state, name)
     if state == "blocked":
         blockers = report.get("blockers") or []
         first = blockers[0] if blockers else "no reason given"
@@ -102,3 +113,31 @@ def describe(report):
     if state == "attention":
         return "{} can start with {} point(s) to review.".format(name, len(report.get("warnings") or []))
     return "{} is ready: {} package(s), nothing outstanding.".format(name, report.get("package_count", 0))
+
+
+def _count_arabic(count, one, two, few, many):
+    """Arabic has a form per count range, and a bare digit before a noun reads wrong."""
+    if count == 1:
+        return one
+    if count == 2:
+        return two
+    if 3 <= count <= 10:
+        return "{} {}".format(count, few)
+    return "{} {}".format(count, many)
+
+
+def _describe_arabic(report, state, name):
+    """The same sentence for an Arabic screen, with the Latin name isolated."""
+    import activity_log
+    who = activity_log.isolate(name)
+    if state == "blocked":
+        blockers = report.get("blockers") or []
+        first = blockers[0] if blockers else "من غير سبب مذكور"
+        return "{}: {}".format(who, first)
+    if state == "attention":
+        warnings = len(report.get("warnings") or [])
+        return "{} ينفع يبدأ، وفيه {} للمراجعة.".format(
+            who, _count_arabic(warnings, "نقطة واحدة", "نقطتين", "نقاط", "نقطة"))
+    packages = report.get("package_count", 0)
+    return "{} جاهز: {}، ومفيش حاجة معلّقة.".format(
+        who, _count_arabic(packages, "حزمة واحدة", "حزمتين", "حزم", "حزمة"))
