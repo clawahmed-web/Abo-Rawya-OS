@@ -1,10 +1,16 @@
-"""Actual QEMU QMP screenshot fixture, not the Rawya desktop."""
+"""Actual QEMU QMP screenshot fixture, not the Rawya desktop.
+
+The guest here paints colour bars and nothing else, so it stands in for the frame
+that made this check necessary: a screen with a picture on it and no desktop
+around it. The plumbing is exercised in permissive mode, and the desktop check is
+then asked about that same real frame and has to refuse it.
+"""
 import subprocess
 import sys
 import tempfile
 import time
 from pathlib import Path
-from live_desktop_capture import capture
+from live_desktop_capture import capture, judge, screenshot_report
 
 # Set VGA 640x480 16-color mode, draw a 100-row swatch of each palette entry, signal
 # completion on debugcon, then idle. This contains no OS or third-party code.
@@ -59,8 +65,12 @@ with tempfile.TemporaryDirectory() as d:
             if sock.exists() and marker.exists() and b"R" in marker.read_bytes():break
             time.sleep(.2)
         else:raise RuntimeError("Fixture readiness marker missing")
-        capture(str(sock),root)
+        capture(str(sock),root,require_desktop=False)
         assert (root/"desktop-ready.json").is_file()
+        assert (root/"desktop-early.ppm").is_file()
+        reasons=judge(screenshot_report(root/"desktop-early.ppm"))
+        assert reasons, "the desktop check accepted a synthetic screen with no desktop on it"
+        print("desktop check refuses the fixture frame:",reasons[0])
     finally:
         proc.terminate()
         try:proc.wait(timeout=5)
