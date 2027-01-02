@@ -226,6 +226,10 @@ class InstallWindow(QWidget):
         if not planned["allowed"]:
             self.refusal = self.said["refused"].format(planned["reason"])
             self.line.setText(self.refusal)
+            # A refused write has no way on from this window: not the confirmation
+            # screen, not the write button, nothing to press twice.
+            self.planned = None
+            self.write_button.setEnabled(False)
             return {"ok": False, "refused": True, "reason": planned["reason"]}
         self.planned = planned
         self._draw_confirm(planned)
@@ -260,7 +264,7 @@ class InstallWindow(QWidget):
         caption = QLabel(self.said["commands"])
         caption.setObjectName("Muted")
         self.body_box.addWidget(caption)
-        for line in install_write.describe(planned):
+        for line in install_write.describe(planned, self.language):
             command = QLabel(line)
             command.setObjectName("Muted")
             command.setWordWrap(True)
@@ -272,13 +276,25 @@ class InstallWindow(QWidget):
         self.back_button.clicked.connect(self.go_back)
         row.addWidget(self.back_button)
         self.confirm_button = QPushButton(self.said["confirm"])
-        self.confirm_button.setObjectName("Primary")
+        # The most dangerous button in the program is not allowed to look like the
+        # safe one next to it, and the safe one is what the keyboard lands on.
+        self.confirm_button.setObjectName("Danger")
+        self.confirm_button.setStyleSheet(
+            "QPushButton#Danger{background:#b3261e;color:#ffffff;border:1px solid #d4564c;"
+            "border-radius:8px;padding:8px 16px;font-weight:600;}"
+            "QPushButton#Danger:hover{background:#c9342b;}"
+            "QPushButton#Danger:focus{border:2px solid #ffb4ab;}")
         self.confirm_button.clicked.connect(self.confirm_write)
         row.addWidget(self.confirm_button)
+        self.back_button.setDefault(True)
+        self.back_button.setFocus()
         holder = QWidget()
         holder.setStyleSheet("background: transparent;")
         holder.setLayout(row)
         self.body_box.addWidget(holder)
+        # Everything the owner has to read stays at the top: a screen with a hole
+        # in the middle reads as one that failed to load.
+        self.body_box.addStretch(1)
         # The bottom Write button has done its job; a second one next to the
         # confirmation would be two ways to say the same dangerous thing.
         self.write_button.setEnabled(False)
@@ -308,6 +324,7 @@ class InstallWindow(QWidget):
             self.body_box.addWidget(row)
         # The screen says it once, in the body: a second copy on the status line
         # reads as two different failures.
+        self.body_box.addStretch(1)
         self.line.setText("")
         self.write_button.setEnabled(False)
         return result

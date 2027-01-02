@@ -26,6 +26,26 @@ ESP_BYTES = 512 * 1024 * 1024
 ESP_TYPE = "ef00"        # EFI system partition
 ROOT_TYPE = "8300"       # Linux filesystem
 
+# Why each command is there, in both languages: the window shows them beside the
+# commands, and an English window with Arabic notes is a half-translated screen.
+WHY = {
+    "zap": {"en": "erase the old partition table", "ar": "امسح جدول التقسيم القديم"},
+    "esp": {"en": "the first partition for booting", "ar": "قسط أول للإقلاع"},
+    "root": {"en": "the rest for the system", "ar": "الباقي للنظام"},
+    "probe": {"en": "make the kernel read the new table", "ar": "خلّي النواة تشوف الجدول الجديد"},
+    "mkfs_esp": {"en": "make the boot filesystem", "ar": "هيّئ قسم الإقلاع"},
+    "mkfs_root": {"en": "make the system filesystem", "ar": "هيّئ قسم النظام"},
+    "format": {"en": "make one filesystem on the whole disk", "ar": "هيّئ القرص كله"},
+    "wipe": {"en": "remove the signatures from the disk", "ar": "امسح التوقيعات من القرص"},
+}
+
+
+def why(key, language="en"):
+    """The reason for one command, in the interface language."""
+    entry = WHY.get(key) or {}
+    return entry.get(language) or entry.get("en") or key
+
+
 PARTITION = disk_write_guard.PARTITION
 FORMAT = disk_write_guard.FORMAT
 WIPE = disk_write_guard.WIPE
@@ -48,19 +68,18 @@ def _steps(action, device):
         esp = _partition_name(device, 1)
         root = _partition_name(device, 2)
         return [
-            (["sgdisk", "--zap-all", device], "امسح جدول التقسيم القديم"),
+            (["sgdisk", "--zap-all", device], "zap"),
             (["sgdisk", "--new=1:0:+%dM" % (ESP_BYTES // (1024 * 1024)),
-              "--typecode=1:%s" % ESP_TYPE, device], "قسط أول للإقلاع"),
-            (["sgdisk", "--new=2:0:0", "--typecode=2:%s" % ROOT_TYPE, device],
-             "الباقي للنظام"),
-            (["partprobe", device], "خلّي النواة تشوف الجدول الجديد"),
-            (["mkfs.fat", "-F32", "-n", "RAWYA-ESP", esp], "هيّئ قسم الإقلاع"),
-            (["mkfs.ext4", "-F", "-L", "rawya-root", root], "هيّئ قسم النظام"),
+              "--typecode=1:%s" % ESP_TYPE, device], "esp"),
+            (["sgdisk", "--new=2:0:0", "--typecode=2:%s" % ROOT_TYPE, device], "root"),
+            (["partprobe", device], "probe"),
+            (["mkfs.fat", "-F32", "-n", "RAWYA-ESP", esp], "mkfs_esp"),
+            (["mkfs.ext4", "-F", "-L", "rawya-root", root], "mkfs_root"),
         ]
     if action == FORMAT:
-        return [(["mkfs.ext4", "-F", "-L", "rawya-root", device], "هيّئ القرص كله")]
+        return [(["mkfs.ext4", "-F", "-L", "rawya-root", device], "format")]
     if action == WIPE:
-        return [(["wipefs", "-a", device], "امسح التوقيعات من القرص")]
+        return [(["wipefs", "-a", device], "wipe")]
     raise ValueError("the write module does not carry out %r" % (action,))
 
 
@@ -72,17 +91,18 @@ def plan(request):
                 "action": answer["action"], "device": answer["device"], "steps": []}
     if answer["action"] not in SUPPORTED:
         raise ValueError("the write module does not carry out %r" % (answer["action"],))
-    steps = [{"argv": argv, "why": why} for argv, why in _steps(answer["action"],
-                                                              answer["device"])]
+    steps = [{"argv": argv, "why": why(key), "why_key": key}
+             for argv, key in _steps(answer["action"], answer["device"])]
     return {"allowed": True, "reason": "", "line": answer["line"],
             "action": answer["action"], "device": answer["device"], "steps": steps}
 
 
-def describe(planned):
+def describe(planned, language="en"):
     """One line per command, for the owner to read before anything runs."""
     if not planned.get("allowed"):
         return [planned.get("line") or "الكتابة مش مسموحة."]
-    return ["%s  # %s" % (" ".join(step["argv"]), step["why"]) for step in planned["steps"]]
+    return ["%s  # %s" % (" ".join(step["argv"]), why(step.get("why_key"), language))
+            for step in planned["steps"]]
 
 
 def execute(planned, runner):
