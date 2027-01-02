@@ -38,6 +38,11 @@ class Gate:
         self.frames = 0
         self.skipped = 0
 
+    def set_rate(self, max_fps):
+        """Change the rate the window is allowed to draw at, checked like the first."""
+        self.max_fps = checked_fps(max_fps)
+        return self.max_fps
+
     def changed(self):
         """Something in the window changed, so a frame is owed."""
         self._dirty = True

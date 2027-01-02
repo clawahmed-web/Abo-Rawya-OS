@@ -33,6 +33,11 @@ class Ring(QWidget):
         self._pill = pill
         self.setFixedSize(18, 18)
 
+    def sizeHint(self):
+        """The ring's size, so a capsule measured before it is laid out is not short."""
+        from PyQt6.QtCore import QSize
+        return QSize(18, 18)
+
     def paintEvent(self, event):
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
@@ -110,11 +115,11 @@ class PillWidget(QWidget):
         name_font = QFont()
         name_font.setPixelSize(10)
         self.name.setFont(name_font)
-        if english:
-            row.addWidget(self.name)
-            row.addWidget(self.value)
-        else:
-            row.addWidget(self.name)
+        # The value is in both languages. It went missing in Arabic because this
+        # branch only added the name and the caption, and a capsule that says
+        # "الذاكرة فاضية" without a number is worse than one that says nothing.
+        row.addWidget(self.name)
+        row.addWidget(self.value)
         self.caption = QLabel(pill.caption)
         self.caption.setObjectName("BarCaption")
         small = self.caption.font()
@@ -125,15 +130,46 @@ class PillWidget(QWidget):
         # is a wrong number, so the width comes from the measured text, not from
         # whatever the layout happened to give it.
         self.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
-        # Measured from the fonts these labels actually carry, not from a font
-        # built here: the stylesheet can pick another family, and a capsule that
-        # is a few pixels short cuts a unit off the number.
-        width = (23 + 18 + 21 + 26
-                 + self.value.fontMetrics().horizontalAdvance(pill.value)
-                 + self.caption.fontMetrics().horizontalAdvance(pill.caption)
-                 + self.name.fontMetrics().horizontalAdvance(pill.label))
-        self.setFixedWidth(max(96, width))
+        # Measured from the widgets that are actually in the capsule, not from a
+        # sum of guesses: a few pixels short cuts a unit off the number ("↓ 150 B"
+        # instead of "↓ 150 B/s"), and the unit is part of the reading.
+        self.setFixedWidth(self._needed())
         self.setFixedHeight(34)
+
+    def _needed(self):
+        """The width the capsule needs, measured on the fonts it is drawn with."""
+        row = self.layout()
+        margins = row.contentsMargins()
+        texts = [(self.name, self.name.text()), (self.value, self.value.text()),
+                 (self.caption, self.caption.text())]
+        width = (margins.left() + margins.right() + self.ring.width()
+                 + row.spacing() * 3 + 8)
+        for widget, text in texts:
+            # The bounding rectangle, not the advance: with an arrow and a slash in
+            # a right-to-left capsule the advance under-measures and the last
+            # character of the unit falls off.
+            metrics = widget.fontMetrics()
+            width += max(metrics.horizontalAdvance(text),
+                         metrics.boundingRect(text).width()) + 6
+        # The layout's own answer as a floor: in a right-to-left capsule the ring
+        # and the margins are placed the other way round, and a sum of guesses
+        # came up a few pixels short, which cut the "/s" off the number.
+        return max(96, width, row.sizeHint().width() + 6)
+
+    def _resize(self):
+        """Measure again now: the font may have changed since the capsule was built."""
+        wanted = self._needed()
+        if wanted != self.width():
+            self.setFixedWidth(wanted)
+
+    def showEvent(self, event):
+        super().showEvent(event)
+        # Measured again once it is on screen: the stylesheet may hand the labels a
+        # font the constructor did not have, and a capsule a few pixels short cuts
+        # the unit off its own number.
+        wanted = self._needed()
+        if wanted != self.width():
+            self.setFixedWidth(wanted)
 
     def paintEvent(self, event):
         painter = QPainter(self)
@@ -284,6 +320,9 @@ class BarRow(QWidget):
             widget = PillWidget(pill)
             widget.hovered.connect(on_hover)
             self._row.insertWidget(1 + index, widget)
+            # Measured once the capsule is in the row: a width taken before the
+            # stylesheet reached it cuts the "/s" off the number in Arabic.
+            widget._resize()
             self.pills.append(widget)
         # The width the bar wants, before anything is left out, so the window can
         # give it that room and only then decide what does not fit.
