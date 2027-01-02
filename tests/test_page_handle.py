@@ -15,8 +15,11 @@ LIB = os.path.join(HERE, "config", "includes.chroot", "usr", "lib", "abo-rawya")
 if LIB not in sys.path:
     sys.path.insert(0, LIB)
 
-from PyQt6.QtCore import QPoint  # noqa: E402
-from PyQt6.QtWidgets import QApplication, QScrollArea  # noqa: E402
+try:  # the source-only review jobs have no Qt, and a missing import is not a failure
+    from PyQt6.QtCore import QPoint  # noqa: E402
+    from PyQt6.QtWidgets import QApplication, QScrollArea  # noqa: E402
+except ImportError as exc:  # pragma: no cover
+    raise unittest.SkipTest(f"PyQt6 is required for this module: {exc}")
 
 import hub_shell  # noqa: E402
 

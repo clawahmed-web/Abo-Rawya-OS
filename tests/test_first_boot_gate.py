@@ -13,6 +13,13 @@ import first_boot
 import first_boot_gate
 import first_boot_state
 
+try:
+    import PyQt6.QtWidgets  # noqa: F401
+    HAVE_QT = True
+except ImportError:
+    HAVE_QT = False
+NEEDS_QT = "PyQt6 is not installed on this runner"
+
 
 class Base(unittest.TestCase):
     def setUp(self):
@@ -55,6 +62,7 @@ class Decision(Base):
 
 
 class Window(Base):
+    @unittest.skipUnless(HAVE_QT, NEEDS_QT)
     def test_the_window_is_the_questions_in_a_column(self):
         from PyQt6.QtWidgets import QApplication
         app = QApplication.instance() or QApplication([])   # a widget needs the app
