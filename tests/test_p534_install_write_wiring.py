@@ -190,6 +190,15 @@ class TheWriteNeedsTheGuardAndTheOwner(unittest.TestCase):
         self.assertTrue(result["refused"])
         self.assertEqual(called, [])
 
+    def test_the_field_does_not_show_the_disk_name_as_a_hint(self):
+        window = self.window()
+        window.write()
+        hint = window.confirm_field.placeholderText() or ""
+        self.assertNotIn("/dev/", hint,
+                         "the hint must not look like the name already typed")
+        self.assertTrue(hint.strip(), "the field needs a neutral hint")
+        self.assertEqual(window.confirm_field.text(), "")
+
     def test_the_guard_is_asked_with_the_typed_name(self):
         seen = []
 
