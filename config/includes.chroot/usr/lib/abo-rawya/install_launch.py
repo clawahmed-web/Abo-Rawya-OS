@@ -17,7 +17,6 @@ Three rules hold:
   writing to a disk cannot get one by opening the installer.
 """
 import install_flow
-import install_window
 
 DEFAULT_LANGUAGE = "ar"
 
@@ -44,6 +43,10 @@ def flow_for(inventory, request=None, profile_document=None, preflight_state=Non
 
 def build_window(inventory, runner=None, request=None, language=DEFAULT_LANGUAGE, **parts):
     """The installer window, with the write routed through the runner it was given."""
+    # Imported here, not at the top: `install_window` needs PyQt6, and a machine
+    # checking the launcher (or a CI run without a display) must be able to read
+    # this module without one.
+    import install_window
     import install_write
 
     made = flow_for(inventory, request=request, language=language, **parts)
