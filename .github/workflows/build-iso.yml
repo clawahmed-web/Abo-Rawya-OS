@@ -84,18 +84,25 @@ jobs:
         if: always()
         continue-on-error: true
         run: |
-          log=boot-evidence/serial.log
-          [ -f "$log" ] || { echo "no serial log to read"; exit 0; }
-          echo '--- the session the guest reported'
-          grep -E 'RAWYA_GUI_READY|RAWYA_GUI_TIMEOUT' "$log" | tail -5 || true
-          echo '--- plasmashell, last 40 lines'
-          grep -i 'plasmashell' "$log" | tail -40 || true
-          echo '--- the session user, its home, and the desktop enrollment file'
-          grep 'RAWYA_HOME' "$log" | tail -40 || true
-          echo '--- desktop defaults, what they said they were waiting for'
-          grep -iE 'Abo Rawya (wallpaper|panel|launcher)' "$log" | tail -40 || true
-          echo '--- errors, crashes and the compositor'
-          grep -iE 'error|failed|crash|kwin|EGL|GL |drm|output' "$log" | tail -60 || true
+          mkdir -p boot-evidence
+          # Also saved as a file: the run's log expires, the artifact does not, and
+          # reading the guest's answer should not need another build.
+          {
+            log=boot-evidence/serial.log
+            if [ ! -f "$log" ]; then echo "no serial log to read"; exit 0; fi
+            echo '--- the session the guest reported'
+            grep -E 'RAWYA_GUI_READY|RAWYA_GUI_TIMEOUT' "$log" | tail -5 || true
+            echo '--- plasmashell, last 40 lines'
+            grep -i 'plasmashell' "$log" | tail -40 || true
+            echo '--- the session user, its home, and the desktop enrollment file'
+            grep 'RAWYA_HOME' "$log" | tail -40 || true
+            echo '--- the last thing each desktop default said, from the journal'
+            grep 'RAWYA_JOURNAL' "$log" | tail -20 || true
+            echo '--- desktop defaults, what they said they were waiting for'
+            grep -iE 'Abo Rawya (wallpaper|panel|launcher)' "$log" | tail -40 || true
+            echo '--- errors, crashes and the compositor'
+            grep -iE 'error|failed|crash|kwin|EGL|GL |drm|output' "$log" | tail -60 || true
+          } 2>&1 | tee boot-evidence/diagnostics.txt
       - name: Convert captures to PNG
         if: always()
         run: |
