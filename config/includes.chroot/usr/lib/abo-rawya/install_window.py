@@ -14,7 +14,9 @@ Two rules hold:
   review allowed it. Nothing here writes, partitions, formats or mounts.
 """
 from PyQt6.QtCore import Qt
-from PyQt6.QtWidgets import (QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget)
+from PyQt6.QtCore import Qt
+from PyQt6.QtWidgets import (QHBoxLayout, QLabel, QLineEdit, QPushButton, QVBoxLayout,
+                             QWidget)
 
 import disk_write_guard
 import install_profiles
@@ -33,6 +35,7 @@ WORDS = {
            "warning_disk": "The disk you chose: {}",
            "commands": "These are the exact commands:",
            "confirm": "I understand - erase and write",
+           "type_disk": "Type the disk name to confirm: {}",
            "back": "Back",
            "running": "Writing…",
            "finished_ok": "Done. {} steps ran.",
@@ -60,6 +63,7 @@ WORDS = {
            "warning_disk": "القرص اللي اخترته: {}",
            "commands": "دي الأوامر بالظبط:",
            "confirm": "أنا فاهم — امسح واكتب",
+           "type_disk": "اكتب اسم القرص عشان تأكّد: {}",
            "back": "رجوع",
            "running": "بيكتب…",
            "finished_ok": "خلصت. {} خطوة اتنفذت.",
@@ -268,10 +272,30 @@ class InstallWindow(QWidget):
         self._draw_confirm(planned)
         return {"ok": False, "awaiting_confirmation": True, "device": planned["device"]}
 
+    def _confirmation_changed(self, text):
+        """The button opens only when the typed name is the chosen disk's name."""
+        wanted = (self.planned or {}).get("device") or ""
+        matches = bool(wanted) and text.strip() == wanted
+        if hasattr(self, "confirm_button"):
+            self.confirm_button.setEnabled(matches)
+        return matches
+
     def confirm_write(self):
         """The owner's own confirmation on this screen: run the plan, report where it stopped."""
         if self.planned is None:
             return None
+        typed = self.confirm_field.text().strip() if hasattr(self, "confirm_field") else ""
+        if typed != self.planned["device"]:
+            return {"ok": False, "refused": True, "reason": "the typed disk is not the chosen one"}
+        # The typed name goes to the guard as the confirmation, so the same answer
+        # the owner gave is the one the guard checks.
+        request = dict(self.flow.get("request") or {})
+        request["typed_device"] = typed
+        replanned = install_write.plan(request)
+        if not replanned["allowed"]:
+            self._draw_refusal(replanned["reason"])
+            return {"ok": False, "refused": True, "reason": replanned["reason"]}
+        self.planned = replanned
         self.line.setText(self.said["running"])
         result = self.on_write(self.planned) if self.on_write else None
         self.result = result
@@ -373,6 +397,19 @@ class InstallWindow(QWidget):
             command.setObjectName("Muted")
             command.setWordWrap(True)
             self.body_box.addWidget(command)
+        # The confirmation is the disk's own name, typed in Latin letters: it works
+        # on any keyboard, and it makes the owner read the disk he picked before it
+        # is erased. The Arabic phrase would stop a person whose keyboard is not set
+        # up, and a button alone would be a check that always says yes.
+        typed = QLabel(self.said["type_disk"].format(planned["device"]))
+        typed.setObjectName("Muted")
+        self.body_box.addWidget(typed)
+        self.confirm_field = QLineEdit()
+        self.confirm_field.setObjectName("ConfirmDisk")
+        self.confirm_field.setPlaceholderText(planned["device"])
+        self.confirm_field.setLayoutDirection(Qt.LayoutDirection.LeftToRight)
+        self.confirm_field.textChanged.connect(self._confirmation_changed)
+        self.body_box.addWidget(self.confirm_field)
         row = QHBoxLayout()
         row.addStretch(1)
         self.back_button = QPushButton(self.said["back"])
@@ -387,8 +424,14 @@ class InstallWindow(QWidget):
             "QPushButton#Danger{background:#b3261e;color:#ffffff;border:1px solid #d4564c;"
             "border-radius:8px;padding:8px 16px;font-weight:600;}"
             "QPushButton#Danger:hover{background:#c9342b;}"
-            "QPushButton#Danger:focus{border:2px solid #ffb4ab;}")
+            "QPushButton#Danger:focus{border:2px solid #ffb4ab;}"
+            # Closed until the disk name is typed, and it has to look closed: a
+            # bright red button that does nothing reads as a broken screen.
+            "QPushButton#Danger:disabled{background:#4a2320;color:rgba(255,255,255,95);"
+            "border:1px solid #6b3a37;}")
         self.confirm_button.clicked.connect(self.confirm_write)
+        # Closed until the typed name is the disk's name, letter for letter.
+        self.confirm_button.setEnabled(False)
         row.addWidget(self.confirm_button)
         self.back_button.setDefault(True)
         self.back_button.setFocus()

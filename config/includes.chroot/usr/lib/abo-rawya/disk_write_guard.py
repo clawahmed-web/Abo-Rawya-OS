@@ -37,6 +37,8 @@ BAD_FACTS = "الطلب محتاج حقائق القرص."
 NO_CHOICE = "مفيش قرص اتسمى بالنص، ومفيش كتابة من غير اختيار صريح."
 WRONG_DEVICE = "القرص اللي اتسمى مش هو القرص المطلوب."
 NO_WORDS = "العملية دي محتاجة كلمة المالك بنفس الصيغة: {}."
+NO_CONFIRMATION = ("العملية دي محتاجة تأكيد: اكتب اسم القرص بالحرف ({})، "
+                   "أو كلمة المالك بنفس الصيغة: {}.")
 SYSTEM_DISK = "ده القرص اللي النظام شغال عليه، ومفيش عملية هدم عليه."
 OTHER_SYSTEM = "القرص عليه نظام تاني، فلازم قرار الـdual boot الأول."
 UNKNOWN_TARGET = "حالة القرص مش معروفة، فمفيش كتابة."
@@ -70,8 +72,16 @@ def check(request):
         return _answer(False, SYSTEM_DISK, action, target)
     if action in DESTRUCTIVE and other_os is True:
         return _answer(False, OTHER_SYSTEM, action, target)
-    if action in DESTRUCTIVE and words != PHRASES[action]:
-        return _answer(False, NO_WORDS.format(PHRASES[action]), action, target)
+    if action in DESTRUCTIVE:
+        # The owner confirms in the way that works on the machine he is standing at:
+        # typing the disk's own name, in Latin letters, which is the one thing that
+        # catches "I wiped the wrong disk". The Arabic phrase still counts for the
+        # callers that already send it.
+        typed = request.get("typed_device")
+        typed_ok = isinstance(typed, str) and typed.strip() == chosen
+        if not typed_ok and words != PHRASES[action]:
+            return _answer(False, NO_CONFIRMATION.format(chosen, PHRASES[action]),
+                           action, target)
     if is_system is None and action in DESTRUCTIVE:
         return _answer(False, UNKNOWN_TARGET, action, target)
     return _answer(True, "", action, target)
