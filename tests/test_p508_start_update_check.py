@@ -130,6 +130,7 @@ class TheCheckComesFirst(unittest.TestCase):
         self.assertEqual(answer["line"], update_at_start.MARKER_STUCK)
 
 
+@unittest.skipUnless(HAVE_QT, "PyQt6 is not installed here")
 class TheLoginActsOnIt(unittest.TestCase):
     def setUp(self):
         self.folder = tempfile.TemporaryDirectory()
