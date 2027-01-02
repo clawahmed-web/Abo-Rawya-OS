@@ -70,6 +70,7 @@ class TheAnswerIsWrittenDown(unittest.TestCase):
                              update_decision.FILE_NAME))
 
 
+@unittest.skipUnless(HAVE_QT, "PyQt6 is not installed here")
 class TheLoginActsOnTheAnswer(unittest.TestCase):
     def setUp(self):
         self.folder = tempfile.TemporaryDirectory()
