@@ -9,6 +9,9 @@ try:
 except ImportError:
     HAVE_QT = False
 NEEDS_QT = "PyQt6 is not installed on this runner"
+# A QApplication that outlives every test in this module: a widget built after its
+# application was collected aborts the interpreter.
+APPLICATION = None
 
 
 class Title(unittest.TestCase):
@@ -101,16 +104,46 @@ class Clock(unittest.TestCase):
         # widget creation aborts the interpreter.
         application = QApplication.instance() or QApplication([])
         self.assertIsNotNone(application)
-        moment = datetime.datetime(2026, 1, 2, 9, 5)
-        real = localization.load_language
-        localization.load_language = lambda: "ar"
+        # The bar reads the clock when it ticks, so the test has to hand it a
+        # moment: reading the runner's own clock made this pass before noon and
+        # fail after it, which measured the runner and not the window.
+        text = self.clock_at(TitleBar, datetime.datetime(2026, 1, 2, 9, 5), "ar")
+        self.assertTrue(text.endswith("ص"))
+        self.assertTrue(text[0] in "٠١٢٣٤٥٦٧٨٩")
+
+    def clock_at(self, title_bar, moment, language):
+        """The title bar's clock at a fixed moment, in the language given."""
+        import types
+        global APPLICATION
+        from PyQt6.QtWidgets import QApplication
+        APPLICATION = QApplication.instance() or QApplication([])
+        import app_chrome_ui
+        import localization
+        real_language = localization.load_language
+        real_datetime = app_chrome_ui.datetime
+        localization.load_language = lambda: language
+        app_chrome_ui.datetime = types.SimpleNamespace(datetime=types.SimpleNamespace(now=lambda: moment))
         try:
-            bar = TitleBar("أبو راوي", "البرامج")
+            bar = title_bar("أبو راوي", "البرامج")
             bar.tick()
+            return bar.clock.text()
         finally:
-            localization.load_language = real
-        self.assertTrue(bar.clock.text().endswith("ص"))
-        self.assertTrue(bar.clock.text()[0] in "٠١٢٣٤٥٦٧٨٩")
+            app_chrome_ui.datetime = real_datetime
+            localization.load_language = real_language
+
+    @unittest.skipUnless(HAVE_QT, NEEDS_QT)
+    def test_the_same_clock_after_noon_says_so(self):
+        import datetime
+        from app_chrome_ui import TitleBar
+        text = self.clock_at(TitleBar, datetime.datetime(2026, 1, 2, 13, 5), "ar")
+        self.assertTrue(text.endswith("م"))
+        self.assertTrue(text[0] in "٠١٢٣٤٥٦٧٨٩")
+
+    @unittest.skipUnless(HAVE_QT, NEEDS_QT)
+    def test_an_english_window_keeps_latin_digits(self):
+        import datetime
+        from app_chrome_ui import TitleBar
+        self.assertEqual(self.clock_at(TitleBar, datetime.datetime(2026, 1, 2, 13, 5), "en"), "1:05 PM")
 
     def test_a_clock_needs_a_time(self):
         with self.assertRaises(ValueError):
