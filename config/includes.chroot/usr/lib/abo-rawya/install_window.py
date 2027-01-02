@@ -36,7 +36,9 @@ WORDS = {
            "running": "Writing…",
            "finished_ok": "Done. {} steps ran.",
            "stopped": "Stopped at step {}: {}",
-           "refused": "The write was refused: {}"},
+           "refused": "The write was refused: {}",
+           "guard_stopped": "The disk guard is stopping this: the write is not allowed.",
+           "reason": "Why: {}"},
     "ar": {"title": "التثبيت", "done": "خلصت", "open": "دلوقتي", "later": "بعدها",
            "protected": "محمي — عليه النظام أو قرص مركّب",
            "choose": "اختار", "chosen": "مختار", "profiles": "الملفات الشخصية",
@@ -49,7 +51,9 @@ WORDS = {
            "running": "بيكتب…",
            "finished_ok": "خلصت. {} خطوة اتنفذت.",
            "stopped": "وقفت عند الخطوة {}: {}",
-           "refused": "الكتابة اترفضت: {}"},
+           "refused": "الكتابة اترفضت: {}",
+           "guard_stopped": "حارس القرص واقف في وش الكتابة دي: الكتابة مش مسموحة.",
+           "reason": "السبب: {}"},
 }
 
 
@@ -225,7 +229,11 @@ class InstallWindow(QWidget):
         planned = install_write.plan(self.flow.get("request") or {})
         if not planned["allowed"]:
             self.refusal = self.said["refused"].format(planned["reason"])
-            self.line.setText(self.refusal)
+            # The review underneath said "the write is allowed" about the request it
+            # was built with. Leaving it there while the guard says no puts
+            # "allowed" and "refused" on one screen, which is how a person decides
+            # the wrong thing. The refusal replaces the screen instead.
+            self._draw_refusal(planned["reason"])
             # A refused write has no way on from this window: not the confirmation
             # screen, not the write button, nothing to press twice.
             self.planned = None
@@ -250,6 +258,23 @@ class InstallWindow(QWidget):
         self.planned = None
         self.refresh()
         return {"ok": False, "back": True}
+
+    def _draw_refusal(self, reason):
+        """One sentence and its reason: this write is not happening."""
+        self._clear_body()
+        stopped = QLabel(self.said["guard_stopped"])
+        stopped.setObjectName("H2")
+        stopped.setWordWrap(True)
+        self.body_box.addWidget(stopped)
+        why = QLabel(self.said["reason"].format(reason))
+        why.setObjectName("Value")
+        why.setWordWrap(True)
+        self.body_box.addWidget(why)
+        self.body_box.addStretch(1)
+        # The screen says it once. The status line below it said the same sentence
+        # again, which reads as two different refusals.
+        self.line.setText("")
+        return stopped
 
     def _draw_confirm(self, planned):
         """The warning between the review and the disk, with the commands on it."""
