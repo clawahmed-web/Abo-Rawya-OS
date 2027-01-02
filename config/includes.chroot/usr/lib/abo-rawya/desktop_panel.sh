@@ -1,5 +1,9 @@
 #!/bin/sh
 set -u
+# Who this is, where it looked, and as which user - printed before anything else
+# happens. A script that exits without a word cannot be told apart from one that
+# never started, and that cost four ISO builds of looking in the wrong place.
+printf 'Abo Rawya panel: started as %s HOME=%s script=%s\n' "$(id -un)" "${HOME:-<unset>}" "$0" >&2
 . "${0%/*}/desktop_apply.sh"
 apply_plasma_default panel '
     const bars = panels();
