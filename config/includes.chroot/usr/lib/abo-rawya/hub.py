@@ -175,12 +175,12 @@ class Hub(QWidget):
         self.theme_choice.setCurrentIndex(i);self.select_theme()
         return theme
     def import_dialog(self):
-        path,_=QFileDialog.getOpenFileName(self,"Import theme","","JSON (*.json)")
+        path = qt_texts.open_file(self,"Import theme","","JSON (*.json)")
         if path:
             try:self.import_theme(path)
             except (OSError,ValueError) as e:QMessageBox.warning(self,"Theme rejected",str(e))
     def export_dialog(self):
-        path,_=QFileDialog.getSaveFileName(self,"Export theme",self.theme.id+".json","JSON (*.json)")
+        path = qt_texts.save_file(self,"Export theme",self.theme.id+".json","JSON (*.json)")
         if path:
             try:write_theme(path,self.theme)
             except (OSError,ValueError) as e:QMessageBox.warning(self,"Export failed",str(e))
@@ -294,10 +294,13 @@ def ask_first_boot(app):
 
 
 def main():
+    # The date column of the file dialog is written through Qt's system locale, which is
+    # read when the application object is built, so it is settled first.
+    import qt_texts
+    qt_texts.ensure_date_locale()
     app = QApplication(sys.argv)
     # Qt's own words (standard buttons, file dialogs, the text-field menu) follow a
     # translator, not the program's language; install it before the first window.
-    import qt_texts
     qt_texts.install(app)
     app.setWindowIcon(QIcon("/usr/share/pixmaps/abo-rawya.svg"))
     import first_boot_gate

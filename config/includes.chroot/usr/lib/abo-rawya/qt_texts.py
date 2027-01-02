@@ -66,6 +66,23 @@ def _clear(app):
         app.removeTranslator(_installed.pop())
 
 
+# Qt writes the date column of its file model through the *system* locale, and with no
+# time locale set that is `d MM yyyy` - four numbers in a row, not a date. The value is
+# read once, when the application object is built, so this has to run before it.
+DATE_LOCALE = "en_GB.UTF-8"
+
+
+def ensure_date_locale():
+    """Give Qt a time locale so its file model writes `29/12/2026 13:33`.
+
+    A value already in the environment wins: the machine may have been set up for a
+    place on purpose, and this is a file dialog, not the place to overrule that.
+    """
+    if not os.environ.get("LC_TIME"):
+        os.environ["LC_TIME"] = DATE_LOCALE
+    return os.environ.get("LC_TIME")
+
+
 def install(app, language=None):
     """Install Qt's own words for this language. True when the standard set loaded.
 
