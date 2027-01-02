@@ -220,10 +220,11 @@ class TheWindowsShowTheTitle(unittest.TestCase):
             finally:
                 window.close()
 
-    def test_the_application_fallback_is_the_product_name(self):
+    def test_the_application_names_itself(self):
+        # The display name is deliberately not set: Qt on X11 appends it to every
+        # window title, which doubled the product name. p530 holds that line.
         window_title.identify(self.app, "en")
         self.assertEqual(self.app.applicationName(), "abo-rawya")
-        self.assertEqual(self.app.applicationDisplayName(), "Abo Rawya OS")
 
 
 if __name__ == "__main__":

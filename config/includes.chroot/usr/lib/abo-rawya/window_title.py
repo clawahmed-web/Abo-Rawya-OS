@@ -14,9 +14,9 @@ Two rules hold:
   windows a person meets before he has a desktop, and each says which one it is
   after the product name.
 
-`identify(app)` covers the window nobody remembered: Qt falls back to the
-application display name for a window with no title of its own, so the fallback
-is the product name instead of the script's file name.
+`identify(app)` names the application for the desktop, and deliberately sets no
+display name: Qt on X11 appends a display name to every window title, which turned
+`Abo Rawya OS — First start` into `Abo Rawya OS — First start — Abo Rawya OS`.
 """
 import localization
 
@@ -48,7 +48,15 @@ def apply(widget, page=None, language=None):
 
 
 def identify(app, language=None):
-    """Name the application itself: the fallback Qt uses for an untitled window."""
+    """Name the application, without putting a second product name in every title.
+
+    `setApplicationDisplayName` looks like the right call and is not: on X11 Qt
+    appends the display name to a window's own title, so a window titled
+    `Abo Rawya OS — First start` reached the title bar as
+    `Abo Rawya OS — First start — Abo Rawya OS`. The title of each window is set
+    where the window is built, and the launcher audit refuses a window without
+    one, so the application name is only what the desktop uses to find the entry.
+    """
     app.setApplicationName("abo-rawya")
-    app.setApplicationDisplayName(name(language))
+    app.setDesktopFileName("abo-rawya")
     return app

@@ -119,6 +119,25 @@ def _read_frame(path):
         return None, str(exc)
 
 
+def record_early_frame(out, dump):
+    """Take the frame at the readiness marker and write its report beside it.
+
+    The report is written here, not at the end: a capture that fails never reaches
+    the end, and the frame at the marker is the one that explains the failure. It
+    used to be written nowhere, so a failed build printed "early frame: not
+    readable" about a file it was supposed to have.
+    """
+    out = Path(out).resolve()
+    image = out / "desktop-early.ppm"
+    report_path = out / "desktop-early.json"
+    dump(image)
+    report, error = _read_frame(image)
+    payload = dict(report) if report else {"error": error}
+    payload["file"] = image.name
+    report_path.write_text(json.dumps(payload, indent=2) + "\n")
+    return report, error
+
+
 def capture(sock, out, require_desktop=True, attempts=ATTEMPTS, interval=INTERVAL_SECONDS,
             wait=None):
     """The early frame, then the frame that shows a desktop, then the report of both."""
@@ -128,7 +147,7 @@ def capture(sock, out, require_desktop=True, attempts=ATTEMPTS, interval=INTERVA
     ready = out / "desktop-ready.ppm"
     report_path = out / "desktop-ready.json"
     scratch = out / "desktop-settle.ppm"
-    for path in (early, ready, report_path):
+    for path in (early, out / "desktop-early.json", ready, report_path):
         if path.exists():
             raise ValueError("Refusing stale screenshot output")
     attempts_log = []
@@ -155,8 +174,8 @@ def capture(sock, out, require_desktop=True, attempts=ATTEMPTS, interval=INTERVA
             status = command("query-status")
             if not status.get("running"):
                 raise ValueError("Guest not running")
-            command("screendump", filename=str(early))
-            early_report, early_error = _read_frame(early)
+            early_report, early_error = record_early_frame(
+                out, lambda image: command("screendump", filename=str(image)))
             if early_error:
                 print(f"Early frame not usable, kept for diagnosis: {early_error}", flush=True)
 
