@@ -60,13 +60,20 @@ def _language():
         return None
 
 
-def _show_update(update):
-    """The window for an update that needs the owner, and nothing else."""
+def _show_update(update, config_home=None):
+    """The window for an update that needs the owner, and the answer he gives there."""
     import themes
+    import update_decision
     import update_decision_window
 
     app = _application(None)
-    window = update_decision_window.build(update, theme=themes.AURORA, language=_language())
+
+    def chosen_continue():
+        # The answer is written where the next login reads it, tied to this marker.
+        update_decision.record(update_decision.CONTINUE, update.get("marker"), config_home)
+
+    window = update_decision_window.build(update, theme=themes.AURORA, language=_language(),
+                                          on_continue=chosen_continue)
     window.show()
     return app.exec()
 
@@ -100,7 +107,7 @@ def main(argv=None, path=None, config_home=None, running=None, actual_snapshot=N
     decision = plan(path, config_home=config_home, running=running,
                     actual_snapshot=actual_snapshot, environ=environ)
     if decision["decision"]:
-        (show_update or _show_update)(decision["update"])
+        (show_update or _show_update)(decision["update"], config_home)
         return 0
     if not decision["ask"]:
         return 0
