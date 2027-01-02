@@ -41,10 +41,37 @@ echo "RAWYA_HOME id=$(id -u "$user" 2>/dev/null) groups=$(id -Gn "$user" 2>/dev/
 echo "RAWYA_HOME home=$(getent passwd "$user" 2>/dev/null | cut -d: -f6)"
 ls -la /home/*/.local/state/abo-rawya/ 2>&1 | sed 's/^/RAWYA_HOME ls /'
 ls -la "/home/$user/.local/state/abo-rawya/" 2>&1 | sed 's/^/RAWYA_HOME own /'
-runuser -u "$user" -- systemctl --user list-units --failed --no-pager 2>&1 |
+# The user bus is at a path the caller can name, so name it: without these two
+# variables `systemctl --user` answers "Failed to connect to user scope bus", and
+# the question "are the session's units running?" stayed unanswered for two builds.
+user_env() {
+  runuser -u "$user" -- env \
+    XDG_RUNTIME_DIR="/run/user/$uid" \
+    DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$uid/bus" "$@"
+}
+user_env systemctl --user list-units --failed --no-pager 2>&1 |
   head -20 | sed 's/^/RAWYA_HOME failed /'
-runuser -u "$user" -- systemctl --user list-units --type=service --state=running --no-pager 2>&1 |
+user_env systemctl --user list-units --type=service --state=running --no-pager 2>&1 |
   head -20 | sed 's/^/RAWYA_HOME running /'
+
+# The wallpaper, panel and launcher scripts write to stderr, and an autostart
+# process's stderr lands in the journal - not on the console, which is the only
+# thing a headless boot shows. So the last thing each of them said has to be read
+# back out of the journal, or "waiting for Plasma" and "gave up at once" look the
+# same: both are silence on the console.
+desktop_journal() {
+  local component line
+  for component in wallpaper panel launcher; do
+    line="$(journalctl -b --no-pager -o cat 2>/dev/null |
+            grep -F "Abo Rawya $component" | tail -1 || true)"
+    if [[ -n "$line" ]]; then
+      printf 'RAWYA_JOURNAL %s %s\n' "$component" "$line"
+    else
+      printf 'RAWYA_JOURNAL %s <the journal has no line for it>\n' "$component"
+    fi
+  done
+}
+desktop_journal
 
 
 snapshot() {

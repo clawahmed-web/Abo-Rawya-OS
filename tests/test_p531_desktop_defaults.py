@@ -11,6 +11,7 @@ ending is exercised without a Plasma session: success, a late success, a timeout
 that names the empty list, and a refusal that names gdbus.
 """
 import os
+import re
 import stat
 import subprocess
 import sys
@@ -39,6 +40,28 @@ case "$line" in
   *) echo "$line" >&2 ; exit 1 ;;
 esac
 """
+
+
+# The one path the diagnostic step may write, spelled out. Not a pattern, not a
+# prefix: the test has to fail on every other way of writing something.
+ARTIFACT_WRITE = "tee boot-evidence/diagnostics.txt"
+
+
+def writes_beyond_the_artifact(body):
+    """Every write in the step body that is not exactly ARTIFACT_WRITE.
+
+    The target is compared whole, so `.../diagnostics.txt.bak` is a different
+    write, not a longer spelling of the allowed one.
+    """
+    found = []
+    for target in re.findall(r"tee\s+(\S+)", body):
+        if target != "boot-evidence/diagnostics.txt":
+            found.append("tee " + target)
+    rest = re.sub(r"tee\s+boot-evidence/diagnostics\.txt", "", body)
+    for writing in ("> ", "cp ", "mv ", "rm ", "install ", "sed -i"):
+        if writing in rest:
+            found.append(writing)
+    return found
 
 
 class DesktopDefaults(unittest.TestCase):
@@ -134,11 +157,28 @@ class TheBuildPrintsTheGuestLog(unittest.TestCase):
         self.assertIn("continue-on-error: true", head)
 
     def test_the_step_writes_no_session_file(self):
+        # The one write it is allowed: its own output, saved on the runner as an
+        # artifact so the guest's answer can be read without another build. That is
+        # the runner's disk, not the guest's, and not a session or autostart file.
         workflow = WORKFLOW.read_text(encoding="utf-8")
         step = workflow.split("Read the desktop out of the guest's own log", 1)[1].split("- name:", 1)[0]
         body = step.split("\n        run: |", 1)[1] if "\n        run: |" in step else ""
-        for writing in ("> ", "tee ", "cp ", "mv ", "rm "):
-            self.assertNotIn(writing, body)
+        self.assertEqual(writes_beyond_the_artifact(body), [],
+                         "the step may only save its own output: %s" % body)
+        self.assertIn(ARTIFACT_WRITE, step)
+
+    def test_the_exception_is_that_one_path_and_nothing_else(self):
+        # If the exception were a pattern, a prefix or a wildcard, it would stop
+        # being a guard: any new write under the folder would pass.
+        self.assertEqual(writes_beyond_the_artifact(ARTIFACT_WRITE), [])
+        for body in ("tee boot-evidence/other.txt",
+                     "tee boot-evidence/diagnostics.txt.bak",
+                     "tee boot-evidence/*",
+                     "tee -a boot-evidence/diagnostics.txt extra",
+                     "> boot-evidence/serial.log",
+                     "cp x boot-evidence/diagnostics.txt"):
+            self.assertTrue(writes_beyond_the_artifact(body),
+                            "this must still be refused: %s" % body)
 
 
 if __name__ == "__main__":
