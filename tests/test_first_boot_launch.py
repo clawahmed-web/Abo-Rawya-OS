@@ -14,7 +14,14 @@ import first_boot_launch  # noqa: E402
 DESKTOP = os.path.join(HERE, "config", "includes.chroot", "etc", "xdg", "autostart",
                        "abo-rawya-first-boot.desktop")
 
+try:
+    from PyQt6.QtWidgets import QApplication  # noqa: F401
+    HAVE_QT = True
+except ModuleNotFoundError:
+    HAVE_QT = False
 
+
+@unittest.skipUnless(HAVE_QT, "PyQt6 is not installed here")
 class ALoginAsksOnlyOnce(unittest.TestCase):
     def test_a_machine_that_was_never_set_up_is_asked(self):
         with tempfile.TemporaryDirectory() as folder:
