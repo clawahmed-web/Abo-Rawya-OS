@@ -114,9 +114,25 @@ class TheStorageDialogIsReadable(unittest.TestCase):
         self.assertEqual(dialog.table.horizontalHeaderItem(1).text(), "السعة الخام")
         for row, disk in enumerate(DISKS):
             cell = dialog.table.item(row, 1).text()
-            self.assertRegex(cell, r"^\u2066[\d.]+ (TB|GB|MB|KB)\u2069$")
+            self.assertRegex(cell, r"^\u2066[\d.]+ (TiB|GiB|MiB|KiB)\u2069$")
             # The exact bytes are not lost: they are in the tooltip.
             self.assertIn(str(disk["size_bytes"]), dialog.table.item(row, 1).toolTip())
+        dialog.close()
+
+    def test_the_capacity_uses_the_same_unit_as_the_thresholds(self):
+        # The two boxes above say GiB. A decimal GB here would be seven per cent larger
+        # than the same disk measured in the unit the estimate was computed in.
+        dialog = self.dialog("ar")
+        for row, disk in enumerate(DISKS):
+            cell = dialog.table.item(row, 1).text().strip("\u2066\u2069")
+            self.assertTrue(cell.endswith("GiB") or cell.endswith("MiB"), cell)
+        dialog.close()
+
+    def test_an_arabic_count_has_its_own_form(self):
+        dialog = self.dialog("ar")
+        line = dialog.status.text()
+        self.assertIn("٣ أقراص", line)  # three disks, not "٣ قرص"
+        self.assertNotIn("٣ قرص.", line)
         dialog.close()
 
     def test_two_columns_never_say_the_same_thing(self):

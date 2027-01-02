@@ -17,6 +17,23 @@ def _n(text):
     return _digits(text,_load_language())
 
 
+def _read_line(count):
+    """Arabic counts a disk by range, not by a number beside a noun.
+
+    "٣ قرص" is not Arabic for three disks; three to ten take «أقراص», eleven and up take
+    the singular again, and one and two have their own words.
+    """
+    if count == 0:
+        return _t("No disk was read.")
+    if count == 1:
+        return _t("One disk was read.")
+    if count == 2:
+        return _t("Two disks were read.")
+    if 3 <= count <= 10:
+        return _t("{} disks were read.").format(_n(count))
+    return _t("{} disk(s) read.").format(_n(count))
+
+
 def _capacity(size_bytes):
     """A capacity a person can compare: "512 GB", not a twelve-digit run of bytes.
 
@@ -25,10 +42,10 @@ def _capacity(size_bytes):
     the exact byte count lives in the tooltip and the preview line.
     """
     size = int(size_bytes)
-    for unit, scale in (("TB", 10 ** 12), ("GB", 10 ** 9), ("MB", 10 ** 6)):
+    for unit, scale in (("TiB", 1024 ** 4), ("GiB", 1024 ** 3), ("MiB", 1024 ** 2)):
         if size >= scale:
             return "{:g} {}".format(round(size / scale, 1), unit)
-    return "{} KB".format(max(1, round(size / 1000)))
+    return "{} KiB".format(max(1, round(size / 1024)))
 
 
 class StoragePreflightDialog(QDialog):
@@ -220,10 +237,14 @@ class StoragePreflightDialog(QDialog):
                     self.table.setItem(row, column, item)
             self._fit_columns()
             self._fit_height()
-            status = _t(
-                "{} disk(s) read. Threshold: {} GiB + {} GiB reserve. "
-                "Raw capacity only — not free space or target approval."
-            ).format(len(disks), self.required_gib.value(), self.reserve_gib.value())
+            status = "{} {}".format(
+                _read_line(len(disks)),
+                _t("Threshold: {} GiB + {} GiB reserve. Raw capacity only — "
+                   "not free space or target approval.").format(
+                    # Quoted exactly as the two boxes above show them, so the sentence
+                    # and the field a person just typed cannot disagree.
+                    self.required_gib.value(), self.reserve_gib.value()),
+            )
             if snapshot_delta is None:
                 status += _t(" No previous successful snapshot to compare.")
             else:

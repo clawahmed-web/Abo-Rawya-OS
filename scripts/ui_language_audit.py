@@ -148,7 +148,32 @@ def scan(folder):
         findings.extend(_widgets(path, tree, known, _how_it_translates(tree)))
         findings.extend(_bridged_literals(path, tree, known))
         findings.extend(_table_text(path, tree, known))
+        findings.extend(_hand_written_standard(path, tree))
     return sorted(findings, key=lambda item: (item["file"], item["line"]))
+
+
+# The words Qt itself draws on a standard button. The program installs Qt's own
+# translation for them (see qt_texts), so a module that writes one of these itself puts
+# an untranslated English word back on a button that would otherwise speak Arabic.
+STANDARD_WORDS = {"OK", "Cancel", "Yes", "No", "Save", "Open", "Close", "Apply", "Discard"}
+
+
+def _hand_written_standard(path, tree):
+    """A standard button given its own English word instead of Qt's translated one."""
+    found = []
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.Call) or not node.args:
+            continue
+        name = getattr(node.func, "attr", None)
+        if name not in ("addButton", "setStandardButtons"):
+            continue
+        for argument in node.args:
+            text = _literal(argument)
+            if text.strip("&") in STANDARD_WORDS:
+                found.append({"file": path.name, "line": getattr(node, "lineno", 0),
+                              "kind": "hand_written_standard_text", "text": text,
+                              "word": name})
+    return found
 
 
 def _string_keys(folder):

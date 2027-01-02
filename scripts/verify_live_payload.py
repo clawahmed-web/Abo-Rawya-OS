@@ -32,6 +32,8 @@ CRITICAL = (
     "usr/lib/abo-rawya/update_run.py",
     "usr/lib/abo-rawya/update_page.py",
     "usr/lib/abo-rawya/update_ui.py",
+    # Qt's own words: standard buttons, dialogs and the text-field menu.
+    "usr/lib/abo-rawya/qt_texts.py",
     "usr/lib/abo-rawya/update_decision_window.py",
     "usr/lib/abo-rawya/interrupted_update.py",
     "usr/lib/abo-rawya/snapshot_verify.py",

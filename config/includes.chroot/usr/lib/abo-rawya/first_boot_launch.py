@@ -104,6 +104,10 @@ def _show_setup(argv, path):
 def main(argv=None, path=None, config_home=None, running=None, actual_snapshot=None,
          environ=None, show_update=None, show_setup=None):
     """Settle the update, run the setup when it is owed, and return 0 when nothing is."""
+    app = _application(argv)
+    import qt_texts
+
+    qt_texts.install(app)  # the standard buttons speak the interface language too
     decision = plan(path, config_home=config_home, running=running,
                     actual_snapshot=actual_snapshot, environ=environ)
     if decision["decision"]:
