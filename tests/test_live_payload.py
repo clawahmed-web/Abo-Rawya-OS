@@ -50,6 +50,17 @@ class TheCriticalListMatchesTheTree(unittest.TestCase):
             with self.subTest(name=name):
                 self.assertIn(name, CRITICAL)
 
+    def test_the_words_and_their_arrows_are_checked_in_the_payload(self):
+        # Qt's words live in a module and in two small files the stylesheet points at;
+        # an image that carries one and not the others is a dialog in two languages, or
+        # a filter box with no arrow.
+        for name in ("usr/lib/abo-rawya/qt_texts.py",
+                     "usr/lib/abo-rawya/localization.py",
+                     "usr/lib/abo-rawya/icons/combo-arrow-on-dark.svg",
+                     "usr/lib/abo-rawya/icons/combo-arrow-on-light.svg"):
+            with self.subTest(name=name):
+                self.assertIn(name, CRITICAL)
+
     def test_the_list_has_no_duplicates(self):
         self.assertEqual(len(CRITICAL), len(set(CRITICAL)))
 
@@ -67,7 +78,7 @@ class TheListFollowsTheInstaller(unittest.TestCase):
         listed = set(CRITICAL)
         wanted = ("install_flow", "install_review", "install_review_ui", "install_window",
                   "first_boot_launch", "first_boot_window", "first_boot_gate",
-                  "update_at_start", "update_run")
+                  "update_at_start", "update_run", "hub", "settings_ui")
         missing = []
         for name in wanted:
             text = (lib / f"{name}.py").read_text(encoding="utf-8")

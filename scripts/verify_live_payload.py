@@ -16,6 +16,21 @@ CRITICAL = (
     "usr/lib/abo-rawya/file_manager_preview.py",
     "usr/lib/abo-rawya/hub.py",
     "usr/lib/abo-rawya/bubble.py",
+    # The file dialog's own words and the arrow its combo needs: a build without these
+    # ships English type names and an arrowless box, and no test on the host can see it.
+    "usr/lib/abo-rawya/qt_texts.py",
+    "usr/lib/abo-rawya/localization.py",
+    "usr/lib/abo-rawya/icons/combo-arrow-on-dark.svg",
+    "usr/lib/abo-rawya/icons/combo-arrow-on-light.svg",
+    # The hub's own imports: it is in the list, so the modules it reads at start-up
+    # have to be in the image too, or the first window is a traceback.
+    "usr/lib/abo-rawya/a11y.py",
+    "usr/lib/abo-rawya/navlog.py",
+    "usr/lib/abo-rawya/themes.py",
+    "usr/lib/abo-rawya/theme_store.py",
+    "usr/lib/abo-rawya/preferences.py",
+    "usr/lib/abo-rawya/favorites.py",
+    "usr/lib/abo-rawya/settings_view.py",
     "usr/lib/abo-rawya/mascot.py",
     # The first start: the gate decides whether to ask, the launcher runs at login,
     # and the record is what keeps a machine from being asked twice.
@@ -32,8 +47,6 @@ CRITICAL = (
     "usr/lib/abo-rawya/update_run.py",
     "usr/lib/abo-rawya/update_page.py",
     "usr/lib/abo-rawya/update_ui.py",
-    # Qt's own words: standard buttons, dialogs and the text-field menu.
-    "usr/lib/abo-rawya/qt_texts.py",
     "usr/lib/abo-rawya/update_decision_window.py",
     "usr/lib/abo-rawya/interrupted_update.py",
     "usr/lib/abo-rawya/snapshot_verify.py",

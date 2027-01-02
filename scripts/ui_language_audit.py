@@ -149,6 +149,7 @@ def scan(folder):
         findings.extend(_bridged_literals(path, tree, known))
         findings.extend(_table_text(path, tree, known))
         findings.extend(_hand_written_standard(path, tree))
+        findings.extend(_static_file_dialog(path, tree))
     return sorted(findings, key=lambda item: (item["file"], item["line"]))
 
 
@@ -173,6 +174,30 @@ def _hand_written_standard(path, tree):
                 found.append({"file": path.name, "line": getattr(node, "lineno", 0),
                               "kind": "hand_written_standard_text", "text": text,
                               "word": name})
+    return found
+
+
+# The static QFileDialog calls. They cannot be given the two labels Qt draws from a path
+# the Arabic translation does not reach, so every one of them shows an English dialog in
+# an Arabic program. The helper in qt_texts is the only place allowed to build one.
+STATIC_FILE_DIALOGS = {"getExistingDirectory", "getOpenFileName", "getSaveFileName",
+                       "getOpenFileNames"}
+
+
+def _static_file_dialog(path, tree):
+    """A QFileDialog built by a static call instead of through the helper."""
+    found = []
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.Call):
+            continue
+        name = getattr(node.func, "attr", None)
+        if name not in STATIC_FILE_DIALOGS:
+            continue
+        owner = getattr(node.func, "value", None)
+        if getattr(owner, "id", None) != "QFileDialog":
+            continue
+        found.append({"file": path.name, "line": getattr(node, "lineno", 0),
+                      "kind": "static_file_dialog", "text": name, "word": "QFileDialog"})
     return found
 
 
