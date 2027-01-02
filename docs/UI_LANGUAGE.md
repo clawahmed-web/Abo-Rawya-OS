@@ -22,6 +22,66 @@ them from `translate("hub_...")`, and the window calls it again whenever the lan
 changes. A reader who sees the English literals should look at `retranslate()` before
 "fixing" them.
 
+## Tables and dialogs
+
+A table is where the language work hides. Four rules came out of the developer window
+and the storage dialog, and the audit now fails on the first one:
+
+- **Every header goes through the bridge.** `setHorizontalHeaderLabels([...])` and
+  `QTableWidgetItem(value)` take literals, and a literal that never reaches `_t()` or
+  `localize()` is invisible to a reader of the window and to any count of translated
+  words. The audit's `untranslated_widget` kind now reads both calls.
+- **A description follows the language, a name does not.** The purpose column reads
+  «صدفة أوامر / تحرير الكود / مفسّر / تحكم بالإصدارات / بيئة تطوير متكاملة», while
+  `Terminal`, `Python`, `Qt Creator`, and the languages `C`, `C++`, `Java`, `SQL` stay as
+  they are. The same holds for the package column: `External optional` is a sentence and
+  became «خارجي — اختياري»; `konsole` is a package name and stayed.
+- **A column that cannot show its text is a lie about the row.** The developer window
+  gives the stretch to the column that needs it and the rest to their content; the
+  storage dialog grows to the width its columns need, and every cell carries its full
+  text as a tooltip for a screen too narrow for that.
+- **A row must not be half under the buttons.** Measure the table's own chrome (header
+  plus frame) once it is laid out, not from the font: an Arabic header is taller than
+  the Latin one the height was guessed from.
+
+Two more, both from the storage dialog:
+
+- **A theme without an alternate-row colour paints white blocks.** `QTableWidget` with
+  `setAlternatingRowColors(True)` under a stylesheet that defines no
+  `alternate-background-color` draws rows 2+ on the palette's light base, with light
+  text on top. The rows are already separated by the grid, so the flag stays off.
+- **A path list is Latin, and an Arabic cell will reorder it.** `", ".join(mountpoints)`
+  renders `/, /home` as `home/, /`, which reads like a different disk. Wrap the joined
+  value in the LRI/PDI isolate (`activity_log.isolate`) the same way the activity log
+  does. A bracket pair around a Latin value is the same problem: `Raw capacity (bytes)`
+  showed mirrored brackets in Arabic, so the Arabic word drops the brackets instead.
+
+## Qt's own words
+
+A lot of the text in a window is drawn by Qt, not written here: the standard buttons of
+every `QMessageBox` and `QDialogButtonBox`, the columns and buttons of a `QFileDialog`,
+the copy/paste menu of every text field. Those follow a `QTranslator` on the application,
+so `qt_texts.py` installs the Arabic set that ships with Qt (`qtbase_ar.qm`) at start and
+again whenever the language changes. Three consequences worth knowing:
+
+- **Installing Arabic turns the application's own direction right-to-left.** A window
+  built afterwards starts RTL, so `apply_direction` is now confirmation, not conversion:
+  a window that never calls it is still Arabic-shaped, and one that must stay left to
+  right (a path field, a digest) has to say so itself.
+- **Two labels in `QFileDialog` are not covered by the translation** — «Look in:» and
+  «Files of type:» are in the `.qm` but drawn from a path the translator does not reach.
+  `qt_texts.file_dialog` sets them (and the file-name label) by hand, which is why every
+  file dialog in the tree goes through it and the audit fails on a static
+  `QFileDialog.getOpenFileName` anywhere else. The cost is deliberate: a native dialog
+  would have taken the system's own Arabic and its own shape, and this one takes the
+  program's language and the program's theme instead. A file dialog is a top-level
+  window, so the helper also paints it with the same sheet as the window that opened it -
+  without that it was the only white window in a dark program.
+- **A build without the translations still starts.** `qt_texts` looks in the wheel's
+  translations folder and in `/usr/share/qt6/translations`, and does nothing at all when
+  it finds none — the windows are then English in those standard places, and nothing else
+  changes.
+
 ## What counts as a name and stays as it is
 
 Paths (`/dev/sda`, `Africa/Cairo`), formats and standards (`SHA-256`, `UTF-8`, `JSON`),
@@ -57,3 +117,20 @@ Three, and two more once the bridge-coverage rule existed:
   `Trash`, `PLACES`) were not in the table at all.
 - `runtime_window.py` — two long VM/Proton sentences went through `_t()` with no Arabic
   behind them.
+
+## The date column, and the one thing that has to happen before the window
+
+Qt's file model writes the date column through `QLocale::system()`, and Qt reads that
+**once, when the `QApplication` object is built**. Two consequences, both learned the
+hard way (patch 519):
+
+- With no time locale in the environment the cell reads `13:33 2026 12 29` — four
+  numbers in a row under a column called "date modified". `QLocale.setDefault(...)`
+  does not reach it, and neither does changing `os.environ` after the application
+  object exists. `qt_texts.ensure_date_locale()` sets `LC_TIME` and `hub.main()` calls
+  it **before** `QApplication`, which is the only place that works.
+- The dialog stays **right to left** in Arabic. In an RTL cell `29/12/2026 13:33` is
+  laid out as `13:33 29/12/2026` and reads correctly from the right: the date first,
+  then the time. Turning the view left to right to make that one cell read as a single
+  block moves the name column to the left and mirrors the whole table, so **do not do
+  it**: one helper column is not worth an Arabic table that reads backwards.
