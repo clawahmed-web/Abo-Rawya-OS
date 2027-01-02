@@ -22,18 +22,18 @@ class ManagerPreview(QWidget):
         title.setStyleSheet("font-weight:bold;font-size:15px");layout.addWidget(title)
         frame=QFrame();frame.setStyleSheet("QFrame{background:#243248;border:1px solid #64748b;border-radius:5px;} QLabel{color:#eef2ff;border:0;padding:3px;}");layout.addWidget(frame)
         body=QVBoxLayout(frame)
-        toolbar=QLabel("‹   ›   ↑   Home / Documents")
+        toolbar=QLabel(_t("‹   ›   ↑   Home / Documents"))
         body.addWidget(toolbar)
         columns=QHBoxLayout();body.addLayout(columns)
-        side=QLabel("PLACES\n\nHome\nDocuments\nDownloads\nTrash")
+        side=QLabel("\n".join(_t(part) for part in ("PLACES","","Home","Documents","Downloads","Trash")))
         side.setAlignment(Qt.AlignmentFlag.AlignTop);columns.addWidget(side)
         panel=QWidget();grid=QGridLayout(panel)
         if manager=="dolphin":
-            for i,name in enumerate(("▰  Work","▰  Photos","▰  Music","▰  Projects")):
+            for i,name in enumerate((_t("▰  Work"),_t("▰  Photos"),_t("▰  Music"),_t("▰  Projects"))):
                 grid.addWidget(QLabel(name),i//2,i%2)
             panel.setToolTip("Illustration of icon view and places panel")
         else:
-            for i,name in enumerate(("▰  Work","▰  Photos","▰  Music","▰  Projects")):
+            for i,name in enumerate((_t("▰  Work"),_t("▰  Photos"),_t("▰  Music"),_t("▰  Projects"))):
                 grid.addWidget(QLabel(name),i,0);grid.addWidget(QLabel("Folder"),i,1)
             panel.setToolTip("Illustration of detailed list view")
         columns.addWidget(panel,1)

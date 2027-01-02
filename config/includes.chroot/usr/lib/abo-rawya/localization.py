@@ -235,6 +235,22 @@ def apply_direction(widget, language=None):
     return direction
 
 _WINDOWS_BRIDGE_AR = {
+    # The file-manager preview draws another program's window, but the words in it are
+    # read by the owner, so they follow the interface language like everything else.
+    "‹   ›   ↑   Home / Documents": "‹   ›   ↑   الرئيسية / المستندات",
+    "PLACES": "الأماكن",
+    "▰  Work": "▰  العمل",
+    "▰  Photos": "▰  الصور",
+    "▰  Music": "▰  الموسيقى",
+    "▰  Projects": "▰  المشاريع",
+    "\nAttach read-only in Windows Bridge/VM manager and run APP.EXE manually in the isolated guest. Guest isolation is not verified by this export.":
+        "\nعلّقه للقراءة فقط من مدير Windows Bridge/الجهاز الوهمي وشغّل APP.EXE بإيدك جوه الضيف المعزول. التصدير ده مابيثبتش إن العزل شغال.",
+    "\nUse the selected trusted Proton installation. UMU may need to download an initial runtime. No anti-cheat bypass. Only a single EXE is staged; adjacent files are not included.":
+        "\nاستخدم تثبيت Proton الموثوق المختار. UMU ممكن يحتاج ينزّل runtime أول مرة. مفيش تجاوز لأي anti-cheat. ملف EXE واحد بس بيتحضّر؛ الملفات اللي جنبه مش داخلة.",
+    "Home": "الرئيسية",
+    "Documents": "المستندات",
+    "Downloads": "التنزيلات",
+    "Trash": "السلة",
     "Choose your companion — {count} appearances": "اختار رفيقك — {count} شكل",
     " · {distinct} different drawings": " · منهم {distinct} رسمة مختلفة",
     'grid': 'شبكة',

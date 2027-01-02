@@ -51,7 +51,10 @@ class ThePageAnswersAsData(unittest.TestCase):
         self.assertEqual(page["blocked_by"], "update_transaction")
         self.assertIn("update_transaction", page["line"])
         self.assertEqual(page["steps"][0]["state"], update_page.REFUSED)
-        self.assertTrue(page["steps"][0]["note"], "the step says why it stopped")
+        self.assertTrue(page["steps"][0]["note"], "the step says where it stopped")
+        self.assertNotIn(page["steps"][0]["note"], page["line"],
+                         "the reason is said once, above the steps")
+        self.assertNotIn("المساحة", page["steps"][0]["note"])
 
     def test_without_the_word_nothing_may_run_and_the_gate_says_why(self):
         self.request["owner_word"] = "اعمل اللي انت شايفه"
