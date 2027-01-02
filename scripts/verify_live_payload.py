@@ -29,6 +29,7 @@ CRITICAL = (
     # An update that never finished is settled before the first start asks anything.
     "usr/lib/abo-rawya/update_at_start.py",
     "usr/lib/abo-rawya/update_decision.py",
+    "usr/lib/abo-rawya/update_run.py",
     "usr/lib/abo-rawya/update_decision_window.py",
     "usr/lib/abo-rawya/interrupted_update.py",
     "usr/lib/abo-rawya/snapshot_verify.py",

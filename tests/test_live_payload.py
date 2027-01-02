@@ -67,7 +67,7 @@ class TheListFollowsTheInstaller(unittest.TestCase):
         listed = set(CRITICAL)
         wanted = ("install_flow", "install_review", "install_review_ui", "install_window",
                   "first_boot_launch", "first_boot_window", "first_boot_gate",
-                  "update_at_start")
+                  "update_at_start", "update_run")
         missing = []
         for name in wanted:
             text = (lib / f"{name}.py").read_text(encoding="utf-8")
