@@ -147,6 +147,7 @@ def scan(folder):
         findings.extend(_unknown_keys(path, tree, string_keys))
         findings.extend(_widgets(path, tree, known, _how_it_translates(tree)))
         findings.extend(_bridged_literals(path, tree, known))
+        findings.extend(_table_text(path, tree, known))
     return sorted(findings, key=lambda item: (item["file"], item["line"]))
 
 
@@ -229,6 +230,47 @@ def _bridged_literals(path, tree, known):
         found.append({"file": path.name, "line": getattr(node, "lineno", 0),
                       "kind": "untranslated_widget", "text": text,
                       "word": ", ".join(sorted(set(words))[:4])})
+    return found
+
+
+TABLE_CALLS = ("setHorizontalHeaderLabels", "setVerticalHeaderLabels")
+
+
+def _table_text(path, tree, known):
+    """Table headers and cells: text that never passes through a widget constructor.
+
+    `localize()` walks labels, buttons, check boxes, line edits and combo boxes. It
+    does not walk a table, so a table's headers and its items are a place a screen can
+    be entirely English while every other word on it is translated.
+    """
+    found = []
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.Call):
+            continue
+        name = getattr(node.func, "id", None) or getattr(node.func, "attr", None)
+        if name in TABLE_CALLS and node.args:
+            first = node.args[0]
+            if isinstance(first, (ast.List, ast.Tuple)):
+                for item in first.elts:
+                    text = _literal(item)
+                    if not text or ARABIC.search(text) or text in known:
+                        continue
+                    words = _latin_words(text)
+                    if not words:
+                        continue
+                    found.append({"file": path.name, "line": getattr(item, "lineno", 0),
+                                  "kind": "untranslated_table", "text": text,
+                                  "word": ", ".join(sorted(set(words))[:4])})
+        if name == "QTableWidgetItem" and node.args:
+            text = _literal(node.args[0])
+            if not text or ARABIC.search(text) or text in known:
+                continue
+            words = _latin_words(text)
+            if len(words) < 2:
+                continue
+            found.append({"file": path.name, "line": getattr(node, "lineno", 0),
+                          "kind": "untranslated_table", "text": text,
+                          "word": ", ".join(sorted(set(words))[:4])})
     return found
 
 

@@ -132,8 +132,15 @@ def dialog_language(stored=None):
 
 
 def localize(widget, language=None):
-    """Translate the labels a window already built. Unknown text is left alone."""
+    """Translate the labels a window already built, and turn it the way it reads.
+
+    Translating the words without setting the direction leaves an Arabic window laid
+    out left to right: the text is right and the shape is wrong. The two answers belong
+    together, so this asks `apply_direction` as well - one owner for the direction, one
+    place that remembers to ask it. Unknown text is left alone.
+    """
     language = language or load_language()
+    apply_direction(widget, language)
     if normalize(language) != "ar":
         return widget
     from PyQt6.QtWidgets import QLabel, QPushButton, QCheckBox, QLineEdit, QComboBox
@@ -239,6 +246,24 @@ _WINDOWS_BRIDGE_AR = {
     # read by the owner, so they follow the interface language like everything else.
     "‹   ›   ↑   Home / Documents": "‹   ›   ↑   الرئيسية / المستندات",
     "PLACES": "الأماكن",
+    "Tool": "الأداة",
+    "Purpose": "الغرض",
+    "Status": "الحالة",
+    "Package": "الحزمة",
+    "Installed": "مثبّتة",
+    "Not found": "مش موجودة",
+    # A tool's purpose is a description, so it follows the interface language. The
+    # tool's own name and the language it is for (C, C++, Java, SQL) are names and stay.
+    "Shell": "صدفة أوامر",
+    "Source editing": "تحرير الكود",
+    "Interpreter": "مفسّر",
+    "Version control": "تحكم بالإصدارات",
+    "IDE": "بيئة تطوير متكاملة",
+    "Android IDE": "بيئة تطوير أندرويد",
+    "Qt IDE": "بيئة تطوير Qt",
+    "Python IDE": "بيئة تطوير بايثون",
+    "JVM IDE": "بيئة تطوير JVM",
+    "External optional": "خارجي — اختياري",
     "▰  Work": "▰  العمل",
     "▰  Photos": "▰  الصور",
     "▰  Music": "▰  الموسيقى",
