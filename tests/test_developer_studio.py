@@ -92,5 +92,26 @@ class TheWindowFollowsTheLanguage(unittest.TestCase):
         window.close()
 
 
+class TheLaunchedNameIsTheTool(unittest.TestCase):
+    """The row shows an isolated name; what the code launches is the raw one."""
+
+    def setUp(self):
+        self.app = QApplication.instance() or QApplication(["abo-rawya-tests"])
+
+    def test_a_tool_is_launched_by_its_name_not_by_its_isolated_text(self):
+        calls = []
+        window = developer_studio.DeveloperStudio(
+            finder=lambda name: "/bin/" + name if name == "kate" else None,
+            launcher=lambda exe, args: (calls.append((exe, args)) or True, 1))
+        self.addCleanup(window.close)
+        # The text editor is the tool whose executable is kate, and its shown name
+        # carries the isolate marks that must never reach the launcher.
+        row = next(index for index in range(window.table.rowCount())
+                   if window.table.item(index, 0).data(Qt.ItemDataRole.UserRole) == "Text editor")
+        window.table.selectRow(row)
+        self.assertTrue(window.open_selected(), "the row that is installed opens")
+        self.assertEqual(calls, [("/bin/kate", [])])
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -47,6 +47,10 @@ class DeveloperStudio(QWidget):
                 if col in (0,3):
                     item.setTextAlignment(int(Qt.AlignmentFlag.AlignLeft|Qt.AlignmentFlag.AlignVCenter))
                 item.setToolTip(value)
+                if col == 0:
+                    # The shown text is isolated for the row's direction; the name the
+                    # code launches is the raw one, kept where no bidi mark can reach it.
+                    item.setData(Qt.ItemDataRole.UserRole, value)
                 self.table.setItem(row,col,item)
         self._fit_rows()
 
@@ -64,7 +68,9 @@ class DeveloperStudio(QWidget):
         row=self.table.currentRow()
         if row<0:return False
         try:
-            exe,args=launch_plan(self.table.item(row,0).text(),self.finder)
+            item=self.table.item(row,0)
+            name=item.data(Qt.ItemDataRole.UserRole) or item.text()
+            exe,args=launch_plan(name,self.finder)
             ok,_=self.launcher(exe,args)
             self.status.setText("Opened" if ok else "Launch failed")
             return bool(ok)
