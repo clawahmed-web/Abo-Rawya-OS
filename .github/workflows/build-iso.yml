@@ -98,10 +98,14 @@ jobs:
             grep 'RAWYA_HOME' "$log" | tail -40 || true
             echo '--- the last thing each desktop default said, from the journal'
             grep 'RAWYA_JOURNAL' "$log" | tail -20 || true
+            echo '--- whether the journal was readable at all, and what it held'
+            grep 'RAWYA_READ' "$log" | tail -40 || true
             echo '--- desktop defaults, what they said they were waiting for'
             grep -iE 'Abo Rawya (wallpaper|panel|launcher)' "$log" | tail -40 || true
             echo '--- errors, crashes and the compositor'
             grep -iE 'error|failed|crash|kwin|EGL|GL |drm|output' "$log" | tail -60 || true
+            echo '--- what this step put in the evidence folder'
+            ls -la boot-evidence | head -40 || true
           } 2>&1 | tee boot-evidence/diagnostics.txt
       - name: Convert captures to PNG
         if: always()
