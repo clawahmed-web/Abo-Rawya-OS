@@ -70,8 +70,18 @@ def shown_by(module, library=None):
     if not path.exists():
         return []
     text = path.read_text(encoding="utf-8", errors="replace")
-    return sorted(set(name for name in BUILD_CALL.findall(text)
-                      if (library / (name + ".py")).exists()))
+    shown = []
+    for name in sorted(set(BUILD_CALL.findall(text))):
+        other = library / (name + ".py")
+        if not other.exists():
+            continue
+        # Only a window can answer for a window. A launcher also builds flows and
+        # states with the same verb - the installer builds its flow, then its
+        # window - and counting a flow as an untitled window fails a launcher that
+        # titles the one window it opens.
+        if builds_a_window(other.read_text(encoding="utf-8", errors="replace")):
+            shown.append(name)
+    return shown
 
 
 def launcher_problem(module, library=None):
@@ -154,6 +164,37 @@ class EveryLauncherNamesItsWindow(unittest.TestCase):
             self.assertEqual(untitled_launchers([launchers], library),
                              {"quiet_window": "quiet.desktop"})
 
+
+    def test_a_builder_that_is_not_a_window_does_not_answer_for_one(self):
+        # The same audit has to keep its bite: a launcher that builds a flow and an
+        # untitled window is still reported, and one that builds a flow and a titled
+        # window is not.
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            library = root / "lib"
+            library.mkdir()
+            (library / "a_flow.py").write_text(
+                "def build():\n    return {'steps': []}\n", encoding="utf-8")
+            (library / "quiet_window.py").write_text(
+                "from PyQt6.QtWidgets import QWidget\n"
+                "import a_flow\n"
+                "def build():\n    a_flow.build()\n    return QWidget()\n",
+                encoding="utf-8")
+            (library / "loud_window.py").write_text(
+                "from PyQt6.QtWidgets import QWidget\n"
+                "import a_flow\n"
+                "def build():\n    a_flow.build()\n"
+                "    w = QWidget()\n    w.setWindowTitle('Abo Rawya OS')\n    return w\n",
+                encoding="utf-8")
+            launchers = root / "autostart"
+            launchers.mkdir()
+            for module in ("quiet_window", "loud_window"):
+                (launchers / (module + ".desktop")).write_text(
+                    "[Desktop Entry]\nType=Application\nName=Thing\n"
+                    "Exec=/usr/bin/python3 /usr/lib/abo-rawya/%s.py\n" % module,
+                    encoding="utf-8")
+            self.assertEqual(untitled_launchers([launchers], library),
+                             {"quiet_window": "quiet_window.desktop"})
 
 class TheTitleSaysWhatTheWindowIs(unittest.TestCase):
     def test_the_product_name_is_the_one_the_image_registers(self):
