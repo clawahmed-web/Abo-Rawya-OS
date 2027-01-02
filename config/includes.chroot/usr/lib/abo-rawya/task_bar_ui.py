@@ -471,6 +471,28 @@ class FloatingBar(QWidget):
         self.card.move(max(0, min(self.width() - self.card.width(),
                                   self.card.x())), 0)
 
+    def _ask_cpu_again(self, delay=600, tries=3):
+        """Read the processor once more, soon, without holding up the first paint."""
+        if getattr(self, "_cpu_again_asked", False):
+            return
+        if getattr(self, "_cpu_again_tries", 0) >= tries:
+            return          # a machine that cannot report a share is not asked forever
+        self._cpu_again_tries = getattr(self, "_cpu_again_tries", 0) + 1
+        self._cpu_again_asked = True
+        from PyQt6.QtCore import QTimer
+        QTimer.singleShot(delay, self._read_cpu_again)
+
+    def _read_cpu_again(self):
+        # One read, through the same path the bar uses: reading twice in a row here
+        # (once for the facts, once for the refresh) leaves the second, empty reading
+        # as the answer, because its two samples are a millisecond apart.
+        self._cpu_again_asked = False
+        try:
+            self.refresh()
+        except Exception:
+            return None
+        return None
+
     def _read(self):
         status = system_status.read_status()
         net_now = self._read_network()
@@ -483,6 +505,12 @@ class FloatingBar(QWidget):
         cpu = system_status.cpu_percent(self._previous_cpu, times) if self._previous_cpu else None
         if times is not None:
             self._previous_cpu = times
+        if cpu is None and times is not None:
+            # A share needs two readings far enough apart to be one, and the bar is
+            # painted before the second tick: the first bar of a start would say
+            # "unknown" where a number belongs. Asking again shortly after, without
+            # blocking the paint, gives the bar its number within half a second.
+            self._ask_cpu_again()
         free_disk, total_disk = status.disk_free_gb, status.disk_total_gb
         disk_percent = None
         if free_disk is not None and total_disk:

@@ -143,10 +143,12 @@ LABELS = {
     # both would be wrong on one of them.
     "en": {"memory": "Memory", "cpu": "CPU", "disk": "Disk", "network": "Network",
            "free": "free", "memory_free": "free", "disk_free": "free",
-           "used": "used", "clock": "Clock", "unknown": "Unknown", "percent": "%"},
+           "used": "used", "clock": "Clock", "unknown": "Unknown", "percent": "%",
+           "not_read": "not read"},
     "ar": {"memory": "الذاكرة", "cpu": "المعالج", "disk": "القرص", "network": "الشبكة",
            "free": "فاضي", "memory_free": "فاضية", "disk_free": "فاضي",
-           "used": "مستخدم", "clock": "الساعة", "unknown": "غير معروف", "percent": "٪"},
+           "used": "مستخدم", "clock": "الساعة", "unknown": "غير معروف", "percent": "٪",
+           "not_read": "مش مقروء"},
 }
 
 
@@ -168,8 +170,10 @@ def memory_pill(free_gb, used_percent):
 
 
 def cpu_pill(used_percent):
+    """The processor, always with a reading: a number, or the reason there is none."""
     words = labels()
-    return Pill("cpu", words["cpu"], percent(used_percent), tone_of("cpu", used_percent),
+    value = percent(used_percent) if used_percent is not None else words["not_read"]
+    return Pill("cpu", words["cpu"], value, tone_of("cpu", used_percent),
                 share_for(used_percent), caption=words["used"])
 
 
