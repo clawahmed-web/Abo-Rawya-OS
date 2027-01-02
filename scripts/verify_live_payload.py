@@ -26,6 +26,12 @@ CRITICAL = (
     "usr/lib/abo-rawya/first_boot_view.py",
     "usr/lib/abo-rawya/first_boot_window.py",
     "etc/xdg/autostart/abo-rawya-first-boot.desktop",
+    # An update that never finished is settled before the first start asks anything.
+    "usr/lib/abo-rawya/update_at_start.py",
+    "usr/lib/abo-rawya/update_decision_window.py",
+    "usr/lib/abo-rawya/interrupted_update.py",
+    "usr/lib/abo-rawya/snapshot_verify.py",
+    "usr/lib/abo-rawya/update_transaction.py",
     # The installer: the steps in order, the review, the screen, and the window.
     "usr/lib/abo-rawya/activity_log.py",
     "usr/lib/abo-rawya/disk_write_guard.py",
