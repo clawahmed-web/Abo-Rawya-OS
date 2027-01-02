@@ -63,6 +63,7 @@ CRITICAL = (
     "usr/lib/abo-rawya/install_review.py",
     "usr/lib/abo-rawya/install_review_ui.py",
     "usr/lib/abo-rawya/install_window.py",
+    "usr/lib/abo-rawya/window_title.py",
     "usr/share/applications/abo-rawya-exe-review.desktop",
 )
 
