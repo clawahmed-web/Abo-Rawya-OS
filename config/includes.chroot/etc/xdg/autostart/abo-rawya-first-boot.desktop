@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Abo Rawya first start
+Name[ar]=أول تشغيل أبو راوية
+Exec=/usr/bin/env QT_QPA_PLATFORM=xcb /usr/bin/python3 /usr/lib/abo-rawya/first_boot_launch.py
+Comment=Asks the setup questions on a machine that has never been set up, and does nothing after that
+Comment[ar]=بيسأل أسئلة الإعداد على جهاز ماتظبطش قبل كده، ومابيعملش حاجة بعدها
+Icon=abo-rawya-workspace
+Terminal=false
+NoDisplay=true
+X-KDE-autostart-after=panel
