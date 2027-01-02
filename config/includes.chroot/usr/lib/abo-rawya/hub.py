@@ -295,6 +295,10 @@ def ask_first_boot(app):
 
 def main():
     app = QApplication(sys.argv)
+    # Qt's own words (standard buttons, file dialogs, the text-field menu) follow a
+    # translator, not the program's language; install it before the first window.
+    import qt_texts
+    qt_texts.install(app)
     app.setWindowIcon(QIcon("/usr/share/pixmaps/abo-rawya.svg"))
     import first_boot_gate
     if first_boot_gate.needs_setup():

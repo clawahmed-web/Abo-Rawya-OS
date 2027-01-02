@@ -65,6 +65,8 @@ class Settings(QWidget):
         code=self.language_choice.currentData()
         apply_font(self,code)
         apply_direction(self,code)
+        import qt_texts
+        qt_texts.install(QApplication.instance(),localization.normalize(language_choice.base(code)))
         return code
     def retranslate(self):
         # The menu carries every display language; the catalogue speaks the two it
@@ -97,11 +99,14 @@ class Settings(QWidget):
     def apply_file_manager(self):
         manager=self.file_manager.currentData()
         try:
-            if not available(manager):raise ValueError("Selected file manager is not installed")
-            if QMessageBox.question(self,"Confirm default file manager","Set "+self.file_manager.currentText()+" as your default folder application? This does not replace the Plasma desktop.")!=QMessageBox.StandardButton.Yes:return False
+            if not available(manager):raise ValueError(_bridge("Selected file manager is not installed",self.language))
+            question=_bridge("Set {} as your default folder application? This does not replace the Plasma desktop.",self.language).format(self.file_manager.currentText())
+            # The question is the program's own words; the Yes/No buttons are Qt's and
+            # follow the translator installed at start (see qt_texts).
+            if QMessageBox.question(self,_bridge("Confirm default file manager",self.language),question)!=QMessageBox.StandardButton.Yes:return False
             set_default(manager)
             p=load();p["file_manager"]=manager;p["file_manager_setup_done"]=True;save(p)
-            self.status.setText("Default file manager confirmed and saved.");return True
+            self.status.setText(_bridge("Default file manager confirmed and saved.",self.language));return True
         except (OSError,ValueError,TimeoutExpired) as error:
             self.status.setText(str(error));return False
     def apply(self):
