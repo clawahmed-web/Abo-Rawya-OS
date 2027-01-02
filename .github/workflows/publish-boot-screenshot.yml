@@ -1,0 +1,62 @@
+name: Publish the boot screenshot as a release asset
+on:
+  workflow_dispatch:
+    inputs:
+      build_run_id:
+        description: 'Run id of the "Build and inspect live ISO" run that booted the image'
+        required: true
+        type: string
+      tag:
+        description: 'Release tag to attach the screenshot to, for example v1.5-iso-2027-01-02'
+        required: true
+        type: string
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: rawya-boot-shot-${{ inputs.tag }}
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download the desktop boot evidence from that exact run
+        uses: actions/download-artifact@v4
+        with:
+          name: rawya-live-desktop-evidence
+          path: evidence
+          run-id: ${{ inputs.build_run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Refuse to publish a screenshot that is not there
+        run: |
+          set -euo pipefail
+          test -f evidence/desktop-ready.png
+          python3 -c "
+          import hashlib, json, struct
+          from pathlib import Path
+          data = Path('evidence/desktop-ready.png').read_bytes()
+          width, height = struct.unpack('>II', data[16:24])
+          if width < 640 or height < 480:
+              raise SystemExit('the screenshot is %dx%d, too small to be a desktop' % (width, height))
+          print(json.dumps({'png': 'desktop-ready.png', 'width': width, 'height': height,
+                            'bytes': len(data), 'sha256': hashlib.sha256(data).hexdigest()}, indent=1))
+          "
+      - name: Attach it to the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          gh release view "${{ inputs.tag }}" --repo "$GITHUB_REPOSITORY" >/dev/null
+          gh release upload "${{ inputs.tag }}" evidence/desktop-ready.png \
+            --repo "$GITHUB_REPOSITORY" --clobber
+      - name: Read the asset back
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          gh release download "${{ inputs.tag }}" --repo "$GITHUB_REPOSITORY" \
+            --pattern desktop-ready.png --dir back
+          cmp evidence/desktop-ready.png back/desktop-ready.png
+          echo "the published asset downloads and matches byte for byte"
