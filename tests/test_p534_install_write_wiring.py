@@ -139,6 +139,37 @@ class TheWriteNeedsTheGuardAndTheOwner(unittest.TestCase):
         self.assertIn("no such device", body)
         self.assertEqual(len(result["ran"]), 4, "it must not carry on past the failure")
 
+    def test_a_refused_write_leaves_no_way_on(self):
+        window = self.window()
+        window.flow["request"] = request(words="yes")
+        window.write()
+        self.assertFalse(window.write_button.isEnabled())
+        self.assertIsNone(window.planned)
+        self.assertIsNone(window.confirm_write())
+
+    def test_the_confirmation_button_does_not_look_like_the_safe_one(self):
+        window = self.window()
+        window.write()
+        self.assertEqual(window.confirm_button.objectName(), "Danger")
+        self.assertIn("#b3261e", window.confirm_button.styleSheet())
+        self.assertEqual(window.back_button.objectName(), "Ghost")
+        self.assertTrue(window.back_button.isDefault(), "the safe button is the default")
+
+    def test_an_english_window_has_no_arabic_notes(self):
+        window = self.window()
+        window.write()
+        body = " ".join(child.text() for child in window.findChildren(type(window.line)))
+        self.assertIn("erase the old partition table", body)
+        for arabic in ("امسح", "هيّئ", "الباقي"):
+            self.assertNotIn(arabic, body)
+
+    def test_an_arabic_window_has_arabic_notes(self):
+        made = install_window.build(flow(), inventory=INVENTORY, language="ar")
+        self.addCleanup(made.close)
+        made.write()
+        body = " ".join(child.text() for child in made.findChildren(type(made.line)))
+        self.assertIn("امسح جدول التقسيم القديم", body)
+
     def test_nothing_is_preselected(self):
         made = install_window.build(install_flow.build(
             inventory=list(INVENTORY), request={}, profile_document=dict(PROFILE),
