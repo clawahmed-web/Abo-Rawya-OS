@@ -36,6 +36,7 @@ WORDS = {
            "commands": "These are the exact commands:",
            "confirm": "I understand - erase and write",
            "type_disk": "Type the disk name to confirm: {}",
+           "type_here": "Type it here",
            "back": "Back",
            "running": "Writing…",
            "finished_ok": "Done. {} steps ran.",
@@ -64,6 +65,7 @@ WORDS = {
            "commands": "دي الأوامر بالظبط:",
            "confirm": "أنا فاهم — امسح واكتب",
            "type_disk": "اكتب اسم القرص عشان تأكّد: {}",
+           "type_here": "اكتب الاسم هنا",
            "back": "رجوع",
            "running": "بيكتب…",
            "finished_ok": "خلصت. {} خطوة اتنفذت.",
@@ -406,7 +408,9 @@ class InstallWindow(QWidget):
         self.body_box.addWidget(typed)
         self.confirm_field = QLineEdit()
         self.confirm_field.setObjectName("ConfirmDisk")
-        self.confirm_field.setPlaceholderText(planned["device"])
+        # A neutral hint, never the disk's name: a greyed-out name reads as
+        # already typed, and then a closed button looks like a broken one.
+        self.confirm_field.setPlaceholderText(self.said.get("type_here", ""))
         self.confirm_field.setLayoutDirection(Qt.LayoutDirection.LeftToRight)
         self.confirm_field.textChanged.connect(self._confirmation_changed)
         self.body_box.addWidget(self.confirm_field)
