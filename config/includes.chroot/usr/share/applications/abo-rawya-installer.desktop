@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Install Abo Rawya OS
+Name[ar]=تركيب أبو راوية أو إس
+Comment=Opens the installer window. Nothing is written until you confirm the disk.
+Comment[ar]=بيفتح شاشة التركيب. مفيش أي كتابة على القرص غير لما تأكّد بنفسك.
+Exec=/usr/bin/python3 /usr/lib/abo-rawya/install_launch.py
+TryExec=/usr/bin/python3
+Icon=abo-rawya
+Terminal=false
+NoDisplay=false
+StartupNotify=true
+Categories=System;
