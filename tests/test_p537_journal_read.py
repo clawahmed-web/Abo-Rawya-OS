@@ -85,8 +85,9 @@ class TheReadChangesNothingElse(unittest.TestCase):
         text = DUMP.read_text(encoding="utf-8")
         self.assertIn("journal_read\n", text, "the function must be called")
         block = dump_function("journal_read")
-        # 2>/dev/null is a redirect of the read's own noise, not a write.
-        cleaned = block.replace("2>/dev/null", "")
+        # 2>/dev/null and 2>&1 move the read's own noise around; neither is a
+        # write, and the second is how a command's answer is captured at all.
+        cleaned = block.replace("2>/dev/null", "").replace("2>&1", "")
         for forbidden in ("rm ", "mv ", "mkdir", "touch", "tee ", ">"):
             self.assertNotIn(forbidden, cleaned,
                              "the read must not write anything: %s" % forbidden)

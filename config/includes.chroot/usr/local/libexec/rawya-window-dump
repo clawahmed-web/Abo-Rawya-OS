@@ -86,8 +86,24 @@ journal_read() {
   user_env systemctl --user list-units --all --no-pager 2>/dev/null |
     grep -iE 'autostart|abo-rawya' | head -20 | sed 's/^/RAWYA_READ unit /'
   printf 'RAWYA_READ units_end\n'
-  journalctl -b --no-pager -u plasma-ksplash 2>/dev/null |
+  # A user unit does not live in the system journal's -u namespace: asking the
+  # system journal about plasma-ksplash answered "No entries" about a unit that
+  # had in fact failed. The session's own journal is the one to ask.
+  user_env journalctl --user-unit plasma-ksplash --no-pager 2>/dev/null |
     tail -20 | sed 's/^/RAWYA_READ ksplash /'
+  printf 'RAWYA_READ autostart_traces %s\n' \
+    "$(journalctl -b _UID=1000 --no-pager 2>/dev/null | grep -c 'autostart' || true)"
+  # "dead" is what a unit that finished cleanly looks like as well, so a state
+  # cannot answer whether it ever ran. A timestamp can, and first-boot is the
+  # reference: its window is known to appear, so its unit is what "it ran" looks
+  # like on this image.
+  local component unit said
+  for component in desktop-wallpaper desktop-panel desktop-launcher first-boot; do
+    unit="app-abo-rawya-${component}@autostart.service"
+    said="$(user_env systemctl --user show -p ExecMainStartTimestamp \
+      -p ExecMainStatus -p Result "$unit" 2>&1 | tr '\n' ' ')"
+    printf 'RAWYA_READ ran %s %s\n' "$component" "$said"
+  done
 }
 journal_read
 
