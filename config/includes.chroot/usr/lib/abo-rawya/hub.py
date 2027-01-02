@@ -260,14 +260,47 @@ def build_window():
     return window_factory()()
 
 
-def main():
-    app = QApplication(sys.argv)
-    app.setWindowIcon(QIcon("/usr/share/pixmaps/abo-rawya.svg"))
+def open_hub():
+    """The hub itself: the window the rest of the session lives in."""
     window = build_window()
     window.show()
     navlog.since_start("hub")
     if not load()['file_manager_setup_done']:
         FileManagerSetup(window).exec()
+    return window
+
+
+def ask_first_boot(app):
+    """Show the setup questions first, and open the hub once they are answered."""
+    import first_boot_gate
+    import first_boot_window
+    setup = first_boot_gate.start()
+    shown = {}
+
+    def finished():
+        result = first_boot_gate.finish(setup)
+        if not result["complete"]:
+            return None            # the page says which questions are still owed
+        shown["window"].close()
+        shown["hub"] = open_hub()
+        return None
+
+    window = first_boot_window.build(setup, theme=AURORA, language=load_language(),
+                                     on_finish=finished)
+    shown["window"] = window
+    window.resize(1100, 760)
+    window.show()
+    return app
+
+
+def main():
+    app = QApplication(sys.argv)
+    app.setWindowIcon(QIcon("/usr/share/pixmaps/abo-rawya.svg"))
+    import first_boot_gate
+    if first_boot_gate.needs_setup():
+        ask_first_boot(app)
+    else:
+        open_hub()
     return app.exec()
 
 if __name__ == "__main__":

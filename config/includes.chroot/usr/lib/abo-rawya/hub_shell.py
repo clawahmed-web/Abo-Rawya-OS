@@ -134,6 +134,17 @@ class _PageScroll(QScrollArea):
     how much of the page fits, not what the panel answers.
     """
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.handle = None
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        # The handle is placed in the card's own coordinates, so it has to be told
+        # when the card changes size.
+        if self.handle is not None:
+            self.handle.follow()
+
     def __getattr__(self, name):
         if name in ("widget", "viewport", "setWidget", "child"):
             raise AttributeError(name)
@@ -141,6 +152,64 @@ class _PageScroll(QScrollArea):
         if widget is None:
             raise AttributeError(name)
         return getattr(widget, name)
+
+
+class _ScrollHandle(QWidget):
+    """The page's scroll handle, drawn on the card instead of beside it.
+
+    Qt's own scroll bar paints its slot from the palette, and the slot landed in the
+    strip between the card's rounded edge and its content: a lighter band that read
+    as a groove cut into the glass. The handle is drawn here instead, a few pixels
+    in from the card's edge, and only while the page is taller than the window.
+    """
+
+    WIDTH = 10
+    GAP = 6
+    TOP = 16
+    MIN_HEIGHT = 40
+
+    def __init__(self, area):
+        super().__init__(area)
+        self.setObjectName("ScrollHandle")
+        self.area = area
+        # The page under the handle still takes the wheel and the clicks.
+        self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)
+        self.setAttribute(Qt.WidgetAttribute.WA_NoSystemBackground, True)
+        self.tint = QColor(255, 255, 255, 70)
+        bar = area.verticalScrollBar()
+        bar.rangeChanged.connect(self.follow)
+        bar.valueChanged.connect(self.follow)
+        self.follow()
+
+    def paintEvent(self, event):
+        """A rounded slab of light, drawn by hand: a widget style would fill the
+        whole rectangle and square off the corners."""
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
+        painter.setPen(Qt.PenStyle.NoPen)
+        painter.setBrush(self.tint)
+        painter.drawRoundedRect(self.rect(), 3, 3)
+
+    def span(self):
+        bar = self.area.verticalScrollBar()
+        return bar.maximum() - bar.minimum(), bar.value() - bar.minimum()
+
+    def follow(self, *_):
+        """Put the handle where the page's own scroll position says it belongs."""
+        span, offset = self.span()
+        self.setVisible(span > 0)
+        if span <= 0:
+            return
+        track = max(1, self.area.height() - 2 * self.TOP)
+        viewport = max(1, self.area.viewport().height())
+        height = max(self.MIN_HEIGHT, int(round(track * viewport / float(viewport + span))))
+        height = min(height, track)
+        room = track - height
+        top = self.TOP + int(round(room * offset / float(span)))
+        mirrored = self.area.layoutDirection() == Qt.LayoutDirection.RightToLeft
+        left = self.GAP if mirrored else max(0, self.area.width() - self.GAP - self.WIDTH)
+        self.setGeometry(left, top, self.WIDTH, height)
+        self.raise_()
 
 
 class _Scrim(QWidget):
@@ -259,27 +328,19 @@ class Shell(chrome_ui.ChromeWindow):
         area.setFrameShape(QScrollArea.Shape.NoFrame)
         area.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         area.setViewportMargins(0, 0, 0, inset)
-        # A thin bar in the theme's own colours, kept clear of the rounded corners and
-        # out of the way when there is nothing to scroll. The default Qt bar is a grey
-        # slab that looks like part of another program.
+        # The native bar is not shown: its slot is painted from the palette and lands
+        # in the card's edge as a groove. `_ScrollHandle` draws the handle on the card.
+        area.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         area.setStyleSheet(
             "QScrollArea{background:transparent;border:none;}"
-            "QScrollArea > QWidget > QWidget{background:transparent;}"
-            "QScrollBar:vertical{background:transparent;width:10px;"
-            "margin:14px 2px 14px 2px;}"
-            "QScrollBar::handle:vertical{background:rgba(255,255,255,58);"
-            "border-radius:3px;min-height:40px;}"
-            "QScrollBar::handle:vertical:hover{background:rgba(255,255,255,120);}"
-            "QScrollBar::add-line:vertical,QScrollBar::sub-line:vertical{height:0;"
-            "background:transparent;}"
-            "QScrollBar::add-page:vertical,QScrollBar::sub-page:vertical{"
-            "background:transparent;}")
+            "QScrollArea > QWidget > QWidget{background:transparent;}")
         area.setWidget(panel)
-        # The viewport must not paint its own slab behind the glass, or the bar sits
-        # in a dark groove that belongs to another program's palette.
+        # The viewport must not paint its own slab behind the glass, or the page sits
+        # on a dark rectangle that belongs to another program's palette.
         area.viewport().setAutoFillBackground(False)
         area.viewport().setStyleSheet("background:transparent;")
         area.setAutoFillBackground(False)
+        area.handle = _ScrollHandle(area)
         # The glass is the outer surface and the scroll area lives inside it, so the
         # bar is drawn on the panel and not in the margin beside it.
         return glass_surface.GlassHost(area, wallpaper=self.wallpaper.picture)
