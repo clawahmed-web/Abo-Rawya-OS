@@ -134,11 +134,17 @@ class TheBuildPrintsTheGuestLog(unittest.TestCase):
         self.assertIn("continue-on-error: true", head)
 
     def test_the_step_writes_no_session_file(self):
+        # The one write it is allowed: its own output, saved on the runner as an
+        # artifact so the guest's answer can be read without another build. That is
+        # the runner's disk, not the guest's, and not a session or autostart file.
         workflow = WORKFLOW.read_text(encoding="utf-8")
         step = workflow.split("Read the desktop out of the guest's own log", 1)[1].split("- name:", 1)[0]
         body = step.split("\n        run: |", 1)[1] if "\n        run: |" in step else ""
+        allowed = "tee boot-evidence/diagnostics.txt"
+        body = body.replace(allowed, "")
         for writing in ("> ", "tee ", "cp ", "mv ", "rm "):
             self.assertNotIn(writing, body)
+        self.assertIn(allowed, step)
 
 
 if __name__ == "__main__":
