@@ -34,6 +34,7 @@ PAGES = (
     ("page:health", ("System health", "صحة النظام"), ("health",)),
     ("page:log", ("Activity log", "سجل التشغيل"), ("log", "navlog")),
     ("page:backup", ("Backups", "النسخ الاحتياطي"), ("backup",)),
+    ("page:update", ("System update", "تحديث النظام"), ("update", "upgrade")),
 )
 
 
@@ -300,6 +301,9 @@ class Shell(chrome_ui.ChromeWindow):
         if entry.id == "page:backup":
             self.show_backup()
             return "فتح: " + entry.label
+        if entry.id == "page:update":
+            self.show_update()
+            return "فتح: " + entry.label
         if entry.id == "cmd:refresh":
             self.refresh()
             return "تم التحديث"
@@ -418,6 +422,17 @@ class Shell(chrome_ui.ChromeWindow):
         self.panel = self._glassed(backup_page(themes.AURORA))
         self.page = "backup"
         self._name_page("page:backup")
+        self.body.addWidget(self.panel)
+        return self.panel
+
+    def show_update(self):
+        """The update page: the folder the owner drops a package in, read as it is now."""
+        self.body.removeWidget(self.panel)
+        self.panel.hide()
+        self.panel.deleteLater()
+        self.panel = self._glassed(update_screen_page(themes.AURORA))
+        self.page = "update"
+        self._name_page("page:update")
         self.body.addWidget(self.panel)
         return self.panel
 
@@ -548,6 +563,86 @@ def backup_page(theme=None, language=None):
     page.on_backup = make
     page.on_restore = run
     refresh_restore()
+    return page
+
+
+def update_folder():
+    """Where the owner drops a package: one manifest, one snapshot, one folder of files."""
+    import os
+    from pathlib import Path
+    base = os.environ.get("XDG_CONFIG_HOME") or (Path.home() / ".config")
+    return Path(base) / "abo-rawya" / "update"
+
+
+def update_request(word="", folder=None):
+    """The page's request read off the disk, or None when nothing was dropped there."""
+    import json
+    import os
+    import shutil
+    from pathlib import Path
+    base = Path(folder) if folder is not None else update_folder()
+    manifest_file = base / "manifest.json"
+    snapshot_file = base / "snapshot.json"
+    if not manifest_file.is_file() or not snapshot_file.is_file():
+        return None
+    manifest = json.loads(manifest_file.read_text(encoding="utf-8"))
+    snapshot = json.loads(snapshot_file.read_text(encoding="utf-8"))
+    package = {}
+    staged = base / "package"
+    if staged.is_dir():
+        for found in sorted(staged.rglob("*")):
+            if found.is_file():
+                package[str(found.relative_to(staged))] = found.read_bytes()
+    free = shutil.disk_usage(base).free // (1024 * 1024)
+    return {"current": (os.environ.get("ABO_RAWYA_VERSION") or "").strip(),
+            "target": manifest.get("version"),
+            "manifest": manifest.get("files"),
+            "snapshot": snapshot,
+            "free_mb": free,
+            "needed_mb": manifest.get("needed_mb") or 0,
+            "owner_word": word,
+            "package": package,
+            "root": manifest.get("root") or "/",
+            "config_home": str(base.parent),
+            "post_check": manifest.get("post_check")}
+
+
+def update_screen_page(theme=None, language=None, folder=None):
+    """The update page: the six steps, the verdict, and the run on the owner's word."""
+    import update_page as page_module
+    import update_ui
+    language = language or current_language()
+    state = {"page": None}
+
+    def draw(word=""):
+        request = update_request(word, folder)
+        if request is None:
+            answer = {"may_run": False, "blocked_by": None, "steps": [],
+                      "line": "مفيش مانيفست في مجلد التحديث: {}.".format(update_folder()),
+                      "from": "", "to": ""}
+        else:
+            try:
+                answer = page_module.screen(request)
+            except ValueError as error:
+                answer = {"may_run": False, "blocked_by": None, "steps": [],
+                          "line": "الطلب مش مقروء: {}".format(error), "from": "", "to": ""}
+        answer["word_text"] = word
+        state["page"] = answer
+        return update_ui.build(answer, theme=theme, language=language,
+                               on_word=draw, on_run=run)
+
+    def run(word):
+        request = update_request(word, folder)
+        if request is None:
+            return None
+        answer = page_module.run(request)
+        answer["word_text"] = word
+        state["page"] = answer
+        return answer
+
+    page = draw()
+    page.on_run = run
+    page.redraw = draw
     return page
 
 
